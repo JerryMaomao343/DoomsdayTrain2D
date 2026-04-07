@@ -1,50 +1,65 @@
 using UnityEngine;
 using DG.Tweening;
 
-/// <summary>
-/// 镜头微晃效果，模拟在火车上拍摄的感觉。
-/// </summary>
 public class CameraTrainFollow : MonoBehaviour
 {
     [Header("镜头微晃")]
-    [Tooltip("位置抖动强度")]
-    public float shakeAmount = 0.015f;
-    [Tooltip("位置抖动周期（秒）")]
-    public float shakeDuration = 0.25f;
-
-    [Tooltip("旋转抖动角度")]
+    public float shakeAmount = 0.04f;
     public float rotShakeAmount = 0.1f;
-    [Tooltip("旋转抖动周期（秒）")]
-    public float rotShakeDuration = 0.6f;
+    public float noiseSpeed = 2f;
 
-    private Vector3 originalPos;
-    private Vector3 originalRot;
+    public Vector3 BasePosition { get; set; }
+    public Vector3 BaseRotation { get; set; }
+    public float ShakeDampen { get; set; } = 1f;
+
+    private float noiseOffsetX, noiseOffsetY, noiseOffsetRZ;
 
     void Start()
     {
-        originalPos = transform.localPosition;
-        originalRot = transform.localEulerAngles;
+        BasePosition = transform.localPosition;
+        BaseRotation = transform.localEulerAngles;
 
-        // 轻微上下晃动
-        transform.DOLocalMoveY(originalPos.y + shakeAmount, shakeDuration)
-            .SetEase(Ease.InOutSine)
-            .SetLoops(-1, LoopType.Yoyo);
+        noiseOffsetX = Random.Range(0f, 100f);
+        noiseOffsetY = Random.Range(0f, 100f);
+        noiseOffsetRZ = Random.Range(0f, 100f);
+    }
 
-        // 轻微左右晃动
-        transform.DOLocalMoveX(originalPos.x + shakeAmount * 0.5f, shakeDuration * 1.3f)
-            .SetEase(Ease.InOutSine)
-            .SetLoops(-1, LoopType.Yoyo);
+    void LateUpdate()
+    {
+        float d = ShakeDampen;
+        if (d <= 0f)
+        {
+            transform.localPosition = BasePosition;
+            transform.localEulerAngles = BaseRotation;
+            return;
+        }
 
-        // 轻微旋转
-        transform.DOLocalRotate(
-            new Vector3(originalRot.x + rotShakeAmount, originalRot.y, originalRot.z + rotShakeAmount * 0.5f),
-            rotShakeDuration)
-            .SetEase(Ease.InOutSine)
-            .SetLoops(-1, LoopType.Yoyo);
+        float t = Time.time * noiseSpeed;
+        float nx = (Mathf.PerlinNoise(t, noiseOffsetX) - 0.5f) * 2f;
+        float ny = (Mathf.PerlinNoise(t * 1.1f, noiseOffsetY) - 0.5f) * 2f;
+        float nrz = (Mathf.PerlinNoise(t * 0.8f, noiseOffsetRZ) - 0.5f) * 2f;
+
+        transform.localPosition = BasePosition + new Vector3(
+            nx * shakeAmount * 0.5f * d,
+            ny * shakeAmount * d,
+            0f);
+
+        transform.localEulerAngles = BaseRotation + new Vector3(
+            nx * rotShakeAmount * d,
+            0f,
+            nrz * rotShakeAmount * 0.5f * d);
+    }
+
+    public void MoveTo(Vector3 newBasePos, float duration)
+    {
+        DOTween.Kill(this);
+        DOTween.To(() => BasePosition, x => BasePosition = x, newBasePos, duration)
+            .SetEase(Ease.InOutQuad)
+            .SetTarget(this);
     }
 
     void OnDestroy()
     {
-        transform.DOKill();
+        DOTween.Kill(this);
     }
 }

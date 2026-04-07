@@ -16,10 +16,10 @@ RenderSettings:
   serializedVersion: 9
   m_Fog: 0
   m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
-  m_FogMode: 3
-  m_FogDensity: 0.01
-  m_LinearFogStart: 0
-  m_LinearFogEnd: 300
+  m_FogMode: 1
+  m_FogDensity: 0
+  m_LinearFogStart: 26.58
+  m_LinearFogEnd: 126.7
   m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
@@ -122,6 +122,18 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!134 &139856796
+PhysicMaterial:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  dynamicFriction: 0.6
+  staticFriction: 0.6
+  bounciness: 0
+  frictionCombine: 0
+  bounceCombine: 0
 --- !u!1 &362211029
 GameObject:
   m_ObjectHideFlags: 0
@@ -134,7 +146,7 @@ GameObject:
   - component: {fileID: 362211032}
   - component: {fileID: 362211031}
   m_Layer: 5
-  m_Name: Image (1)
+  m_Name: TrainBtn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -179,7 +191,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 21300000, guid: a8a57a8f26d9ec84086929b734914e00, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -300,6 +312,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 756654278}
+  - component: {fileID: 756654279}
   m_Layer: 0
   m_Name: Train
   m_TagString: Untagged
@@ -324,6 +337,36 @@ Transform:
   - {fileID: 1787817682}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &756654279
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 756654277}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa101f241e3b2454a83a2b610bf5d1d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  groundScroller: {fileID: 1854272677}
+  cameraFollow: {fileID: 963194229}
+  cameraOffset: {x: 30.6, y: 27.5, z: -33.5}
+  cameraSwitchDuration: 0.8
+  brakeDuration: 2.5
+  resumeDuration: 1.5
+--- !u!134 &836168602
+PhysicMaterial:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  dynamicFriction: 0.6
+  staticFriction: 0.6
+  bounciness: 0
+  frictionCombine: 0
+  bounceCombine: 0
 --- !u!1 &938950534
 GameObject:
   m_ObjectHideFlags: 0
@@ -429,7 +472,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_BackGroundColor: {r: 0.509434, g: 0.509434, b: 0.509434, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -497,10 +540,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 95fc5903819e3f8489875c6e7357dd8d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  shakeAmount: 1
-  shakeDuration: 0.25
+  shakeAmount: 0.15
   rotShakeAmount: 0.1
-  rotShakeDuration: 0.6
+  noiseSpeed: 2
 --- !u!1 &1052938206
 GameObject:
   m_ObjectHideFlags: 0
@@ -513,7 +555,7 @@ GameObject:
   - component: {fileID: 1052938209}
   - component: {fileID: 1052938208}
   m_Layer: 5
-  m_Name: Image
+  m_Name: PilotBtn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -558,7 +600,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 21300000, guid: a8a57a8f26d9ec84086929b734914e00, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -644,6 +686,10 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 8961041359559272376, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
+      propertyPath: m_Material
+      value: 
+      objectReference: {fileID: 139856796}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -651,7 +697,22 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5341131848604061355, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1787817683}
+    - targetCorrespondingSourceObject: {fileID: 5341131848604061355, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1787817684}
   m_SourcePrefab: {fileID: 100100000, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
+--- !u!134 &1415396699
+PhysicMaterial:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  dynamicFriction: 0.6
+  staticFriction: 0.6
+  bounciness: 0
+  frictionCombine: 0
+  bounceCombine: 0
 --- !u!1 &1481579541
 GameObject:
   m_ObjectHideFlags: 0
@@ -664,6 +725,7 @@ GameObject:
   - component: {fileID: 1481579544}
   - component: {fileID: 1481579543}
   - component: {fileID: 1481579542}
+  - component: {fileID: 1481579546}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -755,6 +817,24 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1481579546
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1481579541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2e88246d56c0f1419e834c97cf0c98d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  pilotBtn: {fileID: 1052938207}
+  trainBtn: {fileID: 362211030}
+  pilotPanelPrefab: {fileID: 4377178348955398237, guid: efb3c8e97a243dc4fbf22289be8d8dde, type: 3}
+  trainPanelPrefab: {fileID: 4377178348955398237, guid: 5c20b80f938400441936b9f489440444, type: 3}
+  expandDuration: 0.35
+  collapseDuration: 0.25
 --- !u!1 &1787817681 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5341131848604061355, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
@@ -785,25 +865,29 @@ MonoBehaviour:
   bumpDuration: 0.25
   bumpIntervalMin: 1.5
   bumpIntervalMax: 4
---- !u!1 &1854272675 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 6878518587395388136, guid: ad94b9a68f3c0794f81e8739d2a76537, type: 3}
-  m_PrefabInstance: {fileID: 4954978031866614658}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1854272677
+--- !u!114 &1787817684
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1854272675}
+  m_GameObject: {fileID: 1787817681}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bde877e270a834a47b298a89bc46860c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1854272677 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4484644137932104190, guid: ad94b9a68f3c0794f81e8739d2a76537, type: 3}
+  m_PrefabInstance: {fileID: 4954978031866614658}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 38f2d1f5bc5d76c45af730aaa53df969, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  scrollSpeed: 15
-  segmentLength: 44.18
 --- !u!1 &1997753854 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5341131848604061355, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
@@ -834,6 +918,18 @@ MonoBehaviour:
   bumpDuration: 0.25
   bumpIntervalMin: 1.5
   bumpIntervalMax: 3
+--- !u!114 &1997753857
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1997753854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bde877e270a834a47b298a89bc46860c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &3585772360233933846
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -890,6 +986,14 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5345702418995145641, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
+      propertyPath: m_Material
+      value: 
+      objectReference: {fileID: 836168602}
+    - target: {fileID: 8961041359559272376, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
+      propertyPath: m_Material
+      value: 
+      objectReference: {fileID: 1415396699}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -897,6 +1001,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5341131848604061355, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1997753856}
+    - targetCorrespondingSourceObject: {fileID: 5341131848604061355, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1997753857}
   m_SourcePrefab: {fileID: 100100000, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
 --- !u!1001 &4954978031866614658
 PrefabInstance:
@@ -950,13 +1057,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: Ground
       objectReference: {fileID: 0}
+    - target: {fileID: 7907012860211547131, guid: ad94b9a68f3c0794f81e8739d2a76537, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 8.2147045
+      objectReference: {fileID: 0}
+    - target: {fileID: 7907012860211547131, guid: ad94b9a68f3c0794f81e8739d2a76537, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -10.8355
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 6878518587395388136, guid: ad94b9a68f3c0794f81e8739d2a76537, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1854272677}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ad94b9a68f3c0794f81e8739d2a76537, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

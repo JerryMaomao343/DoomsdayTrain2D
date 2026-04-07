@@ -1,8 +1,6 @@
 using UnityEngine;
+using DG.Tweening;
 
-/// <summary>
-/// 让地面沿Z轴向后持续移动并循环，制造火车前进的视觉效果。
-/// </summary>
 public class GroundScroller : MonoBehaviour
 {
     [Header("滚动设置")]
@@ -13,17 +11,19 @@ public class GroundScroller : MonoBehaviour
     public float segmentLength = 44.18f;
 
     private Vector3 startPos;
+    private float originalSpeed;
+    private Tween speedTween;
 
     void Start()
     {
         startPos = transform.position;
+        originalSpeed = scrollSpeed;
     }
 
     void Update()
     {
         transform.Translate(Vector3.forward * scrollSpeed * Time.deltaTime, Space.World);
 
-        // 当移动超过一个段长度时，回弹一个段长度实现无缝循环
         float moved = transform.position.z - startPos.z;
         if (moved >= segmentLength)
         {
@@ -31,5 +31,24 @@ public class GroundScroller : MonoBehaviour
             pos.z -= segmentLength;
             transform.position = pos;
         }
+    }
+
+    public void StartBrake(float duration)
+    {
+        speedTween?.Kill();
+        speedTween = DOTween.To(() => scrollSpeed, x => scrollSpeed = x, 0f, duration)
+            .SetEase(Ease.InOutSine);
+    }
+
+    public void Resume(float duration)
+    {
+        speedTween?.Kill();
+        speedTween = DOTween.To(() => scrollSpeed, x => scrollSpeed = x, originalSpeed, duration)
+            .SetEase(Ease.InOutSine);
+    }
+
+    void OnDestroy()
+    {
+        speedTween?.Kill();
     }
 }

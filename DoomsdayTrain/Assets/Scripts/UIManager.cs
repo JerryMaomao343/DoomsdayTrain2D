@@ -20,8 +20,11 @@ public class UIManager : MonoBehaviour
     [SerializeField] private float expandDuration = 0.35f;
     [SerializeField] private float collapseDuration = 0.25f;
 
-    [Header("滑动切换")]
+    [Header("滑动切换（下1/3）")]
     [SerializeField] private float swipeThreshold = 80f;
+
+    [Header("拖拽旋转（上2/3）")]
+    [SerializeField] private float orbitSensitivity = 0.15f;
 
     private RectTransform pilotPanel;
     private RectTransform trainPanel;
@@ -31,8 +34,10 @@ public class UIManager : MonoBehaviour
     private Tween trainTween;
     private GameObject backdrop;
 
+    private enum DragZone { None, Orbit, Swipe }
+    private DragZone dragZone;
     private Vector2 touchStartPos;
-    private bool isSwiping;
+    private Vector2 lastMousePos;
 
     void Start()
     {
@@ -46,7 +51,11 @@ public class UIManager : MonoBehaviour
 
         WireChild(pilotPanel, "BreakBtn", () => TrainController.Instance.Brake());
         WireChild(pilotPanel, "MapBtn", null);
-        WireChild(pilotPanel, "ContinueBtn", () => TrainController.Instance.Resume());
+        WireChild(pilotPanel, "ContinueBtn", () =>
+        {
+            TrainController.Instance.Resume();
+            CloseAll();
+        });
 
         WireChild(trainPanel, "ViewBtn", () => TrainController.Instance.ToggleObservation());
         WireChild(trainPanel, "EditBtn", null);
@@ -182,28 +191,47 @@ public class UIManager : MonoBehaviour
 
     void Update()
     {
-        DetectSwipe();
+        HandleInput();
     }
 
-    void DetectSwipe()
+    void HandleInput()
     {
+        if (pilotOpen || trainOpen) return;
+
         if (Input.GetMouseButtonDown(0))
         {
             touchStartPos = Input.mousePosition;
-            isSwiping = true;
+            lastMousePos = Input.mousePosition;
+            // 屏幕下1/3 → 滑动切换，上2/3 → 旋转
+            dragZone = (touchStartPos.y < Screen.height / 3f) ? DragZone.Swipe : DragZone.Orbit;
         }
-        else if (Input.GetMouseButtonUp(0) && isSwiping)
+        else if (Input.GetMouseButton(0) && dragZone == DragZone.Orbit)
         {
-            isSwiping = false;
-            float dx = Input.mousePosition.x - touchStartPos.x;
-            if (Mathf.Abs(dx) >= swipeThreshold)
+            Vector2 current = Input.mousePosition;
+            Vector2 delta = current - lastMousePos;
+            lastMousePos = current;
+
+            if (delta.sqrMagnitude > 0.01f)
             {
-                var tc = TrainController.Instance;
-                // 左滑 = 下一节车厢, 右滑 = 上一节
-                int next = tc.CurrentCarIndex + (dx < 0 ? 1 : -1);
-                next = Mathf.Clamp(next, 0, tc.CarCount - 1);
-                tc.SwitchCar(next);
+                var cam = TrainController.Instance.GetCamera();
+                if (cam != null)
+                    cam.Orbit(delta.x * orbitSensitivity, delta.y * orbitSensitivity);
             }
+        }
+        else if (Input.GetMouseButtonUp(0))
+        {
+            if (dragZone == DragZone.Swipe)
+            {
+                float dx = Input.mousePosition.x - touchStartPos.x;
+                if (Mathf.Abs(dx) >= swipeThreshold)
+                {
+                    var tc = TrainController.Instance;
+                    int next = tc.CurrentCarIndex + (dx < 0 ? 1 : -1);
+                    next = Mathf.Clamp(next, 0, tc.CarCount - 1);
+                    tc.SwitchCar(next);
+                }
+            }
+            dragZone = DragZone.None;
         }
     }
 

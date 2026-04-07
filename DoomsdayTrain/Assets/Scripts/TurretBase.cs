@@ -59,6 +59,13 @@ public abstract class TurretBase : MonoBehaviour
         body.rotation = Quaternion.Slerp(body.rotation, targetRot, Time.deltaTime * rotateSpeed);
     }
 
+    protected void TriggerCameraShake(float intensity)
+    {
+        CameraTrainFollow cameraFollow = TrainController.Instance != null ? TrainController.Instance.GetCamera() : null;
+        if (cameraFollow != null)
+            cameraFollow.PlayFireShake(intensity);
+    }
+
     protected abstract void OnFireUpdate(bool hasTarget);
 }
 

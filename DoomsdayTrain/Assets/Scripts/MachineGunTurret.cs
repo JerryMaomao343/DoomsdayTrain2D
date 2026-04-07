@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class MachineGunTurret : TurretBase
 {
-    [Header("机枪")]
+    [Header("Machine Gun")]
     [SerializeField] private float fireInterval = 0.3f;
     [SerializeField] private float bulletSpeed = 50f;
     [SerializeField] private float damage = 10f;
@@ -22,7 +22,6 @@ public class MachineGunTurret : TurretBase
         GameObject vfxPrefab = Resources.Load<GameObject>("MinigunMuzzleStandard");
         if (vfxPrefab != null && effectPoint != null)
         {
-            // 不设父物体，避免继承缩放
             muzzleVfx = Instantiate(vfxPrefab, effectPoint.position, effectPoint.rotation);
             vfxOriginalScale = muzzleVfx.transform.localScale;
             muzzleVfx.SetActive(false);
@@ -36,7 +35,6 @@ public class MachineGunTurret : TurretBase
             muzzleVfx.SetActive(hasTarget);
             if (hasTarget)
             {
-                // 跟随 EffectPoint 位置，朝向目标
                 muzzleVfx.transform.position = effectPoint.position;
                 Vector3 dir = currentTarget.position - effectPoint.position;
                 dir.y = 0f;
@@ -63,9 +61,13 @@ public class MachineGunTurret : TurretBase
         if (effectPoint == null || bulletPrefab == null) return;
 
         Vector3 dir = (currentTarget.position - body.position).normalized;
-        GameObject go = Instantiate(bulletPrefab, effectPoint.position, Quaternion.LookRotation(dir));
-        Projectile proj = go.GetComponent<Projectile>();
-        if (proj == null) proj = go.AddComponent<Projectile>();
-        proj.Init(dir, bulletSpeed, damage, 0f, null);
+        TriggerCameraShake(0.3f);
+
+        GameObject projectileObject = Instantiate(bulletPrefab, effectPoint.position, Quaternion.LookRotation(dir));
+        Projectile projectile = projectileObject.GetComponent<Projectile>();
+        if (projectile == null)
+            projectile = projectileObject.AddComponent<Projectile>();
+
+        projectile.Init(dir, bulletSpeed, damage, 0f, null);
     }
 }

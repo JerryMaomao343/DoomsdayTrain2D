@@ -14,6 +14,8 @@ public class GroundScroller : MonoBehaviour
     private float originalSpeed;
     private Tween speedTween;
 
+    public Vector3 ScrollVelocity => Vector3.forward * scrollSpeed;
+
     void Start()
     {
         startPos = transform.position;
@@ -22,7 +24,7 @@ public class GroundScroller : MonoBehaviour
 
     void Update()
     {
-        transform.Translate(Vector3.forward * scrollSpeed * Time.deltaTime, Space.World);
+        transform.position += ScrollVelocity * Time.deltaTime;
 
         float moved = transform.position.z - startPos.z;
         if (moved >= segmentLength)
@@ -45,6 +47,11 @@ public class GroundScroller : MonoBehaviour
         speedTween?.Kill();
         speedTween = DOTween.To(() => scrollSpeed, x => scrollSpeed = x, originalSpeed, duration)
             .SetEase(Ease.InOutSine);
+    }
+
+    public Vector3 GetScrollDelta(float deltaTime)
+    {
+        return ScrollVelocity * deltaTime;
     }
 
     void OnDestroy()

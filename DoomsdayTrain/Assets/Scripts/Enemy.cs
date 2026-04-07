@@ -18,13 +18,10 @@ public class Enemy : MonoBehaviour
     {
         if (TrainController.Instance == null) return;
 
-        // 火车启动后，敌人随地面一起向后移动（模拟火车离开）
-        if (TrainController.Instance.IsDeparting)
-        {
-            if (groundScroller != null)
-                transform.position += Vector3.back * groundScroller.scrollSpeed * Time.deltaTime;
-            return;
-        }
+        Vector3 movement = Vector3.zero;
+
+        if (TrainController.Instance.IsDeparting && groundScroller != null)
+            movement += groundScroller.GetScrollDelta(Time.deltaTime);
 
         Vector3 target = TrainController.Instance.GetNearestCarPosition(transform.position);
         Vector3 dir = target - transform.position;
@@ -32,9 +29,11 @@ public class Enemy : MonoBehaviour
 
         if (dir.sqrMagnitude > 1f)
         {
-            transform.position += dir.normalized * moveSpeed * Time.deltaTime;
+            movement += dir.normalized * moveSpeed * Time.deltaTime;
             transform.rotation = Quaternion.LookRotation(dir);
         }
+
+        transform.position += movement;
     }
 
     public void TakeDamage(float amount)

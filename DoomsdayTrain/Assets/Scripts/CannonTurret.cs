@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class CannonTurret : TurretBase
 {
-    [Header("加农炮")]
+    [Header("Cannon")]
     [SerializeField] private float chargeTime = 15f;
     [SerializeField] private float cannonballSpeed = 30f;
     [SerializeField] private float damage = 80f;
@@ -39,18 +39,19 @@ public class CannonTurret : TurretBase
         if (effectPoint == null || cannonballPrefab == null) return;
 
         Vector3 dir = (currentTarget.position - body.position).normalized;
+        TriggerCameraShake(1f);
 
-        // 枪口特效 — 朝向目标，不继承父缩放
         if (muzzleVfxPrefab != null)
         {
             GameObject vfx = Instantiate(muzzleVfxPrefab, effectPoint.position, Quaternion.LookRotation(dir));
             Destroy(vfx, 3f);
         }
 
-        // 炮弹
-        GameObject go = Instantiate(cannonballPrefab, effectPoint.position, Quaternion.LookRotation(dir));
-        Projectile proj = go.GetComponent<Projectile>();
-        if (proj == null) proj = go.AddComponent<Projectile>();
-        proj.Init(dir, cannonballSpeed, damage, explosionRadius, "FireballExplosionYellow");
+        GameObject projectileObject = Instantiate(cannonballPrefab, effectPoint.position, Quaternion.LookRotation(dir));
+        Projectile projectile = projectileObject.GetComponent<Projectile>();
+        if (projectile == null)
+            projectile = projectileObject.AddComponent<Projectile>();
+
+        projectile.Init(dir, cannonballSpeed, damage, explosionRadius, "FireballExplosionYellow");
     }
 }

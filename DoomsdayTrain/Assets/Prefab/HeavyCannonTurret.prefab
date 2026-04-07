@@ -155,7 +155,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   detectionRange: 30
   rotateSpeed: 5
-  chargeTime: 15
+  chargeTime: 8
   cannonballSpeed: 30
   damage: 80
   explosionRadius: 5

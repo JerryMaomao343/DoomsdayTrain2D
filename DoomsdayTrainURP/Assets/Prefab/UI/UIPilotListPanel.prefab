@@ -142,8 +142,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u5730\u56FE"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 7736d84b797b0aa4da31a4a8f811a7e3, type: 2}
-  m_sharedMaterial: {fileID: 5452833782827282499, guid: 7736d84b797b0aa4da31a4a8f811a7e3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -691,7 +691,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 4377178348955398237}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5b76724618291b54dacd636037a34bf7, type: 3}
+  m_Script: {fileID: 11500000, guid: b5d14377f43ef764191c60c716025b63, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   brakeButton: {fileID: 3436253961746096819}
@@ -764,8 +764,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u524D\u8FDB"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 7736d84b797b0aa4da31a4a8f811a7e3, type: 2}
-  m_sharedMaterial: {fileID: 5452833782827282499, guid: 7736d84b797b0aa4da31a4a8f811a7e3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -898,8 +898,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u5239\u8F66"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 7736d84b797b0aa4da31a4a8f811a7e3, type: 2}
-  m_sharedMaterial: {fileID: 5452833782827282499, guid: 7736d84b797b0aa4da31a4a8f811a7e3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

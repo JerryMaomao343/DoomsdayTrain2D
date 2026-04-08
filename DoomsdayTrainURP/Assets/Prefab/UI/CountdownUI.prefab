@@ -123,14 +123,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 5582560157400062497}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1cd1f050e0e2c4d44b2c316e34785bf0, type: 3}
+  m_Script: {fileID: 11500000, guid: 803094ec7243c6a44a45c401c954917b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fillRing: {fileID: 7156982108266670683}
+  fillRing: {fileID: 7116268863973855968}
   countdownLabel: {fileID: 7498084041610666176}
   legacyCountdownLabel: {fileID: 0}
+  popTarget: {fileID: 6502273595626760388}
   overrideFillColor: 0
   fillColor: {r: 0.62, g: 0.62, b: 0.62, a: 0.95}
+  generateRingSpriteIfMissing: 1
   ringTextureSize: 128
   innerRadiusRatio: 0.7
   popStartScale: 0.82
@@ -205,8 +207,8 @@ MonoBehaviour:
 
 '
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 7736d84b797b0aa4da31a4a8f811a7e3, type: 2}
-  m_sharedMaterial: {fileID: 5452833782827282499, guid: 7736d84b797b0aa4da31a4a8f811a7e3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

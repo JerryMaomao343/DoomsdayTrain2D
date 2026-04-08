@@ -309,8 +309,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u89C2\u5BDF"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 7736d84b797b0aa4da31a4a8f811a7e3, type: 2}
-  m_sharedMaterial: {fileID: 5452833782827282499, guid: 7736d84b797b0aa4da31a4a8f811a7e3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -585,7 +585,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 4377178348955398237}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5502ca1745c9a324abbaf94410919128, type: 3}
+  m_Script: {fileID: 11500000, guid: 726c52340316b504f9a9b78cbc7b3ba1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   viewButton: {fileID: 3676370713820003423}

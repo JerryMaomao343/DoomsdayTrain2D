@@ -9,8 +9,10 @@ public class CountdownUI : MonoBehaviour
     [SerializeField] private Image fillRing;
     [SerializeField] private TMP_Text countdownLabel;
     [SerializeField] private Text legacyCountdownLabel;
+    [SerializeField] private RectTransform popTarget;
     [SerializeField] private bool overrideFillColor;
     [SerializeField] private Color fillColor = new Color(0.62f, 0.62f, 0.62f, 0.95f);
+    [SerializeField] private bool generateRingSpriteIfMissing = true;
     [SerializeField] private int ringTextureSize = 128;
     [SerializeField] [Range(0.1f, 0.95f)] private float innerRadiusRatio = 0.7f;
     [SerializeField] private float popStartScale = 0.82f;
@@ -19,34 +21,36 @@ public class CountdownUI : MonoBehaviour
 
     private Tween countdownTween;
     private Tween popTween;
-    private Sprite ringSprite;
-    private RectTransform[] popTargets;
-    private Vector3[] popTargetScales;
+    private Sprite runtimeRingSprite;
+    private Vector3 popTargetScale = Vector3.one;
 
     public event Action Completed;
 
+    void Reset()
+    {
+        AutoBindEditorReferences();
+    }
+
     void Awake()
     {
-        AutoBindReferences();
-        CachePopTargets();
-        EnsureRingSprite();
+        AutoBindEditorReferences();
+        CachePopTargetScale();
         ApplyFillColor();
+        EnsureRingSprite();
         gameObject.SetActive(false);
     }
 
     void OnValidate()
     {
-        AutoBindReferences();
+        AutoBindEditorReferences();
+        CachePopTargetScale();
         ApplyFillColor();
+        EnsureRingSprite();
     }
 
     public bool Play(float duration)
     {
-        AutoBindReferences();
-        EnsureRingSprite();
-        ApplyFillColor();
-
-        if (fillRing == null || (countdownLabel == null && legacyCountdownLabel == null))
+        if (!HasRequiredReferences())
         {
             Debug.LogError("CountdownUI is missing a fill image or countdown label.", this);
             return false;
@@ -54,21 +58,20 @@ public class CountdownUI : MonoBehaviour
 
         countdownTween?.Kill();
         popTween?.Kill();
+        ApplyFillColor();
+        EnsureRingSprite();
         gameObject.SetActive(true);
         PlayPopAnimation();
         UpdateVisuals(duration, duration);
 
-        countdownTween = DOVirtual.Float(duration, 0f, duration, remaining =>
-        {
-            UpdateVisuals(remaining, duration);
-        })
-        .SetEase(Ease.Linear)
-        .OnComplete(() =>
-        {
-            UpdateVisuals(0f, duration);
-            gameObject.SetActive(false);
-            Completed?.Invoke();
-        });
+        countdownTween = DOVirtual.Float(duration, 0f, duration, remaining => UpdateVisuals(remaining, duration))
+            .SetEase(Ease.Linear)
+            .OnComplete(() =>
+            {
+                UpdateVisuals(0f, duration);
+                gameObject.SetActive(false);
+                Completed?.Invoke();
+            });
 
         return true;
     }
@@ -77,7 +80,7 @@ public class CountdownUI : MonoBehaviour
     {
         countdownTween?.Kill();
         popTween?.Kill();
-        ResetPopTargets();
+        ResetPopAnimation();
         gameObject.SetActive(false);
     }
 
@@ -93,37 +96,36 @@ public class CountdownUI : MonoBehaviour
             legacyCountdownLabel.text = text;
     }
 
-    void AutoBindReferences()
+    void AutoBindEditorReferences()
     {
         if (fillRing == null)
-        {
-            Image[] images = GetComponentsInChildren<Image>(true);
-            Image fallback = null;
-
-            for (int i = 0; i < images.Length; i++)
-            {
-                Image image = images[i];
-                if (image == null || image.type != Image.Type.Filled)
-                    continue;
-
-                if (image.name.IndexOf("fill", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    fillRing = image;
-                    break;
-                }
-
-                fallback = image;
-            }
-
-            if (fillRing == null)
-                fillRing = fallback;
-        }
+            fillRing = FindFilledImage();
 
         if (countdownLabel == null)
             countdownLabel = GetComponentInChildren<TMP_Text>(true);
 
         if (legacyCountdownLabel == null)
             legacyCountdownLabel = GetComponentInChildren<Text>(true);
+
+        if (popTarget == null)
+            popTarget = transform as RectTransform;
+    }
+
+    Image FindFilledImage()
+    {
+        Image[] images = GetComponentsInChildren<Image>(true);
+        for (int i = 0; i < images.Length; i++)
+        {
+            if (images[i] != null && images[i].type == Image.Type.Filled)
+                return images[i];
+        }
+
+        return null;
+    }
+
+    bool HasRequiredReferences()
+    {
+        return fillRing != null && (countdownLabel != null || legacyCountdownLabel != null);
     }
 
     void ApplyFillColor()
@@ -132,62 +134,38 @@ public class CountdownUI : MonoBehaviour
             fillRing.color = fillColor;
     }
 
-    void PlayPopAnimation()
-    {
-        CachePopTargets();
-        ResetPopTargets(popStartScale);
-
-        Sequence sequence = DOTween.Sequence();
-        for (int i = 0; i < popTargets.Length; i++)
-        {
-            RectTransform target = popTargets[i];
-            Vector3 targetScale = popTargetScales[i];
-            if (target == null)
-                continue;
-
-            sequence.Join(target.DOScale(targetScale, popDuration).SetEase(popEase));
-        }
-
-        popTween = sequence;
-    }
-
-    void CachePopTargets()
-    {
-        Image[] images = GetComponentsInChildren<Image>(true);
-        popTargets = new RectTransform[images.Length];
-        popTargetScales = new Vector3[images.Length];
-
-        for (int i = 0; i < images.Length; i++)
-        {
-            RectTransform rect = images[i] != null ? images[i].rectTransform : null;
-            popTargets[i] = rect;
-            popTargetScales[i] = rect != null ? rect.localScale : Vector3.one;
-        }
-    }
-
-    void ResetPopTargets(float multiplier = 1f)
-    {
-        if (popTargets == null || popTargetScales == null)
-            return;
-
-        for (int i = 0; i < popTargets.Length; i++)
-        {
-            if (popTargets[i] != null)
-                popTargets[i].localScale = popTargetScales[i] * multiplier;
-        }
-    }
-
     void EnsureRingSprite()
     {
-        if (ringSprite == null)
-            ringSprite = CreateRingSprite();
+        if (!generateRingSpriteIfMissing || fillRing == null || fillRing.sprite != null)
+            return;
 
-        Image[] images = GetComponentsInChildren<Image>(true);
-        for (int i = 0; i < images.Length; i++)
-        {
-            if (images[i] != null && images[i].type == Image.Type.Filled)
-                images[i].sprite = ringSprite;
-        }
+        if (runtimeRingSprite == null)
+            runtimeRingSprite = CreateRingSprite();
+
+        fillRing.sprite = runtimeRingSprite;
+    }
+
+    void CachePopTargetScale()
+    {
+        if (popTarget != null)
+            popTargetScale = popTarget.localScale;
+    }
+
+    void PlayPopAnimation()
+    {
+        if (popTarget == null)
+            return;
+
+        popTarget.localScale = popTargetScale * popStartScale;
+        popTween = popTarget.DOScale(popTargetScale, popDuration)
+            .SetEase(popEase)
+            .SetUpdate(true);
+    }
+
+    void ResetPopAnimation()
+    {
+        if (popTarget != null)
+            popTarget.localScale = popTargetScale;
     }
 
     Sprite CreateRingSprite()
@@ -207,12 +185,15 @@ public class CountdownUI : MonoBehaviour
         }
 
         texture.Apply();
-        return Sprite.Create(texture, new Rect(0, 0, ringTextureSize, ringTextureSize), new Vector2(0.5f, 0.5f));
+        return Sprite.Create(texture, new Rect(0f, 0f, ringTextureSize, ringTextureSize), new Vector2(0.5f, 0.5f));
     }
 
     void OnDestroy()
     {
         countdownTween?.Kill();
         popTween?.Kill();
+
+        if (runtimeRingSprite != null)
+            Destroy(runtimeRingSprite);
     }
 }

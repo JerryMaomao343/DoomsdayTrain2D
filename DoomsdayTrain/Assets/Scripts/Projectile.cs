@@ -12,23 +12,24 @@ public class Projectile : MonoBehaviour
     private float speed;
     private float damage;
     private float explosionRadius;
-    private string explosionVfxName;
     private float maxRange;
-    private Vector3 startPos;
+    private Vector3 startPosition;
     private Transform ownerRoot;
     private Collider[] ownerColliders;
     private Collider projectileCollider;
+    private GameObject impactVfxPrefab;
     private bool hasImpacted;
+    private Material runtimeTrailMaterial;
 
-    public void Init(Vector3 dir, float spd, float dmg, float aoeRadius, string vfxName, float range = 250f, Transform owner = null)
+    public void Init(Vector3 projectileDirection, float projectileSpeed, float projectileDamage, float aoeRadius, GameObject impactVfx, float range = 250f, Transform owner = null)
     {
-        direction = dir.normalized;
-        speed = spd;
-        damage = dmg;
+        direction = projectileDirection.normalized;
+        speed = projectileSpeed;
+        damage = projectileDamage;
         explosionRadius = aoeRadius;
-        explosionVfxName = vfxName;
+        impactVfxPrefab = impactVfx;
         maxRange = range;
-        startPos = transform.position;
+        startPosition = transform.position;
         ownerRoot = owner;
         projectileCollider = GetComponent<Collider>();
         ownerColliders = ownerRoot != null ? ownerRoot.GetComponentsInChildren<Collider>(true) : null;
@@ -39,49 +40,20 @@ public class Projectile : MonoBehaviour
             SetupTrail();
     }
 
-    void SetupTrail()
-    {
-        TrailRenderer trail = GetComponent<TrailRenderer>();
-        if (trail == null)
-            trail = gameObject.AddComponent<TrailRenderer>();
-
-        trail.time = trailTime;
-        trail.startWidth = trailWidth;
-        trail.endWidth = 0f;
-        trail.numCornerVertices = 2;
-
-        Material mat = new Material(Shader.Find("Standard"));
-        mat.EnableKeyword("_EMISSION");
-        mat.SetColor("_Color", Color.black);
-        mat.SetColor("_EmissionColor", trailColor);
-        mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
-        trail.material = mat;
-        trail.startColor = Color.white;
-        trail.endColor = new Color(1f, 1f, 1f, 0f);
-    }
-
     void Update()
     {
-        if (hasImpacted) return;
+        if (hasImpacted)
+            return;
 
         float step = speed * Time.deltaTime;
-
-        if (Physics.Raycast(transform.position, direction, out RaycastHit hit, step, ~0, QueryTriggerInteraction.Collide))
-        {
-            if (ShouldIgnoreCollider(hit.collider))
-            {
-                transform.position += direction * step;
-            }
-            else
-            {
-                transform.position = hit.point;
-                HandleHit(hit.collider);
-            }
+        if (step <= 0f)
             return;
-        }
+
+        if (TryHitAlongPath(step))
+            return;
 
         transform.position += direction * step;
-        if (Vector3.Distance(startPos, transform.position) >= maxRange)
+        if ((transform.position - startPosition).sqrMagnitude >= maxRange * maxRange)
             Destroy(gameObject);
     }
 
@@ -94,7 +66,30 @@ public class Projectile : MonoBehaviour
     {
         if (collision.contactCount > 0)
             transform.position = collision.GetContact(0).point;
+
         HandleHit(collision.collider);
+    }
+
+    void OnDestroy()
+    {
+        if (runtimeTrailMaterial != null)
+            Destroy(runtimeTrailMaterial);
+    }
+
+    bool TryHitAlongPath(float step)
+    {
+        if (!Physics.Raycast(transform.position, direction, out RaycastHit hit, step, ~0, QueryTriggerInteraction.Collide))
+            return false;
+
+        if (ShouldIgnoreCollider(hit.collider))
+        {
+            transform.position += direction * step;
+            return true;
+        }
+
+        transform.position = hit.point;
+        HandleHit(hit.collider);
+        return true;
     }
 
     void HandleHit(Collider other)
@@ -105,28 +100,16 @@ public class Projectile : MonoBehaviour
         hasImpacted = true;
 
         if (explosionRadius > 0f)
-        {
             Explode();
-        }
         else
-        {
-            DamageEnemy(other, damage);
-        }
+            ApplyDamage(other, damage);
 
         Destroy(gameObject);
     }
 
     void Explode()
     {
-        if (!string.IsNullOrEmpty(explosionVfxName))
-        {
-            GameObject vfxPrefab = Resources.Load<GameObject>(explosionVfxName);
-            if (vfxPrefab != null)
-            {
-                GameObject vfx = Instantiate(vfxPrefab, transform.position, Quaternion.identity);
-                Destroy(vfx, 3f);
-            }
-        }
+        SpawnImpactVfx();
 
         Collider[] hits = Physics.OverlapSphere(transform.position, explosionRadius, ~0, QueryTriggerInteraction.Collide);
         for (int i = 0; i < hits.Length; i++)
@@ -134,18 +117,38 @@ public class Projectile : MonoBehaviour
             if (ShouldIgnoreCollider(hits[i]))
                 continue;
 
-            DamageEnemy(hits[i], damage);
+            ApplyDamage(hits[i], damage);
         }
     }
 
-    void DamageEnemy(Collider hitCollider, float amount)
+    void SpawnImpactVfx()
     {
-        Enemy enemy = hitCollider.GetComponent<Enemy>();
-        if (enemy == null)
-            enemy = hitCollider.GetComponentInParent<Enemy>();
+        if (impactVfxPrefab == null)
+            return;
 
-        if (enemy != null)
-            enemy.TakeDamage(amount);
+        GameObject impactVfx = Instantiate(impactVfxPrefab, transform.position, Quaternion.identity);
+        Destroy(impactVfx, 3f);
+    }
+
+    void ApplyDamage(Collider hitCollider, float amount)
+    {
+        IDamageable damageable = FindDamageable(hitCollider);
+        damageable?.TakeDamage(amount);
+    }
+
+    IDamageable FindDamageable(Component source)
+    {
+        if (source == null)
+            return null;
+
+        MonoBehaviour[] behaviours = source.GetComponentsInParent<MonoBehaviour>(true);
+        for (int i = 0; i < behaviours.Length; i++)
+        {
+            if (behaviours[i] is IDamageable damageable)
+                return damageable;
+        }
+
+        return null;
     }
 
     bool ShouldIgnoreCollider(Collider other)
@@ -172,5 +175,30 @@ public class Projectile : MonoBehaviour
             if (ownerColliders[i] != null)
                 Physics.IgnoreCollision(projectileCollider, ownerColliders[i], true);
         }
+    }
+
+    void SetupTrail()
+    {
+        TrailRenderer trail = GetComponent<TrailRenderer>();
+        if (trail == null)
+            trail = gameObject.AddComponent<TrailRenderer>();
+
+        trail.time = trailTime;
+        trail.startWidth = trailWidth;
+        trail.endWidth = 0f;
+        trail.numCornerVertices = 2;
+
+        if (trail.sharedMaterial == null)
+        {
+            runtimeTrailMaterial = new Material(Shader.Find("Standard"));
+            runtimeTrailMaterial.EnableKeyword("_EMISSION");
+            runtimeTrailMaterial.SetColor("_Color", Color.black);
+            runtimeTrailMaterial.SetColor("_EmissionColor", trailColor);
+            runtimeTrailMaterial.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            trail.material = runtimeTrailMaterial;
+        }
+
+        trail.startColor = Color.white;
+        trail.endColor = new Color(1f, 1f, 1f, 0f);
     }
 }

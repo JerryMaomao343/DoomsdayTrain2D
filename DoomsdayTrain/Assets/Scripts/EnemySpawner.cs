@@ -2,58 +2,87 @@ using UnityEngine;
 
 public class EnemySpawner : MonoBehaviour
 {
-    [Header("刷怪设置")]
+    [Header("Spawn")]
     [SerializeField] private GameObject enemyPrefab;
     [SerializeField] private float spawnInterval = 2f;
     [SerializeField] private float delayAfterBrake = 2f;
+    [SerializeField] private Transform[] spawnPoints;
 
-    private Transform[] spawnPoints;
-    private float brakeTime;
-    private bool spawning;
+    private TrainController trainController;
+    private GroundScroller groundScroller;
+    private bool isSpawning;
     private float nextSpawnTime;
 
-    void Start()
+    void Reset()
     {
-        // 收集所有子物体作为刷怪点
-        spawnPoints = new Transform[transform.childCount];
-        for (int i = 0; i < transform.childCount; i++)
-            spawnPoints[i] = transform.GetChild(i);
+        CacheSpawnPoints();
+    }
+
+    void Awake()
+    {
+        CacheSpawnPoints();
     }
 
     void Update()
     {
-        var tc = TrainController.Instance;
-        if (tc == null) return;
+        if (!isSpawning || enemyPrefab == null)
+            return;
 
-        if (tc.IsBraked && !tc.IsDeparting)
-        {
-            if (!spawning)
-            {
-                brakeTime += Time.deltaTime;
-                if (brakeTime >= delayAfterBrake)
-                {
-                    spawning = true;
-                    nextSpawnTime = Time.time;
-                }
-            }
-            else if (Time.time >= nextSpawnTime)
-            {
-                SpawnWave();
-                nextSpawnTime = Time.time + spawnInterval;
-            }
-        }
-        else
-        {
-            spawning = false;
-            brakeTime = 0f;
-        }
+        if (Time.time < nextSpawnTime)
+            return;
+
+        SpawnEnemy();
+        nextSpawnTime = Time.time + spawnInterval;
     }
 
-    void SpawnWave()
+    public void Configure(TrainController controller, GroundScroller scroller)
     {
-        if (enemyPrefab == null || spawnPoints.Length == 0) return;
+        trainController = controller;
+        groundScroller = scroller;
+    }
+
+    public void BeginSpawning()
+    {
+        if (isSpawning)
+            return;
+
+        isSpawning = true;
+        nextSpawnTime = Time.time + delayAfterBrake;
+    }
+
+    public void StopSpawning()
+    {
+        isSpawning = false;
+    }
+
+    void SpawnEnemy()
+    {
+        Transform spawnPoint = GetRandomSpawnPoint();
+        if (spawnPoint == null)
+            return;
+
+        GameObject enemyObject = Instantiate(enemyPrefab, spawnPoint.position, Quaternion.identity);
+        Enemy enemy = enemyObject.GetComponent<Enemy>();
+        if (enemy != null)
+            enemy.Initialize(trainController, groundScroller);
+    }
+
+    Transform GetRandomSpawnPoint()
+    {
+        if (spawnPoints == null || spawnPoints.Length == 0)
+            return transform;
 
         int index = Random.Range(0, spawnPoints.Length);
-        Instantiate(enemyPrefab, spawnPoints[index].position, Quaternion.identity);
+        return spawnPoints[index];
+    }
+
+    void CacheSpawnPoints()
+    {
+        if (spawnPoints != null && spawnPoints.Length > 0)
+            return;
+
+        spawnPoints = new Transform[transform.childCount];
+        for (int i = 0; i < transform.childCount; i++)
+            spawnPoints[i] = transform.GetChild(i);
     }
 }

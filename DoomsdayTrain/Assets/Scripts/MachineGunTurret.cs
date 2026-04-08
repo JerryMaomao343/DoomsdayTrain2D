@@ -6,43 +6,27 @@ public class MachineGunTurret : TurretBase
     [SerializeField] private float fireInterval = 0.3f;
     [SerializeField] private float bulletSpeed = 50f;
     [SerializeField] private float damage = 10f;
+    [SerializeField] private float projectileRange = 250f;
     [SerializeField] private GameObject bulletPrefab;
+    [SerializeField] private GameObject muzzleVfxPrefab;
 
-    private GameObject muzzleVfx;
-    private Vector3 vfxOriginalScale;
+    private GameObject muzzleVfxInstance;
+    private Vector3 muzzleVfxOriginalScale;
     private float nextFireTime;
-
-    protected override void Awake()
-    {
-        base.Awake();
-    }
 
     void Start()
     {
-        GameObject vfxPrefab = Resources.Load<GameObject>("MinigunMuzzleStandard");
-        if (vfxPrefab != null && effectPoint != null)
-        {
-            muzzleVfx = Instantiate(vfxPrefab, effectPoint.position, effectPoint.rotation);
-            vfxOriginalScale = muzzleVfx.transform.localScale;
-            muzzleVfx.SetActive(false);
-        }
+        if (muzzleVfxPrefab == null || effectPoint == null)
+            return;
+
+        muzzleVfxInstance = Instantiate(muzzleVfxPrefab, effectPoint.position, effectPoint.rotation);
+        muzzleVfxOriginalScale = muzzleVfxInstance.transform.localScale;
+        muzzleVfxInstance.SetActive(false);
     }
 
     protected override void OnFireUpdate(bool hasTarget)
     {
-        if (muzzleVfx != null)
-        {
-            muzzleVfx.SetActive(hasTarget);
-            if (hasTarget)
-            {
-                muzzleVfx.transform.position = effectPoint.position;
-                Vector3 dir = currentTarget.position - effectPoint.position;
-                dir.y = 0f;
-                if (dir.sqrMagnitude > 0.001f)
-                    muzzleVfx.transform.rotation = Quaternion.LookRotation(dir);
-                muzzleVfx.transform.localScale = vfxOriginalScale;
-            }
-        }
+        UpdateMuzzleVfx(hasTarget);
 
         if (!hasTarget)
         {
@@ -50,23 +34,48 @@ public class MachineGunTurret : TurretBase
             return;
         }
 
-        if (Time.time < nextFireTime) return;
-        nextFireTime = Time.time + fireInterval;
+        if (Time.time < nextFireTime)
+            return;
 
+        nextFireTime = Time.time + fireInterval;
         Fire();
     }
 
     void Fire()
     {
-        if (effectPoint == null || bulletPrefab == null) return;
+        if (effectPoint == null || bulletPrefab == null || currentTarget == null)
+            return;
 
-        Vector3 dir = (currentTarget.position - body.position).normalized;
-
-        GameObject projectileObject = Instantiate(bulletPrefab, effectPoint.position, Quaternion.LookRotation(dir));
+        Vector3 direction = (currentTarget.position - body.position).normalized;
+        GameObject projectileObject = Instantiate(bulletPrefab, effectPoint.position, Quaternion.LookRotation(direction));
         Projectile projectile = projectileObject.GetComponent<Projectile>();
         if (projectile == null)
             projectile = projectileObject.AddComponent<Projectile>();
 
-        projectile.Init(dir, bulletSpeed, damage, 0f, null, 250f, transform);
+        projectile.Init(direction, bulletSpeed, damage, 0f, null, projectileRange, transform);
+    }
+
+    void UpdateMuzzleVfx(bool hasTarget)
+    {
+        if (muzzleVfxInstance == null)
+            return;
+
+        muzzleVfxInstance.SetActive(hasTarget);
+        if (!hasTarget || effectPoint == null || currentTarget == null)
+            return;
+
+        muzzleVfxInstance.transform.position = effectPoint.position;
+        Vector3 direction = currentTarget.position - effectPoint.position;
+        direction.y = 0f;
+        if (direction.sqrMagnitude > 0.001f)
+            muzzleVfxInstance.transform.rotation = Quaternion.LookRotation(direction);
+
+        muzzleVfxInstance.transform.localScale = muzzleVfxOriginalScale;
+    }
+
+    void OnDestroy()
+    {
+        if (muzzleVfxInstance != null)
+            Destroy(muzzleVfxInstance);
     }
 }

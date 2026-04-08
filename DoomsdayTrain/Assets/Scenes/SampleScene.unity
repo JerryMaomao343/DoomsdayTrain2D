@@ -132,6 +132,8 @@ GameObject:
   m_Component:
   - component: {fileID: 90536240}
   - component: {fileID: 90536241}
+  - component: {fileID: 90536243}
+  - component: {fileID: 90536242}
   m_Layer: 0
   m_Name: SpawnPoint
   m_TagString: Untagged
@@ -176,6 +178,37 @@ MonoBehaviour:
   enemyPrefab: {fileID: 6007596550499332279, guid: 536b04e522cc4d942b12919a876de69e, type: 3}
   spawnInterval: 0.2
   delayAfterBrake: 2
+  spawnPoints: []
+--- !u!114 &90536242
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 90536239}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 333c59d6cba445a46a706568829440e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  trainController: {fileID: 756654279}
+  groundScroller: {fileID: 1854272677}
+  enemyRegistry: {fileID: 90536243}
+  spawners:
+  - {fileID: 90536241}
+--- !u!114 &90536243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 90536239}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 592fed00be9baf643abfa7d00609677b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  dontDestroyOnLoad: 0
 --- !u!134 &139856796
 PhysicMaterial:
   m_ObjectHideFlags: 0
@@ -509,6 +542,7 @@ MonoBehaviour:
   groundScroller: {fileID: 1854272677}
   cameraFollow: {fileID: 963194229}
   uiCanvas: {fileID: 1481579544}
+  countdownUIParent: {fileID: 1481579545}
   countdownUIPrefab: {fileID: 5582560157400062497, guid: 1891b3f4e443ae94abeacad24e538f90, type: 3}
   cameraSwitchDuration: 0.8
   brakeDuration: 2.5
@@ -1052,6 +1086,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6754314825201919749, guid: 65624af4cf31f0a45a28d0ebd285a618, type: 3}
+      propertyPath: muzzleVfxPrefab
+      value: 
+      objectReference: {fileID: 5860824924526599730, guid: 330cdf6c367b47848ae2615e77dd59d1, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1070,6 +1108,7 @@ GameObject:
   - component: {fileID: 1481579543}
   - component: {fileID: 1481579542}
   - component: {fileID: 1481579546}
+  - component: {fileID: 1481579547}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -1181,6 +1220,20 @@ MonoBehaviour:
   trainPanelOffset: {x: 55, y: 0}
   expandDuration: 0.35
   collapseDuration: 0.25
+--- !u!114 &1481579547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1481579541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 022b874aad10e8143ae04866c6bde76f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  trainController: {fileID: 756654279}
+  panelMenu: {fileID: 1481579546}
   swipeThreshold: 80
   orbitSensitivity: 0.25
 --- !u!1 &1616059821
@@ -1287,6 +1340,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bde877e270a834a47b298a89bc46860c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  faceRenderers: []
+  transparentMaterialOverride: {fileID: 0}
 --- !u!1 &1802038292
 GameObject:
   m_ObjectHideFlags: 0
@@ -1381,6 +1436,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6754314825201919749, guid: 65624af4cf31f0a45a28d0ebd285a618, type: 3}
+      propertyPath: muzzleVfxPrefab
+      value: 
+      objectReference: {fileID: 5860824924526599730, guid: 330cdf6c367b47848ae2615e77dd59d1, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1428,6 +1487,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bde877e270a834a47b298a89bc46860c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  faceRenderers: []
+  transparentMaterialOverride: {fileID: 0}
 --- !u!1 &2107882819
 GameObject:
   m_ObjectHideFlags: 0
@@ -1660,6 +1721,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: HeavyCannonTurret
       objectReference: {fileID: 0}
+    - target: {fileID: 4089457925819798740, guid: 6f00c36a6fa9d914eb773178ce9c17fa, type: 3}
+      propertyPath: muzzleVfxPrefab
+      value: 
+      objectReference: {fileID: 1977975570158332, guid: 443566c1d553c524ba2b591f0c9c3ce8, type: 3}
+    - target: {fileID: 4089457925819798740, guid: 6f00c36a6fa9d914eb773178ce9c17fa, type: 3}
+      propertyPath: explosionVfxPrefab
+      value: 
+      objectReference: {fileID: 1298315647077242, guid: 9afeb07df115af545a270c3063025165, type: 3}
     - target: {fileID: 7116176994893340435, guid: 6f00c36a6fa9d914eb773178ce9c17fa, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

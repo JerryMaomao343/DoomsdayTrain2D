@@ -1,6 +1,7 @@
+using System;
 using System.Collections.Generic;
-using UnityEngine;
 using DG.Tweening;
+using UnityEngine;
 
 public class TrainController : MonoBehaviour
 {
@@ -10,6 +11,7 @@ public class TrainController : MonoBehaviour
     [SerializeField] private GroundScroller groundScroller;
     [SerializeField] private CameraTrainFollow cameraFollow;
     [SerializeField] private Canvas uiCanvas;
+    [SerializeField] private RectTransform countdownUIParent;
     [SerializeField] private GameObject countdownUIPrefab;
 
     [Header("Camera")]
@@ -17,7 +19,7 @@ public class TrainController : MonoBehaviour
 
     [Header("Train")]
     [SerializeField] private float brakeDuration = 2.5f;
-    [SerializeField] private float resumeDuration = 1.5f;
+    [SerializeField] private float resumeDuration = 10f;
 
     [Header("Countdown")]
     [SerializeField] private float countdownTime = 6f;
@@ -25,34 +27,42 @@ public class TrainController : MonoBehaviour
 
     private readonly List<TrainCarShake> carShakes = new List<TrainCarShake>();
     private readonly List<TrainCarObserver> carObservers = new List<TrainCarObserver>();
+
     private int currentCarIndex;
-    private bool isBraked;
-    private bool isDeparting;
-    private bool isCountingDown;
     private float brakeProgress;
     private Tween brakeTween;
     private Tween enemyCleanupTween;
-
     private CountdownUI countdownUI;
+    private TrainCycleStateMachine stateMachine;
+
+    public event Action<TrainCycleState, TrainCycleState> OnStateChanged;
+    public event Action<float> OnCountdownStarted;
+    public event Action OnDepartureStarted;
+    public event Action OnEnemyCleanupRequested;
+
+    public int CurrentCarIndex => currentCarIndex;
+    public int CarCount => carShakes.Count;
+    public bool IsBraked => CurrentState == TrainCycleState.Stopped || CurrentState == TrainCycleState.Countdown;
+    public bool IsDeparting => CurrentState == TrainCycleState.Departing || CurrentState == TrainCycleState.Moving || CurrentState == TrainCycleState.CleanupPending;
+    public TrainCycleState CurrentState => stateMachine != null ? stateMachine.CurrentState : TrainCycleState.Moving;
+    public GroundScroller GroundScroller => groundScroller;
+    public CameraTrainFollow GetCamera() => cameraFollow;
+
+    void Reset()
+    {
+        if (uiCanvas == null)
+            uiCanvas = GetComponentInChildren<Canvas>(true);
+
+        if (countdownUIParent == null && uiCanvas != null)
+            countdownUIParent = uiCanvas.transform as RectTransform;
+    }
 
     void Awake()
     {
         Instance = this;
-
-        foreach (Transform child in transform)
-        {
-            TrainCarShake shake = child.GetComponent<TrainCarShake>();
-            if (shake == null)
-                continue;
-
-            carShakes.Add(shake);
-
-            TrainCarObserver observer = child.GetComponent<TrainCarObserver>();
-            if (observer == null)
-                observer = child.gameObject.AddComponent<TrainCarObserver>();
-
-            carObservers.Add(observer);
-        }
+        CacheCars();
+        CacheStateMachine();
+        ValidateConfiguration();
 
         if (carShakes.Count > 0 && cameraFollow != null)
             cameraFollow.SetFocus(carShakes[0].transform.position);
@@ -60,45 +70,48 @@ public class TrainController : MonoBehaviour
 
     void Start()
     {
-        isDeparting = groundScroller != null && groundScroller.scrollSpeed > 0.01f;
+        EnsureCarsCached();
+        ApplyBrakeProgress(CurrentState == TrainCycleState.Moving ? 0f : 1f);
     }
-
-    public int CurrentCarIndex => currentCarIndex;
-    public int CarCount => carShakes.Count;
-    public bool IsBraked => isBraked;
-    public bool IsDeparting => isDeparting;
-    public CameraTrainFollow GetCamera() => cameraFollow;
 
     public void Brake()
     {
-        if (isBraked) return;
+        if (stateMachine == null)
+            return;
 
+        if (!stateMachine.TryBeginBraking(out TrainCycleState previousState))
+            return;
+
+        TransitionTo(TrainCycleState.Braking, previousState);
+
+        countdownUI?.HideImmediate();
+        enemyCleanupTween?.Kill();
         brakeTween?.Kill();
-        groundScroller.StartBrake(brakeDuration);
 
-        brakeTween = DOTween.To(() => brakeProgress, x =>
-        {
-            brakeProgress = x;
-            foreach (var shake in carShakes)
-                shake.BrakeProgress = x;
+        if (groundScroller != null)
+            groundScroller.StartBrake(brakeDuration);
 
-            if (cameraFollow != null)
-                cameraFollow.ShakeDampen = 1f - x;
-        }, 1f, brakeDuration)
-        .SetEase(Ease.InOutSine)
-        .OnComplete(() =>
-        {
-            isBraked = true;
-            isDeparting = false;
-        });
+        brakeTween = DOTween.To(() => brakeProgress, ApplyBrakeProgress, 1f, brakeDuration)
+            .SetEase(Ease.InOutSine)
+            .OnComplete(() =>
+            {
+                if (!stateMachine.TryMarkStopped(out TrainCycleState stoppedFrom))
+                    return;
+
+                TransitionTo(TrainCycleState.Stopped, stoppedFrom);
+            });
     }
 
     public void Resume()
     {
-        if (!isBraked && brakeProgress <= 0f) return;
-        if (isCountingDown || isDeparting) return;
+        if (stateMachine == null)
+            return;
 
-        isCountingDown = true;
+        if (!stateMachine.TryBeginCountdown(out TrainCycleState previousState))
+            return;
+
+        TransitionTo(TrainCycleState.Countdown, previousState);
+        OnCountdownStarted?.Invoke(countdownTime);
         ShowCountdown();
     }
 
@@ -107,51 +120,74 @@ public class TrainController : MonoBehaviour
         EnsureCountdownUI();
         if (countdownUI == null)
         {
-            isCountingDown = false;
+            CancelCountdown();
             return;
         }
 
         if (!countdownUI.Play(countdownTime))
-            isCountingDown = false;
+            CancelCountdown();
     }
 
-    void DoResume()
+    void CancelCountdown()
     {
-        isDeparting = true;
-        isBraked = false;
+        if (stateMachine == null)
+            return;
+
+        if (!stateMachine.TryCancelCountdown(out TrainCycleState previousState))
+            return;
+
+        TransitionTo(TrainCycleState.Stopped, previousState);
+    }
+
+    void BeginDeparture()
+    {
+        if (stateMachine == null)
+            return;
+
+        if (!stateMachine.TryBeginDeparture(out TrainCycleState previousState))
+            return;
+
+        TransitionTo(TrainCycleState.Departing, previousState);
+        OnDepartureStarted?.Invoke();
 
         brakeTween?.Kill();
-        groundScroller.Resume(resumeDuration);
-
-        brakeTween = DOTween.To(() => brakeProgress, x =>
-        {
-            brakeProgress = x;
-            foreach (var shake in carShakes)
-                shake.BrakeProgress = x;
-
-            if (cameraFollow != null)
-                cameraFollow.ShakeDampen = 1f - x;
-        }, 0f, resumeDuration)
-        .SetEase(Ease.InOutSine)
-        .OnComplete(() => isBraked = false);
-
         enemyCleanupTween?.Kill();
-        enemyCleanupTween = DOVirtual.DelayedCall(enemyCleanupDelay, ClearAllEnemies);
+
+        if (groundScroller != null)
+            groundScroller.Resume(resumeDuration);
+
+        brakeTween = DOTween.To(() => brakeProgress, ApplyBrakeProgress, 0f, resumeDuration)
+            .SetEase(Ease.InOutSine)
+            .OnComplete(() =>
+            {
+                if (!stateMachine.TryMarkMoving(out TrainCycleState movingFrom))
+                    return;
+
+                TransitionTo(TrainCycleState.Moving, movingFrom);
+            });
+
+        enemyCleanupTween = DOVirtual.DelayedCall(enemyCleanupDelay, RequestEnemyCleanup);
     }
 
-    void ClearAllEnemies()
+    void RequestEnemyCleanup()
     {
-        foreach (var enemy in FindObjectsOfType<Enemy>())
-            Destroy(enemy.gameObject);
+        if (stateMachine == null)
+            return;
+
+        if (!stateMachine.TryBeginCleanup(out TrainCycleState previousState))
+            return;
+
+        TransitionTo(TrainCycleState.CleanupPending, previousState);
+        OnEnemyCleanupRequested?.Invoke();
+
+        if (stateMachine.TryMarkMoving(out TrainCycleState movingFrom))
+            TransitionTo(TrainCycleState.Moving, movingFrom);
     }
 
     void EnsureCountdownUI()
     {
-        if (countdownUI != null) return;
-
-        Canvas canvas = uiCanvas;
-        if (canvas == null)
-            canvas = FindObjectOfType<Canvas>();
+        if (countdownUI != null)
+            return;
 
         if (countdownUIPrefab == null)
         {
@@ -159,13 +195,13 @@ public class TrainController : MonoBehaviour
             return;
         }
 
-        if (canvas == null)
+        if (countdownUIParent == null)
         {
-            Debug.LogError("Canvas is missing.", this);
+            Debug.LogError("Countdown UI parent is not assigned.", this);
             return;
         }
 
-        GameObject instance = Instantiate(countdownUIPrefab, canvas.transform, false);
+        GameObject instance = Instantiate(countdownUIPrefab, countdownUIParent, false);
         instance.name = countdownUIPrefab.name;
 
         countdownUI = instance.GetComponent<CountdownUI>();
@@ -183,12 +219,16 @@ public class TrainController : MonoBehaviour
 
     void HandleCountdownCompleted()
     {
-        isCountingDown = false;
-        DoResume();
+        BeginDeparture();
     }
 
     public Vector3 GetNearestCarPosition(Vector3 from)
     {
+        EnsureCarsCached();
+
+        if (carShakes.Count == 0)
+            return transform.position;
+
         float bestDistance = float.MaxValue;
         Vector3 nearestPosition = transform.position;
 
@@ -207,8 +247,14 @@ public class TrainController : MonoBehaviour
 
     public void SwitchCar(int index)
     {
+        EnsureCarsCached();
+
+        if (carShakes.Count == 0 || carObservers.Count == 0)
+            return;
+
         index = Mathf.Clamp(index, 0, carShakes.Count - 1);
-        if (index == currentCarIndex) return;
+        if (index == currentCarIndex)
+            return;
 
         bool wasObserving = carObservers[currentCarIndex].IsTransparent;
         if (wasObserving)
@@ -216,7 +262,8 @@ public class TrainController : MonoBehaviour
 
         currentCarIndex = index;
         Vector3 focusPosition = carShakes[index].transform.position;
-        cameraFollow.MoveTo(focusPosition, cameraSwitchDuration);
+        if (cameraFollow != null)
+            cameraFollow.MoveTo(focusPosition, cameraSwitchDuration);
 
         if (wasObserving)
             carObservers[currentCarIndex].SetTransparent();
@@ -224,8 +271,79 @@ public class TrainController : MonoBehaviour
 
     public void ToggleObservation()
     {
-        if (currentCarIndex >= 0 && currentCarIndex < carObservers.Count)
-            carObservers[currentCarIndex].ToggleTransparency();
+        EnsureCarsCached();
+
+        if (currentCarIndex < 0 || currentCarIndex >= carObservers.Count)
+            return;
+
+        carObservers[currentCarIndex].ToggleTransparency();
+    }
+
+    void CacheCars()
+    {
+        carShakes.Clear();
+        carObservers.Clear();
+
+        foreach (Transform child in transform)
+        {
+            TrainCarShake shake = child.GetComponent<TrainCarShake>();
+            if (shake == null)
+                continue;
+
+            carShakes.Add(shake);
+
+            TrainCarObserver observer = child.GetComponent<TrainCarObserver>();
+            if (observer == null)
+                observer = child.gameObject.AddComponent<TrainCarObserver>();
+
+            carObservers.Add(observer);
+        }
+    }
+
+    void EnsureCarsCached()
+    {
+        if (carShakes.Count == 0 || carObservers.Count == 0)
+            CacheCars();
+    }
+
+    void CacheStateMachine()
+    {
+        bool startsMoving = groundScroller != null && groundScroller.IsScrolling;
+        stateMachine = new TrainCycleStateMachine(startsMoving);
+    }
+
+    void ValidateConfiguration()
+    {
+        if (groundScroller == null)
+            Debug.LogError("GroundScroller reference is missing.", this);
+
+        if (cameraFollow == null)
+            Debug.LogError("CameraTrainFollow reference is missing.", this);
+
+        if (uiCanvas == null)
+            Debug.LogError("UI Canvas reference is missing.", this);
+
+        if (countdownUIParent == null)
+            Debug.LogError("Countdown UI parent is missing.", this);
+
+        if (countdownUIPrefab == null)
+            Debug.LogError("CountdownUI prefab is not assigned.", this);
+    }
+
+    void ApplyBrakeProgress(float value)
+    {
+        brakeProgress = Mathf.Clamp01(value);
+
+        for (int i = 0; i < carShakes.Count; i++)
+            carShakes[i].BrakeProgress = brakeProgress;
+
+        if (cameraFollow != null)
+            cameraFollow.ShakeDampen = 1f - brakeProgress;
+    }
+
+    void TransitionTo(TrainCycleState nextState, TrainCycleState previousState)
+    {
+        OnStateChanged?.Invoke(previousState, nextState);
     }
 
     void OnDestroy()
@@ -235,5 +353,8 @@ public class TrainController : MonoBehaviour
 
         if (countdownUI != null)
             countdownUI.Completed -= HandleCountdownCompleted;
+
+        if (Instance == this)
+            Instance = null;
     }
 }

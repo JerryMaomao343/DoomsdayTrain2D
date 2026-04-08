@@ -1,24 +1,25 @@
-using UnityEngine;
 using DG.Tweening;
+using UnityEngine;
 
 public class GroundScroller : MonoBehaviour
 {
-    [Header("滚动设置")]
-    [Tooltip("地面移动速度（米/秒）")]
+    [Header("Scroll")]
+    [Tooltip("Ground scroll speed in meters per second.")]
     public float scrollSpeed = 15f;
 
-    [Tooltip("单段铁轨长度，移动超过此距离后回弹")]
+    [Tooltip("Segment length before looping the ground mesh.")]
     public float segmentLength = 44.18f;
 
-    private Vector3 startPos;
+    private Vector3 startPosition;
     private float originalSpeed;
     private Tween speedTween;
 
+    public bool IsScrolling => scrollSpeed > 0.01f;
     public Vector3 ScrollVelocity => Vector3.forward * scrollSpeed;
 
     void Start()
     {
-        startPos = transform.position;
+        startPosition = transform.position;
         originalSpeed = scrollSpeed;
     }
 
@@ -26,26 +27,26 @@ public class GroundScroller : MonoBehaviour
     {
         transform.position += ScrollVelocity * Time.deltaTime;
 
-        float moved = transform.position.z - startPos.z;
-        if (moved >= segmentLength)
-        {
-            Vector3 pos = transform.position;
-            pos.z -= segmentLength;
-            transform.position = pos;
-        }
+        float movedDistance = transform.position.z - startPosition.z;
+        if (movedDistance < segmentLength)
+            return;
+
+        Vector3 position = transform.position;
+        position.z -= segmentLength;
+        transform.position = position;
     }
 
     public void StartBrake(float duration)
     {
         speedTween?.Kill();
-        speedTween = DOTween.To(() => scrollSpeed, x => scrollSpeed = x, 0f, duration)
+        speedTween = DOTween.To(() => scrollSpeed, value => scrollSpeed = value, 0f, duration)
             .SetEase(Ease.InOutSine);
     }
 
     public void Resume(float duration)
     {
         speedTween?.Kill();
-        speedTween = DOTween.To(() => scrollSpeed, x => scrollSpeed = x, originalSpeed, duration)
+        speedTween = DOTween.To(() => scrollSpeed, value => scrollSpeed = value, originalSpeed, duration)
             .SetEase(Ease.InOutSine);
     }
 

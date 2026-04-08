@@ -1,36 +1,54 @@
 using UnityEngine;
 
-public class Enemy : MonoBehaviour
+public class Enemy : MonoBehaviour, IDamageable
 {
     [SerializeField] private float maxHp = 100f;
     [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private TrainController trainController;
+    [SerializeField] private GroundScroller groundScroller;
 
     private float currentHp;
-    private GroundScroller groundScroller;
 
     void Awake()
     {
         currentHp = maxHp;
-        groundScroller = FindObjectOfType<GroundScroller>();
+    }
+
+    void OnEnable()
+    {
+        currentHp = maxHp;
+        EnemyRegistry.Instance?.Register(this);
+    }
+
+    void OnDisable()
+    {
+        EnemyRegistry.Instance?.Unregister(this);
+    }
+
+    public void Initialize(TrainController controller, GroundScroller scroller)
+    {
+        trainController = controller;
+        groundScroller = scroller;
     }
 
     void Update()
     {
-        if (TrainController.Instance == null) return;
+        if (trainController == null)
+            return;
 
         Vector3 movement = Vector3.zero;
 
-        if (TrainController.Instance.IsDeparting && groundScroller != null)
+        if (trainController.IsDeparting && groundScroller != null)
             movement += groundScroller.GetScrollDelta(Time.deltaTime);
 
-        Vector3 target = TrainController.Instance.GetNearestCarPosition(transform.position);
-        Vector3 dir = target - transform.position;
-        dir.y = 0f;
+        Vector3 target = trainController.GetNearestCarPosition(transform.position);
+        Vector3 direction = target - transform.position;
+        direction.y = 0f;
 
-        if (dir.sqrMagnitude > 1f)
+        if (direction.sqrMagnitude > 1f)
         {
-            movement += dir.normalized * moveSpeed * Time.deltaTime;
-            transform.rotation = Quaternion.LookRotation(dir);
+            movement += direction.normalized * moveSpeed * Time.deltaTime;
+            transform.rotation = Quaternion.LookRotation(direction);
         }
 
         transform.position += movement;

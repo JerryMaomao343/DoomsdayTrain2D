@@ -117,6 +117,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7116176994893340435}
   - component: {fileID: 4089457925819798740}
+  - component: {fileID: 7446454516770553612}
   m_Layer: 0
   m_Name: HeavyCannonTurret
   m_TagString: Untagged
@@ -153,10 +154,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4b10f68e5ee2dce41af17b45f086dcf5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  body: {fileID: 6846221047705436226}
-  effectPoint: {fileID: 70659843649536794}
+  rig: {fileID: 7446454516770553612}
   rotateSpeed: 5
-  modelYawOffset: 90
   chargeTime: 15
   aimTolerance: 4
   cannonballSpeed: 30
@@ -165,8 +164,32 @@ MonoBehaviour:
   projectileRange: 250
   cannonballPrefab: {fileID: 9196797278032367986, guid: 33f9701f3020e7c429ed86da790fd54c,
     type: 3}
-  muzzleVfxPrefab: {fileID: 0}
-  explosionVfxPrefab: {fileID: 0}
+  muzzleVfxPrefab: {fileID: 1977975570158332, guid: 82c44e31f9f03a54faaf16d681bfc87c,
+    type: 3}
+  explosionVfxPrefab: {fileID: 1298315647077242, guid: fb7cb9550ae1de246844c29852ec9c8d,
+    type: 3}
+--- !u!114 &7446454516770553612
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 873349354745123021}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f34f705bcf1c7d34abecf5a6894291a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  aimMode: 0
+  yawRoot: {fileID: 6846221047705436226}
+  pitchRoot: {fileID: 0}
+  aimOrigin: {fileID: 6846221047705436226}
+  firePoints:
+  - {fileID: 70659843649536794}
+  yawForwardAxis: 1
+  yawRotationAxis: 2
+  pitchForwardAxis: 1
+  pitchRotationAxis: 0
 --- !u!1 &2625794836643960011
 GameObject:
   m_ObjectHideFlags: 0

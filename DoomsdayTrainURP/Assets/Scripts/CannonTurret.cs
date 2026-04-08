@@ -27,7 +27,6 @@ public class CannonTurret : TurretBase
     private CannonCyclePhase cyclePhase = CannonCyclePhase.Charging;
 
     protected override bool ShouldTrackTarget => cyclePhase == CannonCyclePhase.Aiming && currentTarget != null;
-    protected override bool ShouldReturnToRest => false;
     protected override float RotationSpeedMultiplier => 0.5f;
 
     protected override Transform SelectTarget(Transform detectedTarget)
@@ -80,19 +79,20 @@ public class CannonTurret : TurretBase
 
     void Fire()
     {
-        if (effectPoint == null || cannonballPrefab == null || currentTarget == null)
+        Transform firePoint = GetFirePoint();
+        if (firePoint == null || cannonballPrefab == null || currentTarget == null)
             return;
 
-        Vector3 direction = (currentTarget.position - body.position).normalized;
+        Vector3 direction = GetAimDirection(currentTarget.position);
         TriggerCameraShake(1f);
 
         if (muzzleVfxPrefab != null)
         {
-            GameObject muzzleVfx = Instantiate(muzzleVfxPrefab, effectPoint.position, Quaternion.LookRotation(direction));
+            GameObject muzzleVfx = Instantiate(muzzleVfxPrefab, firePoint.position, Quaternion.LookRotation(direction));
             Destroy(muzzleVfx, 3f);
         }
 
-        GameObject projectileObject = Instantiate(cannonballPrefab, effectPoint.position, Quaternion.LookRotation(direction));
+        GameObject projectileObject = Instantiate(cannonballPrefab, firePoint.position, Quaternion.LookRotation(direction));
         Projectile projectile = projectileObject.GetComponent<Projectile>();
         if (projectile == null)
             projectile = projectileObject.AddComponent<Projectile>();

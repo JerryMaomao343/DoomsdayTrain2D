@@ -16,10 +16,11 @@ public class MachineGunTurret : TurretBase
 
     void Start()
     {
-        if (muzzleVfxPrefab == null || effectPoint == null)
+        Transform firePoint = GetFirePoint();
+        if (muzzleVfxPrefab == null || firePoint == null)
             return;
 
-        muzzleVfxInstance = Instantiate(muzzleVfxPrefab, effectPoint.position, effectPoint.rotation);
+        muzzleVfxInstance = Instantiate(muzzleVfxPrefab, firePoint.position, firePoint.rotation);
         muzzleVfxOriginalScale = muzzleVfxInstance.transform.localScale;
         muzzleVfxInstance.SetActive(false);
     }
@@ -43,11 +44,12 @@ public class MachineGunTurret : TurretBase
 
     void Fire()
     {
-        if (effectPoint == null || bulletPrefab == null || currentTarget == null)
+        Transform firePoint = GetFirePoint();
+        if (firePoint == null || bulletPrefab == null || currentTarget == null)
             return;
 
-        Vector3 direction = (currentTarget.position - body.position).normalized;
-        GameObject projectileObject = Instantiate(bulletPrefab, effectPoint.position, Quaternion.LookRotation(direction));
+        Vector3 direction = GetAimDirection(currentTarget.position);
+        GameObject projectileObject = Instantiate(bulletPrefab, firePoint.position, Quaternion.LookRotation(direction));
         Projectile projectile = projectileObject.GetComponent<Projectile>();
         if (projectile == null)
             projectile = projectileObject.AddComponent<Projectile>();
@@ -61,12 +63,15 @@ public class MachineGunTurret : TurretBase
             return;
 
         muzzleVfxInstance.SetActive(hasTarget);
-        if (!hasTarget || effectPoint == null || currentTarget == null)
+        if (!hasTarget || currentTarget == null)
             return;
 
-        muzzleVfxInstance.transform.position = effectPoint.position;
-        Vector3 direction = currentTarget.position - effectPoint.position;
-        direction.y = 0f;
+        Transform firePoint = GetFirePoint();
+        if (firePoint == null)
+            return;
+
+        muzzleVfxInstance.transform.position = firePoint.position;
+        Vector3 direction = GetAimDirection(currentTarget.position);
         if (direction.sqrMagnitude > 0.001f)
             muzzleVfxInstance.transform.rotation = Quaternion.LookRotation(direction);
 

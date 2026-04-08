@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Serialization;
 
 public class TrainCarObserver : MonoBehaviour
 {
-    private static readonly string[] DefaultFaceNames = { "top", "left", "front" };
+    private static readonly string[] LegacySuggestedFadeNames = { "top", "left", "front" };
     private static readonly int ColorId = Shader.PropertyToID("_Color");
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
@@ -12,35 +14,59 @@ public class TrainCarObserver : MonoBehaviour
     private const float OpaqueAlpha = 1f;
     private const float FadeDuration = 0.25f;
 
-    [SerializeField] private Renderer[] faceRenderers;
+    [SerializeField, FormerlySerializedAs("faceRenderers")] private Renderer[] fadeRenderers;
+    [SerializeField] private GameObject[] hideObjects;
     [SerializeField] private Material transparentMaterialOverride;
 
     private readonly List<Material> runtimeFallbackMaterials = new List<Material>();
+    private readonly List<Material[]> runtimeTransparentMaterials = new List<Material[]>();
     private readonly List<Material[]> originalSharedMaterials = new List<Material[]>();
     private readonly List<MaterialPropertyBlock> propertyBlocks = new List<MaterialPropertyBlock>();
     private readonly List<Color> originalColors = new List<Color>();
+    private readonly List<bool> originalHideStates = new List<bool>();
 
     private bool isTransparent;
     private float currentAlpha = OpaqueAlpha;
+    private bool hasLoggedMissingTargets;
 
     public bool IsTransparent => isTransparent;
 
     void Reset()
     {
-        AutoBindRenderers();
+        SuggestLegacyFadeRenderers();
     }
 
     void OnValidate()
     {
-        AutoBindRenderers();
+        SuggestLegacyFadeRenderers();
     }
 
     void Awake()
     {
-        EnableObservedFaces();
-        AutoBindRenderers();
-        CacheRendererState();
+        CacheObservedState();
+        RestoreHiddenObjects();
         ApplyAlpha(currentAlpha);
+    }
+
+    [ContextMenu("Suggest Legacy Fade Renderers")]
+    void SuggestLegacyFadeRenderers()
+    {
+        if (fadeRenderers != null && fadeRenderers.Length > 0)
+            return;
+
+        List<Renderer> renderers = new List<Renderer>();
+        for (int i = 0; i < LegacySuggestedFadeNames.Length; i++)
+        {
+            Transform child = transform.Find(LegacySuggestedFadeNames[i]);
+            if (child == null)
+                continue;
+
+            Renderer renderer = child.GetComponent<Renderer>();
+            if (renderer != null)
+                renderers.Add(renderer);
+        }
+
+        fadeRenderers = renderers.ToArray();
     }
 
     public void ToggleTransparency()
@@ -56,7 +82,11 @@ public class TrainCarObserver : MonoBehaviour
         if (isTransparent)
             return;
 
+        if (!ValidateTargets())
+            return;
+
         isTransparent = true;
+        SetHiddenObjectsActive(false);
         PrepareTransparentMaterials();
         TweenAlpha(TransparentAlpha);
     }
@@ -67,7 +97,24 @@ public class TrainCarObserver : MonoBehaviour
             return;
 
         isTransparent = false;
+        RestoreHiddenObjects();
         TweenAlpha(OpaqueAlpha, RestoreOriginalMaterialsIfNeeded);
+    }
+
+    bool ValidateTargets()
+    {
+        bool hasFadeTargets = fadeRenderers != null && fadeRenderers.Length > 0;
+        bool hasHideTargets = hideObjects != null && hideObjects.Length > 0;
+        if (hasFadeTargets || hasHideTargets)
+            return true;
+
+        if (!hasLoggedMissingTargets)
+        {
+            Debug.LogWarning("TrainCarObserver has no fade or hide targets configured.", this);
+            hasLoggedMissingTargets = true;
+        }
+
+        return false;
     }
 
     void TweenAlpha(float targetAlpha, TweenCallback onComplete = null)
@@ -85,9 +132,12 @@ public class TrainCarObserver : MonoBehaviour
 
     void ApplyAlpha(float alpha)
     {
-        for (int i = 0; i < faceRenderers.Length; i++)
+        if (fadeRenderers == null)
+            return;
+
+        for (int i = 0; i < fadeRenderers.Length; i++)
         {
-            Renderer renderer = faceRenderers[i];
+            Renderer renderer = fadeRenderers[i];
             if (renderer == null)
                 continue;
 
@@ -114,50 +164,64 @@ public class TrainCarObserver : MonoBehaviour
 
     void PrepareTransparentMaterials()
     {
-        if (transparentMaterialOverride != null)
+        if (fadeRenderers == null)
+            return;
+
+        if (runtimeTransparentMaterials.Count > 0)
         {
-            for (int i = 0; i < faceRenderers.Length; i++)
+            for (int i = 0; i < fadeRenderers.Length; i++)
             {
-                Renderer renderer = faceRenderers[i];
+                Renderer renderer = fadeRenderers[i];
                 if (renderer == null)
                     continue;
 
-                Material[] sharedMaterials = renderer.sharedMaterials;
-                for (int j = 0; j < sharedMaterials.Length; j++)
-                    sharedMaterials[j] = transparentMaterialOverride;
-
-                renderer.sharedMaterials = sharedMaterials;
+                renderer.sharedMaterials = runtimeTransparentMaterials[i];
             }
-
             return;
         }
 
-        if (runtimeFallbackMaterials.Count > 0)
-            return;
-
-        for (int i = 0; i < faceRenderers.Length; i++)
+        for (int i = 0; i < fadeRenderers.Length; i++)
         {
-            Renderer renderer = faceRenderers[i];
+            Renderer renderer = fadeRenderers[i];
             if (renderer == null)
-                continue;
-
-            Material[] runtimeMaterials = renderer.materials;
-            for (int j = 0; j < runtimeMaterials.Length; j++)
             {
-                ConfigureFadeMaterial(runtimeMaterials[j]);
-                runtimeFallbackMaterials.Add(runtimeMaterials[j]);
+                runtimeTransparentMaterials.Add(new Material[0]);
+                continue;
             }
+
+            Material[] sourceMaterials = renderer.sharedMaterials;
+            Material[] transparentMaterials = new Material[sourceMaterials.Length];
+
+            for (int j = 0; j < sourceMaterials.Length; j++)
+            {
+                Material transparentMaterial;
+                if (transparentMaterialOverride != null)
+                {
+                    transparentMaterial = new Material(transparentMaterialOverride);
+                }
+                else
+                {
+                    transparentMaterial = new Material(sourceMaterials[j]);
+                    ConfigureFadeMaterial(transparentMaterial);
+                }
+
+                runtimeFallbackMaterials.Add(transparentMaterial);
+                transparentMaterials[j] = transparentMaterial;
+            }
+
+            runtimeTransparentMaterials.Add(transparentMaterials);
+            renderer.sharedMaterials = transparentMaterials;
         }
     }
 
     void RestoreOriginalMaterialsIfNeeded()
     {
-        if (transparentMaterialOverride == null)
+        if (fadeRenderers == null)
             return;
 
-        for (int i = 0; i < faceRenderers.Length; i++)
+        for (int i = 0; i < fadeRenderers.Length; i++)
         {
-            Renderer renderer = faceRenderers[i];
+            Renderer renderer = fadeRenderers[i];
             if (renderer == null)
                 continue;
 
@@ -165,45 +229,17 @@ public class TrainCarObserver : MonoBehaviour
         }
     }
 
-    void AutoBindRenderers()
-    {
-        if (faceRenderers != null && faceRenderers.Length > 0)
-            return;
-
-        List<Renderer> renderers = new List<Renderer>();
-        for (int i = 0; i < DefaultFaceNames.Length; i++)
-        {
-            Transform child = transform.Find(DefaultFaceNames[i]);
-            if (child == null)
-                continue;
-
-            Renderer renderer = child.GetComponent<Renderer>();
-            if (renderer != null)
-                renderers.Add(renderer);
-        }
-
-        faceRenderers = renderers.ToArray();
-    }
-
-    void EnableObservedFaces()
-    {
-        for (int i = 0; i < DefaultFaceNames.Length; i++)
-        {
-            Transform child = transform.Find(DefaultFaceNames[i]);
-            if (child != null)
-                child.gameObject.SetActive(true);
-        }
-    }
-
-    void CacheRendererState()
+    void CacheObservedState()
     {
         originalSharedMaterials.Clear();
         propertyBlocks.Clear();
         originalColors.Clear();
+        originalHideStates.Clear();
 
-        for (int i = 0; i < faceRenderers.Length; i++)
+        int fadeCount = fadeRenderers != null ? fadeRenderers.Length : 0;
+        for (int i = 0; i < fadeCount; i++)
         {
-            Renderer renderer = faceRenderers[i];
+            Renderer renderer = fadeRenderers[i];
             if (renderer == null)
             {
                 originalSharedMaterials.Add(new Material[0]);
@@ -215,6 +251,41 @@ public class TrainCarObserver : MonoBehaviour
             originalSharedMaterials.Add(renderer.sharedMaterials);
             propertyBlocks.Add(new MaterialPropertyBlock());
             originalColors.Add(GetRendererColor(renderer));
+        }
+
+        int hideCount = hideObjects != null ? hideObjects.Length : 0;
+        for (int i = 0; i < hideCount; i++)
+        {
+            GameObject hideObject = hideObjects[i];
+            originalHideStates.Add(hideObject != null && hideObject.activeSelf);
+        }
+    }
+
+    void RestoreHiddenObjects()
+    {
+        if (hideObjects == null)
+            return;
+
+        for (int i = 0; i < hideObjects.Length; i++)
+        {
+            GameObject hideObject = hideObjects[i];
+            if (hideObject == null)
+                continue;
+
+            bool shouldBeActive = i < originalHideStates.Count && originalHideStates[i];
+            hideObject.SetActive(shouldBeActive);
+        }
+    }
+
+    void SetHiddenObjectsActive(bool isActive)
+    {
+        if (hideObjects == null)
+            return;
+
+        for (int i = 0; i < hideObjects.Length; i++)
+        {
+            if (hideObjects[i] != null)
+                hideObjects[i].SetActive(isActive);
         }
     }
 
@@ -235,17 +306,35 @@ public class TrainCarObserver : MonoBehaviour
 
     void ConfigureFadeMaterial(Material material)
     {
-        if (material == null || !material.HasProperty("_Mode"))
+        if (material == null)
             return;
 
-        material.SetFloat("_Mode", 2f);
-        material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-        material.SetInt("_ZWrite", 0);
+        if (material.HasProperty("_Mode"))
+            material.SetFloat("_Mode", 2f);
+
+        if (material.HasProperty("_Surface"))
+            material.SetFloat("_Surface", 1f);
+
+        if (material.HasProperty("_Blend"))
+            material.SetFloat("_Blend", 0f);
+
+        if (material.HasProperty("_AlphaClip"))
+            material.SetFloat("_AlphaClip", 0f);
+
+        if (material.HasProperty("_SrcBlend"))
+            material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+
+        if (material.HasProperty("_DstBlend"))
+            material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+
+        if (material.HasProperty("_ZWrite"))
+            material.SetInt("_ZWrite", 0);
+
         material.DisableKeyword("_ALPHATEST_ON");
-        material.EnableKeyword("_ALPHABLEND_ON");
         material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-        material.renderQueue = 3000;
+        material.EnableKeyword("_ALPHABLEND_ON");
+        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        material.renderQueue = (int)RenderQueue.Transparent;
     }
 
     void OnDestroy()

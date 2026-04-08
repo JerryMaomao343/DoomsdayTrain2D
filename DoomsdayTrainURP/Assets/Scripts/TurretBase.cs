@@ -3,30 +3,34 @@ using UnityEngine;
 public abstract class TurretBase : MonoBehaviour
 {
     [Header("Turret")]
-    [SerializeField] protected Transform body;
-    [SerializeField] protected Transform effectPoint;
+    [SerializeField] private TurretRig rig;
     [SerializeField] protected float rotateSpeed = 5f;
-    [SerializeField] protected float modelYawOffset = 90f;
 
     protected Transform currentTarget;
-    protected Quaternion restRotation;
+
+    protected virtual bool ShouldTrackTarget => true;
+    protected virtual float RotationSpeedMultiplier => 1f;
+    protected virtual bool UsePitchAim => false;
+    protected virtual Transform SelectTarget(Transform detectedTarget) => detectedTarget;
+
+    protected TurretRig Rig => rig;
 
     protected virtual void Reset()
     {
-        ResolveReferences();
+        ResolveRig();
     }
 
     protected virtual void OnValidate()
     {
-        ResolveReferences();
+        ResolveRig();
     }
 
     protected virtual void Awake()
     {
-        ResolveReferences();
+        ResolveRig();
 
-        if (body != null)
-            restRotation = body.rotation;
+        if (rig == null)
+            Debug.LogError("TurretRig reference is missing.", this);
     }
 
     protected virtual void Update()
@@ -37,18 +41,14 @@ public abstract class TurretBase : MonoBehaviour
         if (currentTarget != null && !currentTarget.gameObject.activeInHierarchy)
             currentTarget = null;
 
-        if (ShouldTrackTarget && currentTarget != null)
-            RotateToTarget();
-        else if (ShouldReturnToRest)
-            RotateToRest();
+        bool hasTarget = currentTarget != null;
+        bool canTrack = hasTarget && rig != null && rig.IsConfigured;
 
-        OnFireUpdate(currentTarget != null);
+        if (ShouldTrackTarget && canTrack)
+            rig.RotateToward(currentTarget.position, rotateSpeed * RotationSpeedMultiplier, UsePitchAim);
+
+        OnFireUpdate(canTrack);
     }
-
-    protected virtual bool ShouldTrackTarget => true;
-    protected virtual bool ShouldReturnToRest => false;
-    protected virtual float RotationSpeedMultiplier => 1f;
-    protected virtual Transform SelectTarget(Transform detectedTarget) => detectedTarget;
 
     Transform FindTarget()
     {
@@ -56,45 +56,30 @@ public abstract class TurretBase : MonoBehaviour
         if (registry == null)
             return null;
 
-        Enemy enemy = registry.GetNearest(transform.position);
+        Vector3 searchPosition = rig != null ? rig.GetAimOriginPosition() : transform.position;
+        Enemy enemy = registry.GetNearest(searchPosition);
         return enemy != null ? enemy.transform : null;
-    }
-
-    void RotateToTarget()
-    {
-        if (body == null || currentTarget == null)
-            return;
-
-        Vector3 toTarget = currentTarget.position - body.position;
-        toTarget.y = 0f;
-        if (toTarget.sqrMagnitude < 0.001f)
-            return;
-
-        Quaternion targetRotation = Quaternion.LookRotation(toTarget) * Quaternion.Euler(0f, modelYawOffset, 0f);
-        body.rotation = Quaternion.Slerp(body.rotation, targetRotation, Time.deltaTime * rotateSpeed * RotationSpeedMultiplier);
-    }
-
-    void RotateToRest()
-    {
-        if (body == null)
-            return;
-
-        body.rotation = Quaternion.Slerp(body.rotation, restRotation, Time.deltaTime * rotateSpeed * RotationSpeedMultiplier);
     }
 
     protected bool IsAimAligned(float maxAngle)
     {
-        if (body == null || currentTarget == null)
-            return false;
+        return rig != null
+            && currentTarget != null
+            && rig.IsAligned(currentTarget.position, maxAngle, UsePitchAim);
+    }
 
-        Vector3 toTarget = currentTarget.position - body.position;
-        toTarget.y = 0f;
-        if (toTarget.sqrMagnitude < 0.001f)
-            return false;
+    protected Transform GetFirePoint(int shotIndex = 0)
+    {
+        return rig != null ? rig.GetFirePoint(shotIndex) : null;
+    }
 
-        Quaternion aimRotation = body.rotation * Quaternion.Euler(0f, -modelYawOffset, 0f);
-        Vector3 aimForward = aimRotation * Vector3.forward;
-        return Vector3.Angle(aimForward, toTarget.normalized) <= maxAngle;
+    protected Vector3 GetAimDirection(Vector3 targetPosition)
+    {
+        if (rig != null)
+            return rig.GetFireDirection(targetPosition, UsePitchAim);
+
+        Vector3 fallbackDirection = targetPosition - transform.position;
+        return fallbackDirection.sqrMagnitude > 0.001f ? fallbackDirection.normalized : transform.forward;
     }
 
     protected void TriggerCameraShake(float intensity)
@@ -104,35 +89,11 @@ public abstract class TurretBase : MonoBehaviour
             cameraFollow.PlayFireShake(intensity);
     }
 
-    void ResolveReferences()
+    void ResolveRig()
     {
-        if (body == null)
-            body = transform.Find("Body") ?? transform.Find("body");
-
-        if (effectPoint == null && body != null)
-        {
-            Transform directEffectPoint = body.Find("barrel/EffectPoint");
-            effectPoint = directEffectPoint != null ? directEffectPoint : body.FindDeep("EffectPoint");
-        }
+        if (rig == null)
+            rig = GetComponent<TurretRig>();
     }
 
     protected abstract void OnFireUpdate(bool hasTarget);
-}
-
-public static class TransformExtensions
-{
-    public static Transform FindDeep(this Transform parent, string name)
-    {
-        foreach (Transform child in parent)
-        {
-            if (child.name == name)
-                return child;
-
-            Transform found = child.FindDeep(name);
-            if (found != null)
-                return found;
-        }
-
-        return null;
-    }
 }

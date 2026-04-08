@@ -114,6 +114,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1062433930714915626}
+  - component: {fileID: 3108884422377214248}
+  - component: {fileID: 3539719936994714583}
   m_Layer: 0
   m_Name: TrainBox
   m_TagString: Untagged
@@ -142,6 +144,44 @@ Transform:
   - {fileID: 8615314599431246178}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3108884422377214248
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5341131848604061355}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be163836c3b110e42ac74d382ea0cdee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  noisePositionAmount: 0.01
+  noiseRotationAmount: 0.15
+  noiseSpeed: 3
+  bumpPositionStrength: 0.06
+  bumpRotationStrength: 0.8
+  bumpDuration: 0.25
+  bumpIntervalMin: 1.5
+  bumpIntervalMax: 4
+--- !u!114 &3539719936994714583
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5341131848604061355}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b2c6f7eabbb2b549afcd36ed776a92c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fadeRenderers:
+  - {fileID: 7259054664991914528}
+  - {fileID: 9087932487693845107}
+  - {fileID: 1970237910532583417}
+  hideObjects: []
+  transparentMaterialOverride: {fileID: 0}
 --- !u!1 &6493657920290928539
 GameObject:
   m_ObjectHideFlags: 0

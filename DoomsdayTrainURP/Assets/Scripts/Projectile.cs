@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine.Rendering;
 
 public class Projectile : MonoBehaviour
 {
@@ -207,16 +208,71 @@ public class Projectile : MonoBehaviour
 
         if (trail.sharedMaterial == null)
         {
-            runtimeTrailMaterial = new Material(Shader.Find("Standard"));
-            runtimeTrailMaterial.EnableKeyword("_EMISSION");
-            runtimeTrailMaterial.SetColor("_Color", Color.black);
-            runtimeTrailMaterial.SetColor("_EmissionColor", trailColor);
-            runtimeTrailMaterial.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            Shader trailShader = FindTrailShader();
+            if (trailShader == null)
+                return;
+
+            runtimeTrailMaterial = new Material(trailShader);
+            ConfigureTrailMaterial(runtimeTrailMaterial);
             trail.material = runtimeTrailMaterial;
         }
 
         trail.startColor = Color.white;
         trail.endColor = new Color(1f, 1f, 1f, 0f);
+    }
+
+    Shader FindTrailShader()
+    {
+        string[] shaderNames =
+        {
+            "Universal Render Pipeline/Particles/Unlit",
+            "Universal Render Pipeline/Unlit",
+            "Particles/Standard Unlit",
+            "Sprites/Default"
+        };
+
+        for (int i = 0; i < shaderNames.Length; i++)
+        {
+            Shader shader = Shader.Find(shaderNames[i]);
+            if (shader != null)
+                return shader;
+        }
+
+        Debug.LogWarning("No compatible trail shader found for Projectile.", this);
+        return null;
+    }
+
+    void ConfigureTrailMaterial(Material material)
+    {
+        if (material == null)
+            return;
+
+        if (material.HasProperty("_Surface"))
+            material.SetFloat("_Surface", 1f);
+
+        if (material.HasProperty("_Blend"))
+            material.SetFloat("_Blend", 2f);
+
+        if (material.HasProperty("_BaseColor"))
+            material.SetColor("_BaseColor", trailColor);
+
+        if (material.HasProperty("_Color"))
+            material.SetColor("_Color", trailColor);
+
+        if (material.HasProperty("_EmissionColor"))
+            material.SetColor("_EmissionColor", trailColor);
+
+        if (material.HasProperty("_SrcBlend"))
+            material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+
+        if (material.HasProperty("_DstBlend"))
+            material.SetInt("_DstBlend", (int)BlendMode.One);
+
+        if (material.HasProperty("_ZWrite"))
+            material.SetInt("_ZWrite", 0);
+
+        material.renderQueue = (int)RenderQueue.Transparent;
+        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
     }
 
     private sealed class RaycastHitDistanceComparer : IComparer<RaycastHit>

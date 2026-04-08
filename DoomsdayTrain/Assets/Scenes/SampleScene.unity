@@ -508,11 +508,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   groundScroller: {fileID: 1854272677}
   cameraFollow: {fileID: 963194229}
-  uiCanvas: {fileID: 0}
+  uiCanvas: {fileID: 1481579544}
+  countdownUIPrefab: {fileID: 5582560157400062497, guid: 1891b3f4e443ae94abeacad24e538f90, type: 3}
   cameraSwitchDuration: 0.8
   brakeDuration: 2.5
   resumeDuration: 10
   countdownTime: 6
+  enemyCleanupDelay: 20
 --- !u!134 &836168602
 PhysicMaterial:
   m_ObjectHideFlags: 0
@@ -759,6 +761,11 @@ MonoBehaviour:
   shakeAmount: 0.15
   rotShakeAmount: 0.1
   noiseSpeed: 2
+  fireShakeTraumaPerShot: 0.35
+  fireShakePositionStrength: 2
+  fireShakeRotationStrength: 3
+  fireShakeNoiseSpeed: 24
+  fireShakeRecoveryDuration: 0.3
 --- !u!114 &963194230
 MonoBehaviour:
   m_ObjectHideFlags: 0

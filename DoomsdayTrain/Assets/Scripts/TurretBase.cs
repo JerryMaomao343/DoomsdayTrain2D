@@ -2,61 +2,103 @@ using UnityEngine;
 
 public abstract class TurretBase : MonoBehaviour
 {
-    [Header("炮塔基础")]
-    [SerializeField] protected float detectionRange = 30f;
+    [Header("Turret")]
     [SerializeField] protected float rotateSpeed = 5f;
+    [SerializeField] protected float modelYawOffset = 90f;
 
     protected Transform body;
     protected Transform effectPoint;
     protected Transform currentTarget;
+    protected Quaternion restRotation;
 
     protected virtual void Awake()
     {
-        // 兼容 Body / body
         body = transform.Find("Body");
-        if (body == null) body = transform.Find("body");
+        if (body == null)
+            body = transform.Find("body");
 
         if (body != null)
+        {
             effectPoint = body.GetComponentInChildren<Transform>().Find("barrel/EffectPoint")
-                          ?? body.FindDeep("EffectPoint");
+                       ?? body.FindDeep("EffectPoint");
+            restRotation = body.rotation;
+        }
     }
 
     protected virtual void Update()
     {
-        FindTarget();
-        if (currentTarget != null)
+        currentTarget = SelectTarget(FindTarget());
+
+        if (ShouldTrackTarget && currentTarget != null)
             RotateToTarget();
+        else if (ShouldReturnToRest)
+            RotateToRest();
+
         OnFireUpdate(currentTarget != null);
     }
 
-    void FindTarget()
+    protected virtual bool ShouldTrackTarget => true;
+    protected virtual bool ShouldReturnToRest => false;
+    protected virtual float RotationSpeedMultiplier => 1f;
+    protected virtual Transform SelectTarget(Transform detectedTarget) => detectedTarget;
+
+    Transform FindTarget()
     {
         GameObject[] enemies = GameObject.FindGameObjectsWithTag("Enemy");
-        float closest = float.MaxValue;
+        float closestSqrDistance = float.MaxValue;
         Transform best = null;
 
         for (int i = 0; i < enemies.Length; i++)
         {
-            float dist = Vector3.Distance(transform.position, enemies[i].transform.position);
-            if (dist < closest)
+            Transform candidate = enemies[i].transform;
+            Vector3 toTarget = candidate.position - transform.position;
+            toTarget.y = 0f;
+
+            float sqrDistance = toTarget.sqrMagnitude;
+            if (sqrDistance < 0.001f)
+                continue;
+
+            if (sqrDistance < closestSqrDistance)
             {
-                closest = dist;
-                best = enemies[i].transform;
+                closestSqrDistance = sqrDistance;
+                best = candidate;
             }
         }
-        currentTarget = best;
+
+        return best;
     }
 
     void RotateToTarget()
     {
+        if (body == null || currentTarget == null) return;
+
+        Vector3 toTarget = currentTarget.position - body.position;
+        toTarget.y = 0f;
+        if (toTarget.sqrMagnitude < 0.001f) return;
+
+        Quaternion targetRotation = Quaternion.LookRotation(toTarget) * Quaternion.Euler(0f, modelYawOffset, 0f);
+        body.rotation = Quaternion.Slerp(body.rotation, targetRotation, Time.deltaTime * rotateSpeed * RotationSpeedMultiplier);
+    }
+
+    void RotateToRest()
+    {
         if (body == null) return;
+        body.rotation = Quaternion.Slerp(body.rotation, restRotation, Time.deltaTime * rotateSpeed * RotationSpeedMultiplier);
+    }
 
-        Vector3 dir = currentTarget.position - body.position;
-        dir.y = 0f;
-        if (dir.sqrMagnitude < 0.001f) return;
+    protected bool IsAimAligned(float maxAngle)
+    {
+        if (body == null || currentTarget == null)
+            return false;
 
-        Quaternion targetRot = Quaternion.LookRotation(dir) * Quaternion.Euler(0f, 90f, 0f);
-        body.rotation = Quaternion.Slerp(body.rotation, targetRot, Time.deltaTime * rotateSpeed);
+        Vector3 toTarget = currentTarget.position - body.position;
+        toTarget.y = 0f;
+        if (toTarget.sqrMagnitude < 0.001f)
+            return false;
+
+        Quaternion aimRotation = body.rotation * Quaternion.Euler(0f, -modelYawOffset, 0f);
+        Vector3 aimForward = aimRotation * Vector3.forward;
+        return Vector3.Angle(aimForward, toTarget.normalized) <= maxAngle;
     }
 
     protected void TriggerCameraShake(float intensity)

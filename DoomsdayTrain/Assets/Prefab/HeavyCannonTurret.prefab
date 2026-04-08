@@ -153,12 +153,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 43490363d725bfc41b24426f87af2ddd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  detectionRange: 30
   rotateSpeed: 5
-  chargeTime: 8
-  cannonballSpeed: 30
-  damage: 80
-  explosionRadius: 5
+  modelYawOffset: 90
+  chargeTime: 6
+  aimTolerance: 4
+  cannonballSpeed: 150
+  damage: 200
+  explosionRadius: 20
   cannonballPrefab: {fileID: 9196797278032367986, guid: 33f9701f3020e7c429ed86da790fd54c, type: 3}
 --- !u!1 &2625794836643960011
 GameObject:

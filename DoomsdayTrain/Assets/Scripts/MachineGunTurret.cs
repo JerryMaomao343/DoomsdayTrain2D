@@ -61,13 +61,12 @@ public class MachineGunTurret : TurretBase
         if (effectPoint == null || bulletPrefab == null) return;
 
         Vector3 dir = (currentTarget.position - body.position).normalized;
-        TriggerCameraShake(0.3f);
 
         GameObject projectileObject = Instantiate(bulletPrefab, effectPoint.position, Quaternion.LookRotation(dir));
         Projectile projectile = projectileObject.GetComponent<Projectile>();
         if (projectile == null)
             projectile = projectileObject.AddComponent<Projectile>();
 
-        projectile.Init(dir, bulletSpeed, damage, 0f, null);
+        projectile.Init(dir, bulletSpeed, damage, 0f, null, 250f, transform);
     }
 }

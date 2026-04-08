@@ -12,6 +12,7 @@ public class Enemy : MonoBehaviour, IDamageable
     void Awake()
     {
         currentHp = maxHp;
+        CacheReferences();
     }
 
     void OnEnable()
@@ -29,6 +30,11 @@ public class Enemy : MonoBehaviour, IDamageable
     {
         trainController = controller;
         groundScroller = scroller;
+    }
+
+    void OnValidate()
+    {
+        CacheReferences();
     }
 
     void Update()
@@ -59,5 +65,14 @@ public class Enemy : MonoBehaviour, IDamageable
         currentHp -= amount;
         if (currentHp <= 0f)
             Destroy(gameObject);
+    }
+
+    void CacheReferences()
+    {
+        if (trainController == null)
+            trainController = TrainController.Instance;
+
+        if (groundScroller == null && trainController != null)
+            groundScroller = trainController.GroundScroller;
     }
 }

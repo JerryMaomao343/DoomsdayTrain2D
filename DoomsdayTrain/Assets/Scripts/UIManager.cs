@@ -5,8 +5,8 @@ using UnityEngine.UI;
 public class UIManager : MonoBehaviour
 {
     [Header("Buttons")]
-    [SerializeField] private RectTransform pilotBtn;
-    [SerializeField] private RectTransform trainBtn;
+    [SerializeField] private Button pilotButton;
+    [SerializeField] private Button trainButton;
 
     [Header("Panel Prefabs")]
     [SerializeField] private GameObject pilotPanelPrefab;
@@ -35,11 +35,11 @@ public class UIManager : MonoBehaviour
     void Start()
     {
         CreateBackdrop();
-        EnsureButton(pilotBtn, OnPilotBtnClick);
-        EnsureButton(trainBtn, OnTrainBtnClick);
+        BindButton(pilotButton, OnPilotBtnClick);
+        BindButton(trainButton, OnTrainBtnClick);
 
-        pilotPanelRoot = InstantiatePanel<PilotPanelView>(pilotPanelPrefab, pilotBtn, true, pilotPanelOffset, out pilotPanelView);
-        trainPanelRoot = InstantiatePanel<TrainPanelView>(trainPanelPrefab, trainBtn, false, trainPanelOffset, out trainPanelView);
+        pilotPanelRoot = InstantiatePanel<PilotPanelView>(pilotPanelPrefab, pilotButton, true, pilotPanelOffset, out pilotPanelView);
+        trainPanelRoot = InstantiatePanel<TrainPanelView>(trainPanelPrefab, trainButton, false, trainPanelOffset, out trainPanelView);
 
         WirePilotPanel();
         WireTrainPanel();
@@ -67,25 +67,23 @@ public class UIManager : MonoBehaviour
         backdrop.SetActive(false);
     }
 
-    RectTransform InstantiatePanel<TView>(GameObject prefab, RectTransform buttonRoot, bool isLeftAligned, Vector2 offset, out TView panelView)
+    RectTransform InstantiatePanel<TView>(GameObject prefab, Button button, bool isLeftAligned, Vector2 offset, out TView panelView)
         where TView : Component
     {
         panelView = null;
-        if (prefab == null || buttonRoot == null)
+        if (prefab == null || button == null)
             return null;
 
         GameObject panelObject = Instantiate(prefab, transform);
         panelView = panelObject.GetComponent<TView>();
         if (panelView == null)
-        {
-            panelView = panelObject.AddComponent<TView>();
-            Debug.LogWarning($"{prefab.name} was missing {typeof(TView).Name}. Added it at runtime.", panelObject);
-        }
+            return null;
 
         RectTransform panelRect = panelObject.GetComponent<RectTransform>();
         if (panelRect == null)
             return null;
 
+        RectTransform buttonRoot = button.transform as RectTransform;
         panelRect.pivot = new Vector2(isLeftAligned ? 0f : 1f, 0.5f);
         panelRect.anchoredPosition = buttonRoot.anchoredPosition + offset;
         panelRect.localScale = Vector3.zero;
@@ -98,9 +96,9 @@ public class UIManager : MonoBehaviour
         if (pilotPanelView == null)
             return;
 
-        EnsureButton(pilotPanelView.BrakeButton, () => TrainController.Instance?.Brake());
-        EnsureButton(pilotPanelView.MapButton, null);
-        EnsureButton(pilotPanelView.ContinueButton, () =>
+        BindButton(pilotPanelView.BrakeButton, () => TrainController.Instance?.Brake());
+        BindButton(pilotPanelView.MapButton, null);
+        BindButton(pilotPanelView.ContinueButton, () =>
         {
             TrainController.Instance?.Resume();
             CloseAll();
@@ -112,20 +110,16 @@ public class UIManager : MonoBehaviour
         if (trainPanelView == null)
             return;
 
-        EnsureButton(trainPanelView.ViewButton, () => TrainController.Instance?.ToggleObservation());
-        EnsureButton(trainPanelView.EditButton, null);
-        EnsureButton(trainPanelView.OverviewButton, null);
-        EnsureButton(trainPanelView.CrewButton, null);
+        BindButton(trainPanelView.ViewButton, () => TrainController.Instance?.ToggleObservation());
+        BindButton(trainPanelView.EditButton, null);
+        BindButton(trainPanelView.OverviewButton, null);
+        BindButton(trainPanelView.CrewButton, null);
     }
 
-    void EnsureButton(Component target, UnityEngine.Events.UnityAction action)
+    void BindButton(Button button, UnityEngine.Events.UnityAction action)
     {
-        if (target == null)
-            return;
-
-        Button button = target.GetComponent<Button>();
         if (button == null)
-            button = target.gameObject.AddComponent<Button>();
+            return;
 
         if (action != null)
             button.onClick.AddListener(action);
@@ -134,10 +128,10 @@ public class UIManager : MonoBehaviour
     void CloseAll()
     {
         if (pilotOpen)
-            Collapse(pilotPanelRoot, pilotBtn, ref pilotOpen, ref pilotTween);
+            Collapse(pilotPanelRoot, pilotButton, ref pilotOpen, ref pilotTween);
 
         if (trainOpen)
-            Collapse(trainPanelRoot, trainBtn, ref trainOpen, ref trainTween);
+            Collapse(trainPanelRoot, trainButton, ref trainOpen, ref trainTween);
     }
 
     void ShowBackdrop()
@@ -159,31 +153,31 @@ public class UIManager : MonoBehaviour
     {
         if (pilotOpen)
         {
-            Collapse(pilotPanelRoot, pilotBtn, ref pilotOpen, ref pilotTween);
+            Collapse(pilotPanelRoot, pilotButton, ref pilotOpen, ref pilotTween);
             return;
         }
 
         if (trainOpen)
-            Collapse(trainPanelRoot, trainBtn, ref trainOpen, ref trainTween);
+            Collapse(trainPanelRoot, trainButton, ref trainOpen, ref trainTween);
 
-        Expand(pilotPanelRoot, pilotBtn, ref pilotOpen, ref pilotTween);
+        Expand(pilotPanelRoot, pilotButton, ref pilotOpen, ref pilotTween);
     }
 
     void OnTrainBtnClick()
     {
         if (trainOpen)
         {
-            Collapse(trainPanelRoot, trainBtn, ref trainOpen, ref trainTween);
+            Collapse(trainPanelRoot, trainButton, ref trainOpen, ref trainTween);
             return;
         }
 
         if (pilotOpen)
-            Collapse(pilotPanelRoot, pilotBtn, ref pilotOpen, ref pilotTween);
+            Collapse(pilotPanelRoot, pilotButton, ref pilotOpen, ref pilotTween);
 
-        Expand(trainPanelRoot, trainBtn, ref trainOpen, ref trainTween);
+        Expand(trainPanelRoot, trainButton, ref trainOpen, ref trainTween);
     }
 
-    void Expand(RectTransform panel, RectTransform button, ref bool isOpen, ref Tween tween)
+    void Expand(RectTransform panel, Button button, ref bool isOpen, ref Tween tween)
     {
         if (panel == null || button == null)
             return;
@@ -200,7 +194,7 @@ public class UIManager : MonoBehaviour
             .SetUpdate(true);
     }
 
-    void Collapse(RectTransform panel, RectTransform button, ref bool isOpen, ref Tween tween)
+    void Collapse(RectTransform panel, Button button, ref bool isOpen, ref Tween tween)
     {
         if (panel == null || button == null)
             return;

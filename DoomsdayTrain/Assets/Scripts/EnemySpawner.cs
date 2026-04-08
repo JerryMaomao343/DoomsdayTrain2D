@@ -18,6 +18,11 @@ public class EnemySpawner : MonoBehaviour
         CacheSpawnPoints();
     }
 
+    void OnValidate()
+    {
+        CacheSpawnPoints();
+    }
+
     void Awake()
     {
         CacheSpawnPoints();
@@ -69,6 +74,8 @@ public class EnemySpawner : MonoBehaviour
 
     Transform GetRandomSpawnPoint()
     {
+        CacheSpawnPoints();
+
         if (spawnPoints == null || spawnPoints.Length == 0)
             return transform;
 

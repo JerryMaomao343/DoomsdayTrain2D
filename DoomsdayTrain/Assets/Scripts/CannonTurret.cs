@@ -35,7 +35,7 @@ public class CannonTurret : TurretBase
         if (cyclePhase != CannonCyclePhase.ReadyToLock && cyclePhase != CannonCyclePhase.Aiming)
             return null;
 
-        if (!hasLockedThisCycle)
+        if (!hasLockedThisCycle && detectedTarget != null)
         {
             lockedTarget = detectedTarget;
             hasLockedThisCycle = true;

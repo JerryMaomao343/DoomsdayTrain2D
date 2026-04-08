@@ -29,6 +29,7 @@ public class CountdownUI : MonoBehaviour
     void Reset()
     {
         AutoBindEditorReferences();
+        CachePopTargetScale();
     }
 
     void Awake()

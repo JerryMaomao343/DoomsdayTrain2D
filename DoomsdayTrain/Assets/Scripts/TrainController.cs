@@ -10,7 +10,6 @@ public class TrainController : MonoBehaviour
     [Header("References")]
     [SerializeField] private GroundScroller groundScroller;
     [SerializeField] private CameraTrainFollow cameraFollow;
-    [SerializeField] private Canvas uiCanvas;
     [SerializeField] private RectTransform countdownUIParent;
     [SerializeField] private GameObject countdownUIPrefab;
 
@@ -36,8 +35,6 @@ public class TrainController : MonoBehaviour
     private TrainCycleStateMachine stateMachine;
 
     public event Action<TrainCycleState, TrainCycleState> OnStateChanged;
-    public event Action<float> OnCountdownStarted;
-    public event Action OnDepartureStarted;
     public event Action OnEnemyCleanupRequested;
 
     public int CurrentCarIndex => currentCarIndex;
@@ -50,11 +47,34 @@ public class TrainController : MonoBehaviour
 
     void Reset()
     {
-        if (uiCanvas == null)
-            uiCanvas = GetComponentInChildren<Canvas>(true);
+        if (groundScroller == null)
+            groundScroller = FindObjectOfType<GroundScroller>();
 
-        if (countdownUIParent == null && uiCanvas != null)
-            countdownUIParent = uiCanvas.transform as RectTransform;
+        if (cameraFollow == null)
+            cameraFollow = FindObjectOfType<CameraTrainFollow>();
+
+        if (countdownUIParent == null)
+        {
+            Canvas canvas = FindObjectOfType<Canvas>();
+            if (canvas != null)
+                countdownUIParent = canvas.transform as RectTransform;
+        }
+    }
+
+    void OnValidate()
+    {
+        if (groundScroller == null)
+            groundScroller = FindObjectOfType<GroundScroller>();
+
+        if (cameraFollow == null)
+            cameraFollow = FindObjectOfType<CameraTrainFollow>();
+
+        if (countdownUIParent == null)
+        {
+            Canvas canvas = FindObjectOfType<Canvas>();
+            if (canvas != null)
+                countdownUIParent = canvas.transform as RectTransform;
+        }
     }
 
     void Awake()
@@ -70,7 +90,7 @@ public class TrainController : MonoBehaviour
 
     void Start()
     {
-        EnsureCarsCached();
+        CacheCars();
         ApplyBrakeProgress(CurrentState == TrainCycleState.Moving ? 0f : 1f);
     }
 
@@ -111,7 +131,6 @@ public class TrainController : MonoBehaviour
             return;
 
         TransitionTo(TrainCycleState.Countdown, previousState);
-        OnCountdownStarted?.Invoke(countdownTime);
         ShowCountdown();
     }
 
@@ -148,7 +167,6 @@ public class TrainController : MonoBehaviour
             return;
 
         TransitionTo(TrainCycleState.Departing, previousState);
-        OnDepartureStarted?.Invoke();
 
         brakeTween?.Kill();
         enemyCleanupTween?.Kill();
@@ -224,8 +242,6 @@ public class TrainController : MonoBehaviour
 
     public Vector3 GetNearestCarPosition(Vector3 from)
     {
-        EnsureCarsCached();
-
         if (carShakes.Count == 0)
             return transform.position;
 
@@ -247,8 +263,6 @@ public class TrainController : MonoBehaviour
 
     public void SwitchCar(int index)
     {
-        EnsureCarsCached();
-
         if (carShakes.Count == 0 || carObservers.Count == 0)
             return;
 
@@ -271,8 +285,6 @@ public class TrainController : MonoBehaviour
 
     public void ToggleObservation()
     {
-        EnsureCarsCached();
-
         if (currentCarIndex < 0 || currentCarIndex >= carObservers.Count)
             return;
 
@@ -294,16 +306,13 @@ public class TrainController : MonoBehaviour
 
             TrainCarObserver observer = child.GetComponent<TrainCarObserver>();
             if (observer == null)
-                observer = child.gameObject.AddComponent<TrainCarObserver>();
+            {
+                Debug.LogError($"Train car '{child.name}' is missing TrainCarObserver.", child);
+                continue;
+            }
 
             carObservers.Add(observer);
         }
-    }
-
-    void EnsureCarsCached()
-    {
-        if (carShakes.Count == 0 || carObservers.Count == 0)
-            CacheCars();
     }
 
     void CacheStateMachine()
@@ -319,9 +328,6 @@ public class TrainController : MonoBehaviour
 
         if (cameraFollow == null)
             Debug.LogError("CameraTrainFollow reference is missing.", this);
-
-        if (uiCanvas == null)
-            Debug.LogError("UI Canvas reference is missing.", this);
 
         if (countdownUIParent == null)
             Debug.LogError("Countdown UI parent is missing.", this);
@@ -344,6 +350,11 @@ public class TrainController : MonoBehaviour
     void TransitionTo(TrainCycleState nextState, TrainCycleState previousState)
     {
         OnStateChanged?.Invoke(previousState, nextState);
+    }
+
+    void OnTransformChildrenChanged()
+    {
+        CacheCars();
     }
 
     void OnDestroy()

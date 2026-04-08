@@ -30,6 +30,11 @@ public class TrainCarObserver : MonoBehaviour
         AutoBindRenderers();
     }
 
+    void OnValidate()
+    {
+        AutoBindRenderers();
+    }
+
     void Awake()
     {
         EnableObservedFaces();

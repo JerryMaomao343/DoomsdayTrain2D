@@ -13,6 +13,11 @@ public class EnemyDirector : MonoBehaviour
         CacheReferences();
     }
 
+    void OnValidate()
+    {
+        CacheReferences();
+    }
+
     void Awake()
     {
         CacheReferences();
@@ -21,11 +26,12 @@ public class EnemyDirector : MonoBehaviour
 
     void OnEnable()
     {
+        CacheReferences();
+
         if (trainController == null)
             return;
 
         trainController.OnStateChanged += HandleStateChanged;
-        trainController.OnDepartureStarted += HandleDepartureStarted;
         trainController.OnEnemyCleanupRequested += HandleEnemyCleanupRequested;
     }
 
@@ -44,7 +50,6 @@ public class EnemyDirector : MonoBehaviour
             return;
 
         trainController.OnStateChanged -= HandleStateChanged;
-        trainController.OnDepartureStarted -= HandleDepartureStarted;
         trainController.OnEnemyCleanupRequested -= HandleEnemyCleanupRequested;
     }
 
@@ -64,11 +69,6 @@ public class EnemyDirector : MonoBehaviour
         }
     }
 
-    void HandleDepartureStarted()
-    {
-        StopSpawning();
-    }
-
     void HandleEnemyCleanupRequested()
     {
         StopSpawning();
@@ -79,6 +79,9 @@ public class EnemyDirector : MonoBehaviour
 
     void StartSpawning()
     {
+        if (spawners == null || spawners.Length == 0)
+            return;
+
         for (int i = 0; i < spawners.Length; i++)
         {
             if (spawners[i] != null)
@@ -88,6 +91,9 @@ public class EnemyDirector : MonoBehaviour
 
     void StopSpawning()
     {
+        if (spawners == null || spawners.Length == 0)
+            return;
+
         for (int i = 0; i < spawners.Length; i++)
         {
             if (spawners[i] != null)

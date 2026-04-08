@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 public class Projectile : MonoBehaviour
 {
@@ -20,6 +21,8 @@ public class Projectile : MonoBehaviour
     private GameObject impactVfxPrefab;
     private bool hasImpacted;
     private Material runtimeTrailMaterial;
+    private readonly RaycastHit[] raycastHits = new RaycastHit[8];
+    private readonly HashSet<IDamageable> damagedTargets = new HashSet<IDamageable>();
 
     public void Init(Vector3 projectileDirection, float projectileSpeed, float projectileDamage, float aoeRadius, GameObject impactVfx, float range = 250f, Transform owner = null)
     {
@@ -78,17 +81,24 @@ public class Projectile : MonoBehaviour
 
     bool TryHitAlongPath(float step)
     {
-        if (!Physics.Raycast(transform.position, direction, out RaycastHit hit, step, ~0, QueryTriggerInteraction.Collide))
+        int hitCount = Physics.RaycastNonAlloc(transform.position, direction, raycastHits, step, ~0, QueryTriggerInteraction.Collide);
+        if (hitCount <= 0)
             return false;
 
-        if (ShouldIgnoreCollider(hit.collider))
+        System.Array.Sort(raycastHits, 0, hitCount, RaycastHitDistanceComparer.Instance);
+
+        for (int i = 0; i < hitCount; i++)
         {
-            transform.position += direction * step;
+            RaycastHit hit = raycastHits[i];
+            if (ShouldIgnoreCollider(hit.collider))
+                continue;
+
+            transform.position = hit.point;
+            HandleHit(hit.collider);
             return true;
         }
 
-        transform.position = hit.point;
-        HandleHit(hit.collider);
+        transform.position += direction * step;
         return true;
     }
 
@@ -110,6 +120,7 @@ public class Projectile : MonoBehaviour
     void Explode()
     {
         SpawnImpactVfx();
+        damagedTargets.Clear();
 
         Collider[] hits = Physics.OverlapSphere(transform.position, explosionRadius, ~0, QueryTriggerInteraction.Collide);
         for (int i = 0; i < hits.Length; i++)
@@ -133,7 +144,13 @@ public class Projectile : MonoBehaviour
     void ApplyDamage(Collider hitCollider, float amount)
     {
         IDamageable damageable = FindDamageable(hitCollider);
-        damageable?.TakeDamage(amount);
+        if (damageable == null)
+            return;
+
+        if (explosionRadius > 0f && !damagedTargets.Add(damageable))
+            return;
+
+        damageable.TakeDamage(amount);
     }
 
     IDamageable FindDamageable(Component source)
@@ -200,5 +217,15 @@ public class Projectile : MonoBehaviour
 
         trail.startColor = Color.white;
         trail.endColor = new Color(1f, 1f, 1f, 0f);
+    }
+
+    private sealed class RaycastHitDistanceComparer : IComparer<RaycastHit>
+    {
+        public static readonly RaycastHitDistanceComparer Instance = new RaycastHitDistanceComparer();
+
+        public int Compare(RaycastHit x, RaycastHit y)
+        {
+            return x.distance.CompareTo(y.distance);
+        }
     }
 }

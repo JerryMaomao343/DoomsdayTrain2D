@@ -61,6 +61,12 @@ public class CameraTrainFollow : MonoBehaviour
     private float fireNoiseOffsetRZ;
     private float fireShakeTrauma;
 
+    void Awake()
+    {
+        DisableAnchorCamera(overviewAnchor);
+        DisableAnchorCamera(observeAnchor);
+    }
+
     void Start()
     {
         if (overviewAnchor != null)
@@ -82,6 +88,23 @@ public class CameraTrainFollow : MonoBehaviour
         fireNoiseOffsetY = Random.Range(100f, 200f);
         fireNoiseOffsetRZ = Random.Range(100f, 200f);
         lastInputTime = -returnDelay;
+    }
+
+    void DisableAnchorCamera(Transform anchor)
+    {
+        if (anchor == null || anchor == transform)
+            return;
+
+        Camera anchorCamera = anchor.GetComponent<Camera>();
+        if (anchorCamera != null)
+            anchorCamera.enabled = false;
+
+        AudioListener anchorListener = anchor.GetComponent<AudioListener>();
+        if (anchorListener != null)
+            anchorListener.enabled = false;
+
+        if (anchor.CompareTag("MainCamera"))
+            anchor.tag = "Untagged";
     }
 
     void LateUpdate()
@@ -232,6 +255,11 @@ public class CameraTrainFollow : MonoBehaviour
     public void SetPanOffset(Vector3 offset)
     {
         targetPanOffset = offset;
+    }
+
+    public Camera GetRenderCamera()
+    {
+        return GetComponent<Camera>();
     }
 
     void OnDestroy()

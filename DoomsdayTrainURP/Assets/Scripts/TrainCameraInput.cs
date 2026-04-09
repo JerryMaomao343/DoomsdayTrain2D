@@ -15,6 +15,9 @@ public class TrainCameraInput : MonoBehaviour
     [Header("Observe Pan")]
     [SerializeField] private float panSensitivity = 0.05f;
 
+    [Header("Click")]
+    [SerializeField] private float clickThreshold = 8f;
+
     private enum DragZone
     {
         None,
@@ -99,6 +102,27 @@ public class TrainCameraInput : MonoBehaviour
 
         if (!Input.GetMouseButtonUp(0))
             return;
+
+        float dragDistance = Vector2.Distance((Vector2)Input.mousePosition, touchStartPos);
+        if (dragDistance < clickThreshold)
+        {
+            CameraTrainFollow cameraFollow = trainController.GetCamera();
+            Camera renderCamera = cameraFollow != null ? cameraFollow.GetRenderCamera() : null;
+            if (renderCamera == null)
+                return;
+
+            Ray ray = renderCamera.ScreenPointToRay(Input.mousePosition);
+            if (Physics.Raycast(ray, out RaycastHit hit, 200f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+            {
+                CharacterSelection character = hit.collider.GetComponentInParent<CharacterSelection>();
+                if (character != null)
+                {
+                    CharacterSelection.Select(character);
+                    dragZone = DragZone.None;
+                    return;
+                }
+            }
+        }
 
         if (dragZone == DragZone.Swipe)
         {

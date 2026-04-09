@@ -43,13 +43,37 @@ public class TrainController : MonoBehaviour
     public event Action OnEnemyCleanupRequested;
 
     public int CurrentCarIndex => currentCarIndex;
-    public int CarCount => carShakes.Count;
+    public int CarCount
+    {
+        get
+        {
+            EnsureCarsCached();
+            return carShakes.Count;
+        }
+    }
     public bool IsBraked => CurrentState == TrainCycleState.Stopped || CurrentState == TrainCycleState.Countdown;
     public bool IsDeparting => CurrentState == TrainCycleState.Departing || CurrentState == TrainCycleState.Moving || CurrentState == TrainCycleState.CleanupPending;
     public TrainCycleState CurrentState => stateMachine != null ? stateMachine.CurrentState : TrainCycleState.Moving;
     public GroundScroller GroundScroller => groundScroller;
     public CameraTrainFollow GetCamera() => cameraFollow;
     public bool IsObserving => isObserving;
+    public Vector3 FirstCarPosition
+    {
+        get
+        {
+            EnsureCarsCached();
+            return carShakes.Count > 0 ? carShakes[0].transform.position : transform.position;
+        }
+    }
+
+    public Vector3 LastCarPosition
+    {
+        get
+        {
+            EnsureCarsCached();
+            return carShakes.Count > 0 ? carShakes[carShakes.Count - 1].transform.position : transform.position;
+        }
+    }
 
     void Reset()
     {
@@ -269,6 +293,7 @@ public class TrainController : MonoBehaviour
 
     public void SwitchCar(int index)
     {
+        EnsureCarsCached();
         if (carShakes.Count == 0 || carObservers.Count == 0)
             return;
 
@@ -298,6 +323,7 @@ public class TrainController : MonoBehaviour
 
     public void ToggleObservation()
     {
+        EnsureCarsCached();
         if (currentCarIndex < 0 || currentCarIndex >= carObservers.Count)
             return;
 
@@ -339,6 +365,7 @@ public class TrainController : MonoBehaviour
 
     public void TryPanSwitchCar(int direction)
     {
+        EnsureCarsCached();
         if (!isObserving)
             return;
 
@@ -381,6 +408,12 @@ public class TrainController : MonoBehaviour
 
             carObservers.Add(observer);
         }
+    }
+
+    void EnsureCarsCached()
+    {
+        if (carShakes.Count == 0 && transform.childCount > 0)
+            CacheCars();
     }
 
     void CacheStateMachine()

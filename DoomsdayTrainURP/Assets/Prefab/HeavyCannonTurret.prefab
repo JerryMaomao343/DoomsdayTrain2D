@@ -180,16 +180,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f34f705bcf1c7d34abecf5a6894291a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  aimMode: 0
+  aimMode: 1
   yawRoot: {fileID: 6846221047705436226}
-  pitchRoot: {fileID: 0}
-  aimOrigin: {fileID: 6846221047705436226}
+  pitchRoot: {fileID: 2447047101042850256}
+  aimOrigin: {fileID: 2447047101042850256}
   firePoints:
   - {fileID: 70659843649536794}
   yawForwardAxis: 1
   yawRotationAxis: 2
-  pitchForwardAxis: 1
-  pitchRotationAxis: 0
+  pitchForwardAxis: 2
+  pitchRotationAxis: 4
 --- !u!1 &2625794836643960011
 GameObject:
   m_ObjectHideFlags: 0

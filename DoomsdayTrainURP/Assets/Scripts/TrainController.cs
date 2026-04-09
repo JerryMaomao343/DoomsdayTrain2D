@@ -16,6 +16,9 @@ public class TrainController : MonoBehaviour
     [Header("Camera")]
     [SerializeField] private float cameraSwitchDuration = 0.8f;
 
+    [Header("Observe Mode")]
+    [SerializeField] private float carPanLength = 20f;
+
     [Header("Train")]
     [SerializeField] private float brakeDuration = 2.5f;
     [SerializeField] private float resumeDuration = 10f;
@@ -29,6 +32,8 @@ public class TrainController : MonoBehaviour
 
     private int currentCarIndex;
     private float brakeProgress;
+    private bool isObserving;
+    private float panValue;
     private Tween brakeTween;
     private Tween enemyCleanupTween;
     private CountdownUI countdownUI;
@@ -44,6 +49,7 @@ public class TrainController : MonoBehaviour
     public TrainCycleState CurrentState => stateMachine != null ? stateMachine.CurrentState : TrainCycleState.Moving;
     public GroundScroller GroundScroller => groundScroller;
     public CameraTrainFollow GetCamera() => cameraFollow;
+    public bool IsObserving => isObserving;
 
     void Reset()
     {
@@ -279,6 +285,13 @@ public class TrainController : MonoBehaviour
         if (cameraFollow != null)
             cameraFollow.MoveTo(focusPosition, cameraSwitchDuration);
 
+        if (isObserving)
+        {
+            panValue = 0f;
+            if (cameraFollow != null)
+                cameraFollow.SetPanOffset(Vector3.zero);
+        }
+
         if (wasObserving)
             carObservers[currentCarIndex].SetTransparent();
     }
@@ -288,7 +301,62 @@ public class TrainController : MonoBehaviour
         if (currentCarIndex < 0 || currentCarIndex >= carObservers.Count)
             return;
 
-        carObservers[currentCarIndex].ToggleTransparency();
+        if (!isObserving)
+        {
+            isObserving = true;
+            panValue = 0f;
+            carObservers[currentCarIndex].SetTransparent();
+            if (cameraFollow != null)
+            {
+                cameraFollow.SetPanOffset(Vector3.zero);
+                cameraFollow.EnterObserveMode();
+            }
+        }
+        else
+        {
+            isObserving = false;
+            panValue = 0f;
+            carObservers[currentCarIndex].SetOpaque();
+            if (cameraFollow != null)
+                cameraFollow.ExitObserveMode();
+        }
+    }
+
+    public bool PanObserve(float delta)
+    {
+        if (!isObserving || cameraFollow == null)
+            return false;
+
+        float prev = panValue;
+        panValue = Mathf.Clamp(panValue + delta, -carPanLength, carPanLength);
+
+        Vector3 worldOffset = transform.forward * panValue;
+        cameraFollow.SetPanOffset(worldOffset);
+
+        bool clamped = Mathf.Abs(panValue - prev - delta) > 0.001f;
+        return clamped;
+    }
+
+    public void TryPanSwitchCar(int direction)
+    {
+        if (!isObserving)
+            return;
+
+        int nextIndex = currentCarIndex + direction;
+        if (nextIndex < 0 || nextIndex >= carShakes.Count)
+            return;
+
+        carObservers[currentCarIndex].SetOpaque();
+        currentCarIndex = nextIndex;
+        carObservers[currentCarIndex].SetTransparent();
+
+        panValue = direction > 0 ? -carPanLength : carPanLength;
+        Vector3 focusPosition = carShakes[currentCarIndex].transform.position;
+        if (cameraFollow != null)
+        {
+            cameraFollow.MoveTo(focusPosition, cameraSwitchDuration);
+            cameraFollow.SetPanOffset(transform.forward * panValue);
+        }
     }
 
     void CacheCars()

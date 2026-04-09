@@ -53,26 +53,21 @@ public class TurretRig : MonoBehaviour
         if (yawRoot == null)
             yawRoot = transform.Find("Body") ?? transform.Find("body");
 
+        if (pitchRoot == null && yawRoot != null)
+            pitchRoot = yawRoot.Find("barrel") ?? FindDeep(yawRoot, "barrel");
+
+        if (pitchRoot != null)
+            aimMode = TurretAimMode.YawPitch;
+
         if (aimOrigin == null)
-            aimOrigin = yawRoot;
+            aimOrigin = pitchRoot != null ? pitchRoot : yawRoot;
 
         if (firePoints != null && firePoints.Length > 0)
             return;
 
-        Transform effectPoint = null;
-        if (yawRoot != null)
-        {
-            effectPoint = yawRoot.Find("EffectPoint");
-            if (effectPoint == null)
-            {
-                Transform barrel = yawRoot.Find("barrel");
-                if (barrel != null)
-                    effectPoint = barrel.Find("EffectPoint");
-            }
-
-            if (effectPoint == null)
-                effectPoint = FindDeep(yawRoot, "EffectPoint");
-        }
+        Transform effectPoint = FindEffectPoint(pitchRoot);
+        if (effectPoint == null)
+            effectPoint = FindEffectPoint(yawRoot);
 
         if (effectPoint != null)
             firePoints = new[] { effectPoint };
@@ -214,6 +209,9 @@ public class TurretRig : MonoBehaviour
 
     static Transform FindDeep(Transform parent, string name)
     {
+        if (parent == null)
+            return null;
+
         foreach (Transform child in parent)
         {
             if (child.name == name)
@@ -225,5 +223,25 @@ public class TurretRig : MonoBehaviour
         }
 
         return null;
+    }
+
+    static Transform FindEffectPoint(Transform root)
+    {
+        if (root == null)
+            return null;
+
+        Transform effectPoint = root.Find("EffectPoint");
+        if (effectPoint != null)
+            return effectPoint;
+
+        Transform barrel = root.Find("barrel");
+        if (barrel != null)
+        {
+            effectPoint = barrel.Find("EffectPoint");
+            if (effectPoint != null)
+                return effectPoint;
+        }
+
+        return FindDeep(root, "EffectPoint");
     }
 }

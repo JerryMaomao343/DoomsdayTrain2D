@@ -10,7 +10,7 @@ public abstract class TurretBase : MonoBehaviour
 
     protected virtual bool ShouldTrackTarget => true;
     protected virtual float RotationSpeedMultiplier => 1f;
-    protected virtual bool UsePitchAim => false;
+    protected virtual bool UsePitchAim => rig != null && rig.SupportsPitch;
     protected virtual Transform SelectTarget(Transform detectedTarget) => detectedTarget;
 
     protected TurretRig Rig => rig;

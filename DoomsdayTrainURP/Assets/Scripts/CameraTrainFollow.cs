@@ -1,19 +1,23 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using DG.Tweening;
 
 public class CameraTrainFollow : MonoBehaviour
 {
     [Header("Orbit Camera")]
-    public float orbitDistance = 53f;
-    public float orbitYaw = -42.4f;
-    public float orbitPitch = 31.2f;
     public Vector3 focusOffset = new Vector3(0f, 0f, 0f);
+    [SerializeField] private Transform overviewAnchor;
 
     [Header("Drag Offset")]
     public float maxOffsetAngle = 10f;
     public float dragDamping = 8f;
     public float returnDelay = 3f;
-    public float returnSpeed = 4f;
+
+    [Header("Observe Mode")]
+    public float observeTransitionDuration = 0.6f;
+    [SerializeField] private Transform observeAnchor;
+    [SerializeField] private Volume postProcessVolume;
 
     [Header("Ambient Shake")]
     public float shakeAmount = 0.04f;
@@ -29,9 +33,21 @@ public class CameraTrainFollow : MonoBehaviour
 
     public float ShakeDampen { get; set; } = 1f;
 
+    // Orbit parameters (computed from overviewAnchor at Start)
+    private float orbitRadius;
+    private float orbitHeight;
+    private float orbitYaw;
+
     private Vector3 focusPoint;
+    private Vector3 panOffset;
+    private Vector3 targetPanOffset;
     private Tween focusTween;
     private Tween fireShakeTween;
+    private Tween observeBlendTween;
+    private DepthOfField dofOverride;
+    private float observeBlend;
+    private Vector3 observePositionOffset;
+    private Quaternion observeRotation;
     private float yawOffset;
     private float pitchOffset;
     private float targetYawOffset;
@@ -47,6 +63,18 @@ public class CameraTrainFollow : MonoBehaviour
 
     void Start()
     {
+        if (overviewAnchor != null)
+        {
+            Vector3 lookTarget = focusPoint + focusOffset;
+            Vector3 delta = overviewAnchor.position - lookTarget;
+            orbitHeight = delta.y;
+            orbitRadius = new Vector2(delta.x, delta.z).magnitude;
+            orbitYaw = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
+        }
+
+        if (postProcessVolume != null && postProcessVolume.profile != null)
+            postProcessVolume.profile.TryGet(out dofOverride);
+
         noiseOffsetX = Random.Range(0f, 100f);
         noiseOffsetY = Random.Range(0f, 100f);
         noiseOffsetRZ = Random.Range(0f, 100f);
@@ -70,14 +98,26 @@ public class CameraTrainFollow : MonoBehaviour
         if (Mathf.Abs(yawOffset) < 0.01f && targetYawOffset == 0f) yawOffset = 0f;
         if (Mathf.Abs(pitchOffset) < 0.01f && targetPitchOffset == 0f) pitchOffset = 0f;
 
-        float finalYaw = orbitYaw + yawOffset;
-        float finalPitch = orbitPitch + pitchOffset;
-        Quaternion rot = Quaternion.Euler(finalPitch, finalYaw, 0f);
-        Vector3 lookTarget = focusPoint + focusOffset;
-        Vector3 offset = rot * (Vector3.back * orbitDistance);
+        // Orbit position: horizontal circle at fixed height
+        float finalYaw = (orbitYaw + yawOffset) * Mathf.Deg2Rad;
+        Vector3 orbitLookTarget = focusPoint + focusOffset;
+        Vector3 orbitPos = orbitLookTarget + new Vector3(
+            Mathf.Sin(finalYaw) * orbitRadius,
+            orbitHeight + pitchOffset * 0.5f,
+            Mathf.Cos(finalYaw) * orbitRadius
+        );
+        Quaternion orbitLookRot = Quaternion.LookRotation(orbitLookTarget - orbitPos);
 
-        transform.position = lookTarget + offset;
-        transform.LookAt(lookTarget);
+        // Smooth pan offset
+        panOffset = Vector3.Lerp(panOffset, targetPanOffset, Time.deltaTime * dragDamping);
+
+        // Observe position
+        Vector3 observeFocus = focusPoint + panOffset;
+        Vector3 observePos = observeFocus + observePositionOffset;
+
+        // Blend between orbit and observe
+        transform.position = Vector3.Lerp(orbitPos, observePos, observeBlend);
+        transform.rotation = Quaternion.Slerp(orbitLookRot, observeRotation, observeBlend);
 
         ApplyAmbientShake();
         ApplyFireShake();
@@ -146,9 +186,58 @@ public class CameraTrainFollow : MonoBehaviour
             .SetEase(Ease.InOutQuad);
     }
 
+    public void EnterObserveMode()
+    {
+        if (observeAnchor != null)
+        {
+            observePositionOffset = observeAnchor.position - focusPoint;
+            observeRotation = observeAnchor.rotation;
+        }
+
+        observeBlendTween?.Kill();
+        observeBlendTween = DOTween.To(() => observeBlend, v => observeBlend = v, 1f, observeTransitionDuration)
+            .SetEase(Ease.InOutQuad);
+
+        if (dofOverride != null)
+        {
+            dofOverride.mode.overrideState = true;
+            dofOverride.mode.value = DepthOfFieldMode.Gaussian;
+            dofOverride.gaussianStart.overrideState = true;
+            dofOverride.gaussianStart.value = 15f;
+            dofOverride.gaussianEnd.overrideState = true;
+            dofOverride.gaussianEnd.value = 80f;
+            dofOverride.gaussianMaxRadius.overrideState = true;
+            dofOverride.gaussianMaxRadius.value = 0.8f;
+        }
+    }
+
+    public void ExitObserveMode()
+    {
+        observeBlendTween?.Kill();
+        observeBlendTween = DOTween.To(() => observeBlend, v => observeBlend = v, 0f, observeTransitionDuration)
+            .SetEase(Ease.InOutQuad);
+
+        panOffset = Vector3.zero;
+        targetPanOffset = Vector3.zero;
+
+        if (dofOverride != null)
+        {
+            dofOverride.mode.overrideState = false;
+            dofOverride.gaussianStart.overrideState = false;
+            dofOverride.gaussianEnd.overrideState = false;
+            dofOverride.gaussianMaxRadius.overrideState = false;
+        }
+    }
+
+    public void SetPanOffset(Vector3 offset)
+    {
+        targetPanOffset = offset;
+    }
+
     void OnDestroy()
     {
         focusTween?.Kill();
         fireShakeTween?.Kill();
+        observeBlendTween?.Kill();
     }
 }

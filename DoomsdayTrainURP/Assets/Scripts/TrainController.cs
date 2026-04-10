@@ -57,6 +57,16 @@ public class TrainController : MonoBehaviour
     public GroundScroller GroundScroller => groundScroller;
     public CameraTrainFollow GetCamera() => cameraFollow;
     public bool IsObserving => isObserving;
+    public int ObservePanLimitDirection
+    {
+        get
+        {
+            if (Mathf.Abs(panValue) < carPanLength - 0.001f)
+                return 0;
+
+            return panValue > 0f ? 1 : -1;
+        }
+    }
     public Vector3 FirstCarPosition
     {
         get
@@ -381,8 +391,7 @@ public class TrainController : MonoBehaviour
         Vector3 focusPosition = carShakes[currentCarIndex].transform.position;
         if (cameraFollow != null)
         {
-            cameraFollow.MoveTo(focusPosition, cameraSwitchDuration);
-            cameraFollow.SetPanOffset(transform.forward * panValue);
+            cameraFollow.MoveObserveTo(focusPosition, transform.forward * panValue, cameraSwitchDuration);
         }
     }
 

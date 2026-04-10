@@ -30,6 +30,8 @@ public class TrainCameraInput : MonoBehaviour
     private Vector2 lastMousePos;
     private bool panAtLimit;
     private float swipeAccum;
+    private int observeLimitDirectionAtDragStart;
+    private int observeOverflowDirection;
 
     void Reset()
     {
@@ -61,6 +63,10 @@ public class TrainCameraInput : MonoBehaviour
             dragZone = touchStartPos.y < Screen.height / 3f ? DragZone.Swipe : DragZone.Orbit;
             panAtLimit = false;
             swipeAccum = 0f;
+            observeOverflowDirection = 0;
+            observeLimitDirectionAtDragStart = trainController.IsObserving
+                ? trainController.ObservePanLimitDirection
+                : 0;
             return;
         }
 
@@ -83,16 +89,35 @@ public class TrainCameraInput : MonoBehaviour
             {
                 if (Mathf.Abs(delta.x) > 0.01f)
                 {
-                    bool clamped = trainController.PanObserve(-delta.x * panSensitivity);
+                    float panDelta = -delta.x * panSensitivity;
+                    bool clamped = trainController.PanObserve(panDelta);
                     if (clamped)
                     {
-                        panAtLimit = true;
-                        swipeAccum += delta.x;
+                        int currentLimitDirection = trainController.ObservePanLimitDirection;
+                        int panDirection = panDelta > 0f ? 1 : -1;
+                        bool startedAtSameLimit = observeLimitDirectionAtDragStart != 0 &&
+                            observeLimitDirectionAtDragStart == currentLimitDirection;
+                        bool pushingPastLimit = currentLimitDirection != 0 &&
+                            panDirection == currentLimitDirection;
+
+                        if (startedAtSameLimit && pushingPastLimit)
+                        {
+                            panAtLimit = true;
+                            observeOverflowDirection = currentLimitDirection;
+                            swipeAccum += Mathf.Abs(delta.x);
+                        }
+                        else
+                        {
+                            panAtLimit = false;
+                            swipeAccum = 0f;
+                            observeOverflowDirection = 0;
+                        }
                     }
                     else
                     {
                         panAtLimit = false;
                         swipeAccum = 0f;
+                        observeOverflowDirection = 0;
                     }
                 }
             }
@@ -128,11 +153,8 @@ public class TrainCameraInput : MonoBehaviour
         {
             if (trainController.IsObserving)
             {
-                if (panAtLimit && Mathf.Abs(swipeAccum) >= swipeThreshold)
-                {
-                    int direction = swipeAccum > 0f ? 1 : -1;
-                    trainController.TryPanSwitchCar(direction);
-                }
+                if (panAtLimit && observeOverflowDirection != 0 && swipeAccum >= swipeThreshold)
+                    trainController.TryPanSwitchCar(observeOverflowDirection);
             }
             else
             {

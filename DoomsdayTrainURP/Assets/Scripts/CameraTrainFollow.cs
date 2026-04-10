@@ -37,11 +37,14 @@ public class CameraTrainFollow : MonoBehaviour
     private float orbitRadius;
     private float orbitHeight;
     private float orbitYaw;
+    private Vector3 overviewAnchorOffset;
+    private Vector3 observeAnchorOffset;
 
     private Vector3 focusPoint;
     private Vector3 panOffset;
     private Vector3 targetPanOffset;
     private Tween focusTween;
+    private Tween panTween;
     private Tween fireShakeTween;
     private Tween observeBlendTween;
     private DepthOfField dofOverride;
@@ -72,10 +75,17 @@ public class CameraTrainFollow : MonoBehaviour
         if (overviewAnchor != null)
         {
             Vector3 lookTarget = focusPoint + focusOffset;
-            Vector3 delta = overviewAnchor.position - lookTarget;
+            overviewAnchorOffset = overviewAnchor.position - lookTarget;
+            Vector3 delta = overviewAnchorOffset;
             orbitHeight = delta.y;
             orbitRadius = new Vector2(delta.x, delta.z).magnitude;
             orbitYaw = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
+        }
+
+        if (observeAnchor != null)
+        {
+            observeAnchorOffset = observeAnchor.position - focusPoint;
+            observeRotation = observeAnchor.rotation;
         }
 
         if (postProcessVolume != null && postProcessVolume.profile != null)
@@ -109,6 +119,8 @@ public class CameraTrainFollow : MonoBehaviour
 
     void LateUpdate()
     {
+        SyncAnchorsToFocus();
+
         if (Time.time - lastInputTime > returnDelay)
         {
             targetYawOffset = 0f;
@@ -144,6 +156,18 @@ public class CameraTrainFollow : MonoBehaviour
 
         ApplyAmbientShake();
         ApplyFireShake();
+    }
+
+    void SyncAnchorsToFocus()
+    {
+        if (overviewAnchor != null)
+            overviewAnchor.position = focusPoint + focusOffset + overviewAnchorOffset;
+
+        if (observeAnchor != null)
+        {
+            observeAnchor.position = focusPoint + observeAnchorOffset;
+            observeAnchor.rotation = observeRotation;
+        }
     }
 
     void ApplyAmbientShake()
@@ -209,13 +233,33 @@ public class CameraTrainFollow : MonoBehaviour
             .SetEase(Ease.InOutQuad);
     }
 
+    public void MoveObserveTo(Vector3 newFocusPoint, Vector3 newPanOffset, float duration)
+    {
+        focusTween?.Kill();
+        panTween?.Kill();
+
+        focusTween = DOTween.To(() => focusPoint, value => focusPoint = value, newFocusPoint, duration)
+            .SetEase(Ease.InOutQuad);
+
+        Vector3 startPanOffset = panOffset;
+        targetPanOffset = newPanOffset;
+        panTween = DOTween.To(() => startPanOffset, value =>
+            {
+                startPanOffset = value;
+                panOffset = value;
+                targetPanOffset = value;
+            }, newPanOffset, duration)
+            .SetEase(Ease.InOutQuad)
+            .OnComplete(() =>
+            {
+                panOffset = newPanOffset;
+                targetPanOffset = newPanOffset;
+            });
+    }
+
     public void EnterObserveMode()
     {
-        if (observeAnchor != null)
-        {
-            observePositionOffset = observeAnchor.position - focusPoint;
-            observeRotation = observeAnchor.rotation;
-        }
+        observePositionOffset = observeAnchorOffset;
 
         observeBlendTween?.Kill();
         observeBlendTween = DOTween.To(() => observeBlend, v => observeBlend = v, 1f, observeTransitionDuration)
@@ -265,6 +309,7 @@ public class CameraTrainFollow : MonoBehaviour
     void OnDestroy()
     {
         focusTween?.Kill();
+        panTween?.Kill();
         fireShakeTween?.Kill();
         observeBlendTween?.Kill();
     }

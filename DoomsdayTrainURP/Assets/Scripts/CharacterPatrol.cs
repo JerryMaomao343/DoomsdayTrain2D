@@ -13,14 +13,16 @@ public class CharacterPatrol : MonoBehaviour
     [SerializeField] private float navMeshSnapRadius = 4f;
     [SerializeField] private float navMeshRetryDelay = 0.5f;
 
-    [Header("Walking Bob")]
     [SerializeField] private Transform meshTransform;
-    [SerializeField] private float bobAmplitude = 0.08f;
-    [SerializeField] private float bobFrequency = 8f;
-    [SerializeField] private float bobReturnSpeed = 5f;
+
+    [Header("Animation")]
+    [SerializeField] private Animator characterAnimator;
+    [SerializeField] private string moveSpeedParameter = "MoveSpeed";
+    [SerializeField] private float movementThreshold = 0.05f;
+    [SerializeField] private float animationDampTime = 0.1f;
 
     private NavMeshAgent agent;
-    private Vector3 meshBaseLocalPosition;
+    private int moveSpeedHash;
     private Vector3 pointA;
     private Vector3 pointB;
     private bool movingToB;
@@ -39,12 +41,13 @@ public class CharacterPatrol : MonoBehaviour
     void OnValidate()
     {
         CacheReferences();
+        moveSpeedHash = Animator.StringToHash(moveSpeedParameter);
     }
 
     void Awake()
     {
         CacheReferences();
-        CacheMeshBaseLocalPosition();
+        moveSpeedHash = Animator.StringToHash(moveSpeedParameter);
     }
 
     void Start()
@@ -60,7 +63,7 @@ public class CharacterPatrol : MonoBehaviour
 
         if (!TryStartPatrol())
         {
-            ApplyBob();
+            UpdateAnimation();
             return;
         }
 
@@ -81,7 +84,7 @@ public class CharacterPatrol : MonoBehaviour
         }
 
         UpdateAgentMovement();
-        ApplyBob();
+        UpdateAnimation();
     }
 
     bool TryStartPatrol()
@@ -177,27 +180,23 @@ public class CharacterPatrol : MonoBehaviour
         }
     }
 
-    void ApplyBob()
+    void UpdateAnimation()
     {
-        if (meshTransform == null)
+        if (characterAnimator == null)
             return;
 
-        Vector3 local = meshTransform.localPosition;
-        local.x = meshBaseLocalPosition.x;
-        local.z = meshBaseLocalPosition.z;
+        float movementSpeed = 0f;
+        if (agent != null && agent.isOnNavMesh && !waiting)
+            movementSpeed = Mathf.Max(agent.velocity.magnitude, agent.desiredVelocity.magnitude);
 
-        if (agent != null && agent.isOnNavMesh && agent.velocity.sqrMagnitude > 0.1f)
-        {
-            local.y = meshBaseLocalPosition.y + Mathf.Sin(Time.time * bobFrequency) * bobAmplitude;
-        }
-        else
-        {
-            local.y = Mathf.Lerp(local.y, meshBaseLocalPosition.y, Time.deltaTime * bobReturnSpeed);
-            if (Mathf.Abs(local.y - meshBaseLocalPosition.y) < 0.001f)
-                local.y = meshBaseLocalPosition.y;
-        }
+        if (movementSpeed < movementThreshold)
+            movementSpeed = 0f;
 
-        meshTransform.localPosition = local;
+        float normalizedSpeed = agent != null && agent.speed > 0.01f
+            ? Mathf.Clamp01(movementSpeed / agent.speed)
+            : movementSpeed;
+
+        characterAnimator.SetFloat(moveSpeedHash, normalizedSpeed, animationDampTime, Time.deltaTime);
     }
 
     void RefreshPatrolPoints()
@@ -213,14 +212,10 @@ public class CharacterPatrol : MonoBehaviour
         hasPatrolPoints = true;
     }
 
-    void CacheMeshBaseLocalPosition()
-    {
-        if (meshTransform != null)
-            meshBaseLocalPosition = meshTransform.localPosition;
-    }
-
     void CacheReferences()
     {
+        moveSpeedHash = Animator.StringToHash(moveSpeedParameter);
+
         if (agent == null)
             agent = GetComponent<NavMeshAgent>();
 
@@ -232,7 +227,8 @@ public class CharacterPatrol : MonoBehaviour
 
         if (meshTransform == null)
             meshTransform = transform.Find("Mesh");
-
-        CacheMeshBaseLocalPosition();
+        
+        if (characterAnimator == null && meshTransform != null)
+            characterAnimator = meshTransform.GetComponentInChildren<Animator>(true);
     }
 }

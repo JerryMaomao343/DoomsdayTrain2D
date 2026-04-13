@@ -4,15 +4,42 @@ public class MachineGunTurret : TurretBase
 {
     [Header("Machine Gun")]
     [SerializeField] private float fireInterval = 0.3f;
+    [SerializeField] private int magazineSize = 16;
+    [SerializeField] private float reloadDurationOverride = -1f;
     [SerializeField] private float bulletSpeed = 50f;
     [SerializeField] private float damage = 10f;
     [SerializeField] private float projectileRange = 250f;
     [SerializeField] private GameObject bulletPrefab;
     [SerializeField] private GameObject muzzleVfxPrefab;
+    [SerializeField] private TurretAudioPlayer audioPlayer;
 
     private GameObject muzzleVfxInstance;
     private Vector3 muzzleVfxOriginalScale;
     private float nextFireTime;
+    private float reloadFinishTime;
+    private int shotsFiredInMagazine;
+    private bool isReloading;
+
+    protected override void Reset()
+    {
+        base.Reset();
+        ResolveAudioPlayer();
+    }
+
+    protected override void OnValidate()
+    {
+        base.OnValidate();
+        ResolveAudioPlayer();
+        magazineSize = Mathf.Max(1, magazineSize);
+    }
+
+    protected override void Awake()
+    {
+        base.Awake();
+        ResolveAudioPlayer();
+        shotsFiredInMagazine = 0;
+        isReloading = false;
+    }
 
     void Start()
     {
@@ -27,26 +54,42 @@ public class MachineGunTurret : TurretBase
 
     protected override void OnFireUpdate(bool hasTarget)
     {
-        UpdateMuzzleVfx(hasTarget);
+        if (isReloading && Time.time >= reloadFinishTime)
+            FinishReload();
+
+        UpdateMuzzleVfx(hasTarget && !isReloading);
 
         if (!hasTarget)
         {
             nextFireTime = 0f;
+            audioPlayer?.StopFireBurst();
             return;
         }
+
+        if (isReloading)
+            return;
 
         if (Time.time < nextFireTime)
             return;
 
+        if (!Fire())
+            return;
+
+        if (shotsFiredInMagazine <= 0)
+            audioPlayer?.PlayFireBurst();
+
+        shotsFiredInMagazine++;
         nextFireTime = Time.time + fireInterval;
-        Fire();
+
+        if (shotsFiredInMagazine >= magazineSize)
+            BeginReload();
     }
 
-    void Fire()
+    bool Fire()
     {
         Transform firePoint = GetFirePoint();
         if (firePoint == null || bulletPrefab == null || currentTarget == null)
-            return;
+            return false;
 
         Vector3 direction = GetAimDirection(currentTarget.position);
         GameObject projectileObject = Instantiate(bulletPrefab, firePoint.position, Quaternion.LookRotation(direction));
@@ -55,6 +98,7 @@ public class MachineGunTurret : TurretBase
             projectile = projectileObject.AddComponent<Projectile>();
 
         projectile.Init(direction, bulletSpeed, damage, 0f, null, projectileRange, transform);
+        return true;
     }
 
     void UpdateMuzzleVfx(bool hasTarget)
@@ -80,7 +124,47 @@ public class MachineGunTurret : TurretBase
 
     void OnDestroy()
     {
+        if (audioPlayer != null)
+            audioPlayer.StopAll();
+
         if (muzzleVfxInstance != null)
             Destroy(muzzleVfxInstance);
+    }
+
+    void OnDisable()
+    {
+        if (audioPlayer != null)
+            audioPlayer.StopAll();
+    }
+
+    void ResolveAudioPlayer()
+    {
+        if (audioPlayer == null)
+            audioPlayer = GetComponent<TurretAudioPlayer>();
+    }
+
+    void BeginReload()
+    {
+        isReloading = true;
+        reloadFinishTime = Time.time + GetReloadDuration();
+        shotsFiredInMagazine = 0;
+        audioPlayer?.PlayReload();
+    }
+
+    void FinishReload()
+    {
+        isReloading = false;
+        reloadFinishTime = 0f;
+    }
+
+    float GetReloadDuration()
+    {
+        if (reloadDurationOverride > 0f)
+            return reloadDurationOverride;
+
+        if (audioPlayer != null && audioPlayer.ReloadDuration > 0f)
+            return audioPlayer.ReloadDuration;
+
+        return fireInterval;
     }
 }

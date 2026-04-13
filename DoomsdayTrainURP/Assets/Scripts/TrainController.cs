@@ -301,6 +301,11 @@ public class TrainController : MonoBehaviour
         return nearestPosition;
     }
 
+    public Vector3 GetEnemyTargetPosition()
+    {
+        return FirstCarPosition;
+    }
+
     public void SwitchCar(int index)
     {
         EnsureCarsCached();

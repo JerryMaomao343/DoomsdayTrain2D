@@ -26,6 +26,8 @@ public class GroundScroller : MonoBehaviour
 
     public bool IsScrolling => scrollSpeed > 0.01f;
     public Vector3 ScrollVelocity => Vector3.forward * scrollSpeed;
+    public float OriginalSpeed => originalSpeed;
+    public float SpeedNormalized => originalSpeed > 0.01f ? Mathf.Clamp01(scrollSpeed / originalSpeed) : 0f;
 
     void Reset()
     {

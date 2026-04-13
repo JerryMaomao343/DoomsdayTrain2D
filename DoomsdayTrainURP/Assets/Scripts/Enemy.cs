@@ -47,7 +47,7 @@ public class Enemy : MonoBehaviour, IDamageable
         if (trainController.IsDeparting && groundScroller != null)
             movement += groundScroller.GetScrollDelta(Time.deltaTime);
 
-        Vector3 target = trainController.GetNearestCarPosition(transform.position);
+        Vector3 target = trainController.GetEnemyTargetPosition();
         Vector3 direction = target - transform.position;
         direction.y = 0f;
 

@@ -20,6 +20,7 @@ public class CannonTurret : TurretBase
     [SerializeField] private GameObject cannonballPrefab;
     [SerializeField] private GameObject muzzleVfxPrefab;
     [SerializeField] private GameObject explosionVfxPrefab;
+    [SerializeField] private TurretAudioPlayer audioPlayer;
 
     private float chargeTimer;
     private Transform lockedTarget;
@@ -28,6 +29,24 @@ public class CannonTurret : TurretBase
 
     protected override bool ShouldTrackTarget => cyclePhase == CannonCyclePhase.Aiming && currentTarget != null;
     protected override float RotationSpeedMultiplier => 0.5f;
+
+    protected override void Reset()
+    {
+        base.Reset();
+        ResolveAudioPlayer();
+    }
+
+    protected override void OnValidate()
+    {
+        base.OnValidate();
+        ResolveAudioPlayer();
+    }
+
+    protected override void Awake()
+    {
+        base.Awake();
+        ResolveAudioPlayer();
+    }
 
     protected override Transform SelectTarget(Transform detectedTarget)
     {
@@ -85,6 +104,7 @@ public class CannonTurret : TurretBase
 
         Vector3 direction = GetAimDirection(currentTarget.position);
         TriggerCameraShake(1f);
+        audioPlayer?.PlayFire();
 
         if (muzzleVfxPrefab != null)
         {
@@ -107,5 +127,23 @@ public class CannonTurret : TurretBase
         hasLockedThisCycle = false;
         currentTarget = null;
         cyclePhase = CannonCyclePhase.Charging;
+    }
+
+    void OnDisable()
+    {
+        if (audioPlayer != null)
+            audioPlayer.StopAll();
+    }
+
+    void OnDestroy()
+    {
+        if (audioPlayer != null)
+            audioPlayer.StopAll();
+    }
+
+    void ResolveAudioPlayer()
+    {
+        if (audioPlayer == null)
+            audioPlayer = GetComponent<TurretAudioPlayer>();
     }
 }

@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 2447047101042850256}
   - component: {fileID: 7300769670213397220}
   - component: {fileID: 8122244588994426325}
-  - component: {fileID: 8699775359547887265}
   m_Layer: 0
   m_Name: barrel
   m_TagString: Untagged
@@ -27,7 +26,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 220126902671564461}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: 0.7071068, w: 0.7071068}
+  m_LocalRotation: {x: 0.00000009499489, y: -0.00000012107192, z: 0.67312354, w: 0.7395301}
   m_LocalPosition: {x: -0.5196449, y: 0.069048405, z: 0.012992284}
   m_LocalScale: {x: 0.52421945, y: 0.8806669, z: 0.2520749}
   m_ConstrainProportionsScale: 0
@@ -84,29 +83,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!136 &8699775359547887265
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 220126902671564461}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.5000001
-  m_Height: 2
-  m_Direction: 1
-  m_Center: {x: 0.000000059604645, y: 0, z: -0.00000008940697}
 --- !u!1 &873349354745123021
 GameObject:
   m_ObjectHideFlags: 0
@@ -118,6 +94,7 @@ GameObject:
   - component: {fileID: 7116176994893340435}
   - component: {fileID: 4089457925819798740}
   - component: {fileID: 7446454516770553612}
+  - component: {fileID: 6883201479045512386}
   m_Layer: 0
   m_Name: HeavyCannonTurret
   m_TagString: Untagged
@@ -135,7 +112,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.65529, y: 0.65529, z: 0.65529}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5975363458656327713}
@@ -156,9 +133,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rig: {fileID: 7446454516770553612}
   rotateSpeed: 5
-  chargeTime: 15
+  chargeTime: 2
   aimTolerance: 4
-  cannonballSpeed: 30
+  cannonballSpeed: 300
   damage: 80
   explosionRadius: 5
   projectileRange: 250
@@ -168,6 +145,7 @@ MonoBehaviour:
     type: 3}
   explosionVfxPrefab: {fileID: 1298315647077242, guid: fb7cb9550ae1de246844c29852ec9c8d,
     type: 3}
+  audioPlayer: {fileID: 6883201479045512386}
 --- !u!114 &7446454516770553612
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -190,6 +168,28 @@ MonoBehaviour:
   yawRotationAxis: 2
   pitchForwardAxis: 2
   pitchRotationAxis: 4
+--- !u!114 &6883201479045512386
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 873349354745123021}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a83c07440cbe254418e9928014242da3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fireClip: {fileID: 8300000, guid: 852699d86f80900458b3ff2f0456a75c, type: 3}
+  reloadClip: {fileID: 0}
+  fireSource: {fileID: 0}
+  reloadSource: {fileID: 0}
+  fireVolume: 1
+  reloadVolume: 1
+  minFirePitch: 0.98
+  maxFirePitch: 1.02
+  spatialBlend: 1
+  fireStartTime: 0.4
 --- !u!1 &2625794836643960011
 GameObject:
   m_ObjectHideFlags: 0
@@ -232,7 +232,6 @@ GameObject:
   - component: {fileID: 6846221047705436226}
   - component: {fileID: 1678738923813798228}
   - component: {fileID: 7101553193710820866}
-  - component: {fileID: 9166556332827281784}
   m_Layer: 0
   m_Name: body
   m_TagString: Untagged
@@ -248,7 +247,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3814610470556614522}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.3806, y: 5.55, z: 16.44}
   m_LocalScale: {x: 10.7754345, y: 3.3309968, z: 6.9272}
   m_ConstrainProportionsScale: 0
@@ -307,27 +306,6 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &9166556332827281784
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3814610470556614522}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &7610157309761187846
 GameObject:
   m_ObjectHideFlags: 0

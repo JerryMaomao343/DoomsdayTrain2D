@@ -20,11 +20,11 @@ public class TrainAudioController : MonoBehaviour
 
     [Header("Mix")]
     [SerializeField] private float brakeVolume = 1f;
-    [SerializeField] private float railwayMaxVolume = 0.5f;
+    [SerializeField] private float railwayMaxVolume = 0.9f;
     [SerializeField] private float railwayMinPitch = 0.85f;
     [SerializeField] private float railwayMaxPitch = 1f;
     [SerializeField] private float fadeSpeed = 4f;
-    [SerializeField] private float spatialBlend = 1f;
+    [SerializeField] private float spatialBlend = 0f;
 
     void Reset()
     {
@@ -148,6 +148,9 @@ public class TrainAudioController : MonoBehaviour
         source.loop = loop;
         source.spatialBlend = spatialBlend;
         source.dopplerLevel = 0f;
+        source.minDistance = 10f;
+        source.maxDistance = 100f;
+        source.rolloffMode = AudioRolloffMode.Linear;
     }
 
     void AssignDefaultClipsIfMissing()

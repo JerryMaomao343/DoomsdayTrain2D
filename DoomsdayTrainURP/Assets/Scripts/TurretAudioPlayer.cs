@@ -19,7 +19,7 @@ public class TurretAudioPlayer : MonoBehaviour
     [SerializeField] private float reloadVolume = 1f;
     [SerializeField] private float minFirePitch = 0.98f;
     [SerializeField] private float maxFirePitch = 1.02f;
-    [SerializeField] private float spatialBlend = 1f;
+    [SerializeField] private float spatialBlend = 0f;
     [SerializeField] private float fireStartTime = 0f;
 
     public float FireBurstDuration => fireClip != null ? fireClip.length : 0f;

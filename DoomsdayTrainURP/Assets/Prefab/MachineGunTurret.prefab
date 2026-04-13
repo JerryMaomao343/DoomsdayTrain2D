@@ -424,7 +424,7 @@ MonoBehaviour:
   reloadVolume: 1
   minFirePitch: 0.98
   maxFirePitch: 1.02
-  spatialBlend: 1
+  spatialBlend: 0
   fireStartTime: 0
 --- !u!1 &6944584409123351517
 GameObject:

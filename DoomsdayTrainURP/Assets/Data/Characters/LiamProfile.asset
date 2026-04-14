@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 077afabf627e7144c9eac0c08bd439c6, type: 3}
+  m_Name: LiamProfile
+  m_EditorClassIdentifier: 
+  displayName: "\u8FDE\u59C6"
+  career: "\u672A\u5206\u914D"
+  level: 4
+  currentExp: 27
+  expToNextLevel: 80
+  attack: 29
+  engineering: 55
+  wisdom: 21
+  currentEnergy: 88
+  maxEnergy: 100
+  currentHunger: 47
+  maxHunger: 100
+  moodName: "\u8F7B\u677E"
+  moodIcon: {fileID: 0}
+  needs:
+  - label: "\u68C0\u4FEE\u8F66\u8F74"
+    completed: 0
+  - label: "\u56DE\u6536\u5E9F\u6599"
+    completed: 0

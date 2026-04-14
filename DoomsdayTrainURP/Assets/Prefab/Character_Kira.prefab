@@ -126,6 +126,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   outlineMaterial: {fileID: 2100000, guid: fb9f10a2d3abcd741aaeaa9eaed6d228, type: 2}
+  profileData: {fileID: 11400000, guid: 9f3a806f6a78e45439359e52c0fa6042, type: 2}
+  cameraFocusOffset: {x: 0, y: 1.45, z: 0}
 --- !u!114 &1630535528594486802
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -133,7 +135,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7553600333046437097}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7fa9dc0d70b675c45ac85408da8163df, type: 3}
   m_Name: 
@@ -147,6 +149,7 @@ MonoBehaviour:
   situpsKey: 283
   idleKey: 284
   sitKey: 285
+  debugInputEnabled: 1
   initialState: 0
   destinationThreshold: 0.35
   actionPointArrivalThreshold: 0.08
@@ -203,32 +206,32 @@ PrefabInstance:
     - target: {fileID: -8679921383154817045, guid: 4eda18701aed29e478be2ddabd438f68,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 1
+      value: 0.89393
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4eda18701aed29e478be2ddabd438f68,
         type: 3}
       propertyPath: m_LocalScale.y
-      value: 1
+      value: 0.89393
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4eda18701aed29e478be2ddabd438f68,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 1
+      value: 0.89393
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4eda18701aed29e478be2ddabd438f68,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 0.0010727
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4eda18701aed29e478be2ddabd438f68,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 0.121
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4eda18701aed29e478be2ddabd438f68,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: 0.0011886
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 4eda18701aed29e478be2ddabd438f68,
         type: 3}

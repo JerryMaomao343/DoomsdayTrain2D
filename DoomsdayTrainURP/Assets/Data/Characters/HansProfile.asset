@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 077afabf627e7144c9eac0c08bd439c6, type: 3}
+  m_Name: HansProfile
+  m_EditorClassIdentifier: 
+  displayName: "\u6C49\u65AF"
+  career: "\u6B66\u5668\u5B98"
+  level: 7
+  currentExp: 10
+  expToNextLevel: 100
+  attack: 40
+  engineering: 39
+  wisdom: 31
+  currentEnergy: 76
+  maxEnergy: 100
+  currentHunger: 64
+  maxHunger: 100
+  moodName: "\u4E13\u6CE8"
+  moodIcon: {fileID: 0}
+  needs:
+  - label: "\u88C5\u5907\u706B\u70AE"
+    completed: 0
+  - label: "\u5DE5\u4F5C\u53F0"
+    completed: 1

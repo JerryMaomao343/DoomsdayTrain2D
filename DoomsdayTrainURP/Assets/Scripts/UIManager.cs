@@ -35,6 +35,7 @@ public class UIManager : MonoBehaviour
     private CanvasGroup characterPanelCanvasGroup;
     private Vector2 characterPanelShownPosition;
     private Vector2 characterPanelHiddenPosition;
+    private UICharacterInfoView characterPanelView;
     private PilotPanelView pilotPanelView;
     private TrainPanelView trainPanelView;
     private bool pilotOpen;
@@ -135,6 +136,10 @@ public class UIManager : MonoBehaviour
             return null;
 
         GameObject panelObject = Instantiate(prefab, transform);
+        characterPanelView = panelObject.GetComponent<UICharacterInfoView>();
+        if (characterPanelView == null)
+            characterPanelView = panelObject.AddComponent<UICharacterInfoView>();
+
         RectTransform panelRect = panelObject.GetComponent<RectTransform>();
         if (panelRect == null)
             return null;
@@ -301,6 +306,8 @@ public class UIManager : MonoBehaviour
     {
         if (character == null || characterPanelRoot == null)
             return;
+
+        characterPanelView?.Bind(character.ProfileData);
 
         if (pilotOpen)
             Collapse(pilotPanelRoot, pilotButton, ref pilotOpen, ref pilotTween);

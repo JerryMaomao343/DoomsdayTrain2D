@@ -5,6 +5,7 @@ using System.Collections.Generic;
 public class CharacterSelection : MonoBehaviour
 {
     [SerializeField] private Material outlineMaterial;
+    [SerializeField] private CharacterProfileData profileData;
     [SerializeField] private Vector3 cameraFocusOffset = new Vector3(0f, 1.45f, 0f);
 
     private static CharacterSelection currentSelected;
@@ -16,6 +17,7 @@ public class CharacterSelection : MonoBehaviour
 
     public static CharacterSelection CurrentSelected => currentSelected;
     public Transform FocusTarget => transform;
+    public CharacterProfileData ProfileData => profileData;
     public Vector3 CameraFocusOffset => cameraFocusOffset;
     public bool IsSelected => currentSelected == this;
 

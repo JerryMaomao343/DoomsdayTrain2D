@@ -38,6 +38,7 @@ public class CharacterKiraController : MonoBehaviour
     [SerializeField] private KeyCode situpsKey = KeyCode.F2;
     [SerializeField] private KeyCode idleKey = KeyCode.F3;
     [SerializeField] private KeyCode sitKey = KeyCode.F4;
+    [SerializeField] private bool debugInputEnabled = true;
 
     [Header("Movement")]
     [SerializeField] private KiraCharacterState initialState = KiraCharacterState.Idle;
@@ -112,7 +113,8 @@ public class CharacterKiraController : MonoBehaviour
 
     void Update()
     {
-        HandleDebugInput();
+        if (debugInputEnabled)
+            HandleDebugInput();
 
         switch (currentState)
         {
@@ -157,6 +159,12 @@ public class CharacterKiraController : MonoBehaviour
                 EnterSit();
                 break;
         }
+    }
+
+    public void ForceIdleImmediate()
+    {
+        currentState = KiraCharacterState.Idle;
+        EnterIdleImmediate();
     }
 
     void HandleDebugInput()

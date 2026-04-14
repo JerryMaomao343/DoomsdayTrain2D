@@ -24,6 +24,7 @@ public class TurretAudioPlayer : MonoBehaviour
 
     public float FireBurstDuration => fireClip != null ? fireClip.length : 0f;
     public float ReloadDuration => reloadClip != null ? reloadClip.length : 0f;
+    public bool IsFireBurstPlaying => fireSource != null && fireSource.isPlaying && fireSource.clip == fireClip;
 
     void Reset()
     {
@@ -129,7 +130,7 @@ public class TurretAudioPlayer : MonoBehaviour
         if (fireSource == null || fireClip == null)
             return;
 
-        if (fireSource.isPlaying && fireSource.clip == fireClip)
+        if (IsFireBurstPlaying)
             return;
 
         fireSource.pitch = Random.Range(minFirePitch, maxFirePitch);

@@ -69,11 +69,16 @@ public class MachineGunTurret : TurretBase
         if (isReloading)
             return;
 
+        MaintainFireBurstLoop();
+
         if (Time.time < nextFireTime)
             return;
 
         if (!Fire())
+        {
+            audioPlayer?.StopFireBurst();
             return;
+        }
 
         if (shotsFiredInMagazine <= 0)
             audioPlayer?.PlayFireBurst();
@@ -83,6 +88,18 @@ public class MachineGunTurret : TurretBase
 
         if (shotsFiredInMagazine >= magazineSize)
             BeginReload();
+    }
+
+    void MaintainFireBurstLoop()
+    {
+        if (audioPlayer == null)
+            return;
+
+        if (shotsFiredInMagazine <= 0)
+            return;
+
+        if (!audioPlayer.IsFireBurstPlaying)
+            audioPlayer.PlayFireBurst();
     }
 
     bool Fire()
@@ -148,6 +165,7 @@ public class MachineGunTurret : TurretBase
         isReloading = true;
         reloadFinishTime = Time.time + GetReloadDuration();
         shotsFiredInMagazine = 0;
+        audioPlayer?.StopFireBurst();
         audioPlayer?.PlayReload();
     }
 

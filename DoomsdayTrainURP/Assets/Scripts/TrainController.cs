@@ -57,6 +57,17 @@ public class TrainController : MonoBehaviour
     public GroundScroller GroundScroller => groundScroller;
     public CameraTrainFollow GetCamera() => cameraFollow;
     public bool IsObserving => isObserving;
+    public Transform CurrentCarRoot
+    {
+        get
+        {
+            EnsureCarsCached();
+            if (currentCarIndex < 0 || currentCarIndex >= carShakes.Count)
+                return null;
+
+            return carShakes[currentCarIndex].transform;
+        }
+    }
     public int ObservePanLimitDirection
     {
         get

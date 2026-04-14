@@ -133,7 +133,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rig: {fileID: 7446454516770553612}
   rotateSpeed: 5
-  chargeTime: 2
+  chargeTime: 5
   aimTolerance: 4
   cannonballSpeed: 300
   damage: 80

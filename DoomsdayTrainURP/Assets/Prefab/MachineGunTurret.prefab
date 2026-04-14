@@ -27,7 +27,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 977356478962705670}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: -0, y: -0.03955676, z: -0, w: 0.99921733}
   m_LocalPosition: {x: -1.76, y: 3.08, z: 24.25}
   m_LocalScale: {x: 2.470595, y: 2.470595, z: 2.470595}
   m_ConstrainProportionsScale: 0
@@ -240,7 +240,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3257233027074653220}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: 0.7071068, w: 0.7071068}
+  m_LocalRotation: {x: 0.000000173226, y: -0.000000026077032, z: 0.6554109, w: 0.7552725}
   m_LocalPosition: {x: -0.6638078, y: 0.089047395, z: -0.024285434}
   m_LocalScale: {x: 0.13286273, y: 0.5761991, z: 0.13286275}
   m_ConstrainProportionsScale: 0
@@ -372,7 +372,7 @@ MonoBehaviour:
   rig: {fileID: 6696175257704712957}
   rotateSpeed: 5
   fireInterval: 0.1
-  magazineSize: 16
+  magazineSize: 50
   reloadDurationOverride: -1
   bulletSpeed: 200
   damage: 40

@@ -359,19 +359,18 @@ MonoBehaviour:
   hansPatrol: {fileID: 0}
   hansLoopPoseController: {fileID: 127312809}
   talkPoint: {fileID: 2387541226531023080}
-  dialogueBubbleSystem: {fileID: 0}
+  dialogueBubbleSystem: {fileID: 268494548}
   destinationTolerance: 0.08
   conversationStoppingDistance: 0.05
   navMeshSampleRadius: 4
-  speechDurationMin: 1.8
-  speechDurationMax: 3.2
+  speechDuration: 3
   idleStateName: Idle
   walkStateName: Walk
   hansTalkingStateName: MaleTalking
   kiraTalkingStateName: FemaleTalking
   kiraAltTalkingStateName: FemaleTalking2
   moveSpeedParameter: MoveSpeed
-  crossFadeDuration: 0.15
+  crossFadeDuration: 0.5
 --- !u!4 &268494550
 Transform:
   m_ObjectHideFlags: 0
@@ -2653,12 +2652,12 @@ PrefabInstance:
     - target: {fileID: 1399843315298994924, guid: 65f61a33edba61e46b2c7f28994b6694,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 3.8380575
+      value: 2.3275316
       objectReference: {fileID: 0}
     - target: {fileID: 1399843315298994924, guid: 65f61a33edba61e46b2c7f28994b6694,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 2.2820878
+      value: 1.3839372
       objectReference: {fileID: 0}
     - target: {fileID: 4011113401191496888, guid: 65f61a33edba61e46b2c7f28994b6694,
         type: 3}

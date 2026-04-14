@@ -38,8 +38,7 @@ public class CharacterConversationDirector : MonoBehaviour
     [SerializeField] private float destinationTolerance = 0.08f;
     [SerializeField] private float conversationStoppingDistance = 0.05f;
     [SerializeField] private float navMeshSampleRadius = 4f;
-    [SerializeField] private float speechDurationMin = 1.8f;
-    [SerializeField] private float speechDurationMax = 3.2f;
+    [SerializeField] private float speechDuration = 3f;
 
     [Header("State Names")]
     [SerializeField] private string idleStateName = "Idle";
@@ -48,8 +47,7 @@ public class CharacterConversationDirector : MonoBehaviour
     [SerializeField] private string kiraTalkingStateName = "FemaleTalking";
     [SerializeField] private string kiraAltTalkingStateName = "FemaleTalking2";
     [SerializeField] private string moveSpeedParameter = "MoveSpeed";
-    [SerializeField] private float crossFadeDuration = 0.15f;
-
+    [SerializeField] private float crossFadeDuration = 0.5f;
     private readonly List<BehaviourRestoreState> restoreStates = new List<BehaviourRestoreState>(6);
 
     private Coroutine conversationRoutine;
@@ -68,22 +66,17 @@ public class CharacterConversationDirector : MonoBehaviour
     void OnValidate()
     {
         AutoResolveReferences();
-        speechDurationMax = Mathf.Max(speechDurationMin, speechDurationMax);
+        speechDuration = Mathf.Max(0.1f, speechDuration);
         destinationTolerance = Mathf.Max(0.02f, destinationTolerance);
         conversationStoppingDistance = Mathf.Clamp(conversationStoppingDistance, 0f, destinationTolerance);
         navMeshSampleRadius = Mathf.Max(0.1f, navMeshSampleRadius);
+        crossFadeDuration = Mathf.Max(0f, crossFadeDuration);
     }
 
     void Awake()
     {
         AutoResolveReferences();
         CacheAnimatorParameters();
-    }
-
-    void Start()
-    {
-        WarmupConversationAnimations(kiraAnimator, walkStateName, idleStateName, kiraTalkingStateName, kiraAltTalkingStateName);
-        WarmupConversationAnimations(hansAnimator, idleStateName, hansTalkingStateName);
     }
 
     void Update()
@@ -105,8 +98,6 @@ public class CharacterConversationDirector : MonoBehaviour
 
         EndConversation(false);
 
-        ResetAnimatorPlayback(kiraAnimator);
-        ResetAnimatorPlayback(hansAnimator);
         isConversationActive = true;
         conversationRoutine = StartCoroutine(ConversationFlow());
     }
@@ -129,8 +120,6 @@ public class CharacterConversationDirector : MonoBehaviour
         StopAgent(kiraAgent, kiraRoot);
         StopAgent(hansAgent, hansRoot);
         RestoreKiraStoppingDistance();
-        ResetAnimatorPlayback(kiraAnimator);
-        ResetAnimatorPlayback(hansAnimator);
         SetConversationMoveSpeed(kiraAnimator, kiraHasMoveSpeedParameter, 0f);
         SetConversationMoveSpeed(hansAnimator, hansHasMoveSpeedParameter, 0f);
         ResolveDialogueBubbleSystem()?.HideCurrent();
@@ -216,10 +205,9 @@ public class CharacterConversationDirector : MonoBehaviour
         while (isConversationActive)
         {
             ApplyConversationState(hansSpeaks);
-            float duration = Random.Range(speechDurationMin, speechDurationMax);
             float elapsed = 0f;
 
-            while (isConversationActive && elapsed < duration)
+            while (isConversationActive && elapsed < speechDuration)
             {
                 elapsed += Time.deltaTime;
                 yield return null;
@@ -305,7 +293,11 @@ public class CharacterConversationDirector : MonoBehaviour
         if (animator == null || string.IsNullOrEmpty(stateName))
             return;
 
-        animator.CrossFade(stateName, crossFadeDuration, 0, 0f);
+        int stateHash = Animator.StringToHash(stateName);
+        if (!animator.HasState(0, stateHash))
+            return;
+
+        animator.CrossFadeInFixedTime(stateHash, crossFadeDuration, 0, 0f);
     }
 
     bool HasReached(Vector3 currentPosition, Vector3 destination, float tolerance)
@@ -503,49 +495,6 @@ public class CharacterConversationDirector : MonoBehaviour
             return;
 
         animator.SetFloat(moveSpeedHash, value);
-    }
-
-    void ResetAnimatorPlayback(Animator animator)
-    {
-        if (animator == null)
-            return;
-
-        animator.speed = 1f;
-        animator.Update(0f);
-    }
-
-    void WarmupConversationAnimations(Animator animator, params string[] stateNames)
-    {
-        if (animator == null || !animator.isActiveAndEnabled)
-            return;
-
-        ResetAnimatorPlayback(animator);
-
-        for (int i = 0; i < stateNames.Length; i++)
-        {
-            string stateName = stateNames[i];
-            if (string.IsNullOrEmpty(stateName))
-                continue;
-
-            int stateHash = Animator.StringToHash(stateName);
-            if (!animator.HasState(0, stateHash))
-                continue;
-
-            animator.Play(stateHash, 0, 0f);
-            animator.Update(0f);
-        }
-
-        int idleHash = Animator.StringToHash(idleStateName);
-        if (animator.HasState(0, idleHash))
-        {
-            animator.Play(idleHash, 0, 0f);
-            animator.Update(0f);
-        }
-
-        if (animator == kiraAnimator)
-            SetConversationMoveSpeed(animator, kiraHasMoveSpeedParameter, 0f);
-        else if (animator == hansAnimator)
-            SetConversationMoveSpeed(animator, hansHasMoveSpeedParameter, 0f);
     }
 
     DialogueBubbleSystem ResolveDialogueBubbleSystem()

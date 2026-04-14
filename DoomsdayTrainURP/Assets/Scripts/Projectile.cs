@@ -20,18 +20,20 @@ public class Projectile : MonoBehaviour
     private Collider[] ownerColliders;
     private Collider projectileCollider;
     private GameObject impactVfxPrefab;
+    private AudioClip impactSfxClip;
     private bool hasImpacted;
     private Material runtimeTrailMaterial;
     private readonly RaycastHit[] raycastHits = new RaycastHit[8];
     private readonly HashSet<IDamageable> damagedTargets = new HashSet<IDamageable>();
 
-    public void Init(Vector3 projectileDirection, float projectileSpeed, float projectileDamage, float aoeRadius, GameObject impactVfx, float range = 250f, Transform owner = null)
+    public void Init(Vector3 projectileDirection, float projectileSpeed, float projectileDamage, float aoeRadius, GameObject impactVfx, float range = 250f, Transform owner = null, AudioClip impactSfx = null)
     {
         direction = projectileDirection.normalized;
         speed = projectileSpeed;
         damage = projectileDamage;
         explosionRadius = aoeRadius;
         impactVfxPrefab = impactVfx;
+        impactSfxClip = impactSfx;
         maxRange = range;
         startPosition = transform.position;
         ownerRoot = owner;
@@ -135,11 +137,43 @@ public class Projectile : MonoBehaviour
 
     void SpawnImpactVfx()
     {
-        if (impactVfxPrefab == null)
+        if (impactVfxPrefab == null && impactSfxClip == null)
             return;
 
-        GameObject impactVfx = Instantiate(impactVfxPrefab, transform.position, Quaternion.identity);
-        Destroy(impactVfx, 3f);
+        GameObject impactVfx = impactVfxPrefab != null
+            ? Instantiate(impactVfxPrefab, transform.position, Quaternion.identity)
+            : new GameObject("ImpactSfx");
+
+        impactVfx.transform.position = transform.position;
+
+        if (impactSfxClip != null)
+            PlayImpactSfx(impactVfx);
+
+        float destroyDelay = impactSfxClip != null
+            ? Mathf.Max(3f, impactSfxClip.length + 0.1f)
+            : 3f;
+        Destroy(impactVfx, destroyDelay);
+    }
+
+    void PlayImpactSfx(GameObject impactVfx)
+    {
+        if (impactVfx == null || impactSfxClip == null)
+            return;
+
+        AudioSource impactSource = impactVfx.GetComponent<AudioSource>();
+        if (impactSource == null)
+            impactSource = impactVfx.AddComponent<AudioSource>();
+
+        impactSource.playOnAwake = false;
+        impactSource.loop = false;
+        impactSource.spatialBlend = 1f;
+        impactSource.dopplerLevel = 0f;
+        impactSource.minDistance = 3f;
+        impactSource.maxDistance = 60f;
+        impactSource.rolloffMode = AudioRolloffMode.Linear;
+        impactSource.clip = impactSfxClip;
+        impactSource.volume = 1f;
+        impactSource.Play();
     }
 
     void ApplyDamage(Collider hitCollider, float amount)

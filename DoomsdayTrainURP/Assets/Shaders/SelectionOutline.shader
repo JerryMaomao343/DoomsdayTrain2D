@@ -3,7 +3,7 @@ Shader "Custom/SelectionOutline"
     Properties
     {
         _OutlineColor ("Outline Color", Color) = (1, 1, 1, 1)
-        _OutlineWidth ("Outline Width", Range(0.001, 0.1)) = 0.03
+        _OutlineWidth ("Outline Width", Range(0, 0.001)) = 0.0005
     }
 
     SubShader

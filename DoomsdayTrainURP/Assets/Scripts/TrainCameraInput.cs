@@ -53,14 +53,19 @@ public class TrainCameraInput : MonoBehaviour
         if (trainController == null)
             return;
 
-        if (panelMenu != null && panelMenu.IsAnyPanelOpen)
+        bool hasBlockingMenuOpen = panelMenu != null && panelMenu.HasBlockingMenuOpen;
+        bool isCharacterFocusActive = trainController.IsCharacterFocusActive;
+
+        if (hasBlockingMenuOpen)
             return;
 
         if (Input.GetMouseButtonDown(0))
         {
             touchStartPos = Input.mousePosition;
             lastMousePos = touchStartPos;
-            dragZone = touchStartPos.y < Screen.height / 3f ? DragZone.Swipe : DragZone.Orbit;
+            dragZone = isCharacterFocusActive
+                ? DragZone.None
+                : (touchStartPos.y < Screen.height / 3f ? DragZone.Swipe : DragZone.Orbit);
             panAtLimit = false;
             swipeAccum = 0f;
             observeOverflowDirection = 0;
@@ -72,6 +77,9 @@ public class TrainCameraInput : MonoBehaviour
 
         if (Input.GetMouseButton(0))
         {
+            if (dragZone == DragZone.None)
+                return;
+
             Vector2 current = Input.mousePosition;
             Vector2 delta = current - lastMousePos;
             lastMousePos = current;
@@ -143,10 +151,22 @@ public class TrainCameraInput : MonoBehaviour
                 if (character != null)
                 {
                     CharacterSelection.Select(character);
+                    panelMenu?.ShowCharacterPanel(character);
                     dragZone = DragZone.None;
                     return;
                 }
             }
+
+            CharacterSelection.DeselectCurrent();
+            panelMenu?.HideCharacterPanel();
+            dragZone = DragZone.None;
+            return;
+        }
+
+        if (isCharacterFocusActive)
+        {
+            dragZone = DragZone.None;
+            return;
         }
 
         if (dragZone == DragZone.Swipe)

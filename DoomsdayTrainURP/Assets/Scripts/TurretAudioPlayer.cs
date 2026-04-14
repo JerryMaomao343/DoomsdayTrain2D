@@ -19,8 +19,12 @@ public class TurretAudioPlayer : MonoBehaviour
     [SerializeField] private float reloadVolume = 1f;
     [SerializeField] private float minFirePitch = 0.98f;
     [SerializeField] private float maxFirePitch = 1.02f;
-    [SerializeField] private float spatialBlend = 0f;
+    [SerializeField] private float spatialBlend = 1f;
     [SerializeField] private float fireStartTime = 0f;
+
+#if UNITY_EDITOR
+    [System.NonSerialized] private bool editorEnsureQueued;
+#endif
 
     public float FireBurstDuration => fireClip != null ? fireClip.length : 0f;
     public float ReloadDuration => reloadClip != null ? reloadClip.length : 0f;
@@ -34,6 +38,15 @@ public class TurretAudioPlayer : MonoBehaviour
 
     void OnValidate()
     {
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+        {
+            QueueEditorEnsureAudioSources();
+            return;
+        }
+#endif
+
+        EnsureAudioSources();
         AssignDefaultClipsIfMissing();
         ConfigureSource(fireSource);
         ConfigureSource(reloadSource);
@@ -170,4 +183,29 @@ public class TurretAudioPlayer : MonoBehaviour
 
         return Mathf.Clamp(fireStartTime, 0f, Mathf.Max(0f, fireClip.length - 0.01f));
     }
+
+#if UNITY_EDITOR
+    void QueueEditorEnsureAudioSources()
+    {
+        if (editorEnsureQueued)
+            return;
+
+        editorEnsureQueued = true;
+        EditorApplication.delayCall += DelayedEditorEnsureAudioSources;
+    }
+
+    void DelayedEditorEnsureAudioSources()
+    {
+        editorEnsureQueued = false;
+
+        if (this == null)
+            return;
+
+        EnsureAudioSources();
+        AssignDefaultClipsIfMissing();
+        ConfigureSource(fireSource);
+        ConfigureSource(reloadSource);
+        EditorUtility.SetDirty(this);
+    }
+#endif
 }

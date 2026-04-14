@@ -1,5 +1,6 @@
 using DG.Tweening;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 public class UIManager : MonoBehaviour
@@ -11,6 +12,7 @@ public class UIManager : MonoBehaviour
     [Header("Panel Prefabs")]
     [SerializeField] private GameObject pilotPanelPrefab;
     [SerializeField] private GameObject trainPanelPrefab;
+    [SerializeField] private GameObject characterPanelPrefab;
 
     [Header("Panel Offsets")]
     [SerializeField] private Vector2 pilotPanelOffset;
@@ -20,29 +22,56 @@ public class UIManager : MonoBehaviour
     [SerializeField] private float expandDuration = 0.35f;
     [SerializeField] private float collapseDuration = 0.25f;
 
+    [Header("Character Panel Layout")]
+    [SerializeField] private float characterPanelSlideDistance = 96f;
+
+    [Header("Audio")]
+    [SerializeField] private UIAudioRouter uiAudioRouter;
+
     private RectTransform pilotPanelRoot;
     private RectTransform trainPanelRoot;
+    private RectTransform characterPanelRoot;
+    private CanvasGroup characterPanelCanvasGroup;
+    private Vector2 characterPanelShownPosition;
+    private Vector2 characterPanelHiddenPosition;
     private PilotPanelView pilotPanelView;
     private TrainPanelView trainPanelView;
     private bool pilotOpen;
     private bool trainOpen;
+    private bool characterOpen;
     private Tween pilotTween;
     private Tween trainTween;
+    private Tween characterTween;
     private GameObject backdrop;
 
-    public bool IsAnyPanelOpen => pilotOpen || trainOpen;
+    public bool HasBlockingMenuOpen => pilotOpen || trainOpen;
+    public bool HasCharacterPanelOpen => characterOpen;
+    public bool IsAnyPanelOpen => HasBlockingMenuOpen || HasCharacterPanelOpen;
+
+    void Awake()
+    {
+        CacheReferences();
+    }
 
     void Start()
     {
+        CacheReferences();
         CreateBackdrop();
-        BindButton(pilotButton, OnPilotBtnClick);
-        BindButton(trainButton, OnTrainBtnClick);
+        BindButton(pilotButton, OnPilotBtnClick, UISfxCue.PanelToggle);
+        BindButton(trainButton, OnTrainBtnClick, UISfxCue.PanelToggle);
 
         pilotPanelRoot = InstantiatePanel<PilotPanelView>(pilotPanelPrefab, pilotButton, true, pilotPanelOffset, out pilotPanelView);
         trainPanelRoot = InstantiatePanel<TrainPanelView>(trainPanelPrefab, trainButton, false, trainPanelOffset, out trainPanelView);
+        characterPanelRoot = InstantiateCharacterPanel(characterPanelPrefab);
 
         WirePilotPanel();
         WireTrainPanel();
+    }
+
+    void CacheReferences()
+    {
+        if (uiAudioRouter == null)
+            uiAudioRouter = GetComponent<UIAudioRouter>();
     }
 
     void CreateBackdrop()
@@ -62,7 +91,7 @@ public class UIManager : MonoBehaviour
 
         Button backdropButton = backdrop.AddComponent<Button>();
         backdropButton.transition = Selectable.Transition.None;
-        backdropButton.onClick.AddListener(CloseAll);
+        BindButton(backdropButton, CloseAll, UISfxCue.PanelToggle);
 
         backdrop.SetActive(false);
     }
@@ -91,18 +120,48 @@ public class UIManager : MonoBehaviour
         return panelRect;
     }
 
+    RectTransform InstantiateCharacterPanel(GameObject prefab)
+    {
+        if (prefab == null)
+            return null;
+
+        GameObject panelObject = Instantiate(prefab, transform);
+        RectTransform panelRect = panelObject.GetComponent<RectTransform>();
+        if (panelRect == null)
+            return null;
+
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(panelRect);
+
+        characterPanelShownPosition = panelRect.anchoredPosition;
+        float slideWidth = Mathf.Max(panelRect.rect.width, Mathf.Abs(panelRect.sizeDelta.x), 1f);
+        characterPanelHiddenPosition = characterPanelShownPosition + Vector2.right * (slideWidth + characterPanelSlideDistance);
+        panelRect.anchoredPosition = characterPanelHiddenPosition;
+
+        characterPanelCanvasGroup = panelObject.GetComponent<CanvasGroup>();
+        if (characterPanelCanvasGroup == null)
+            characterPanelCanvasGroup = panelObject.AddComponent<CanvasGroup>();
+
+        characterPanelCanvasGroup.alpha = 0f;
+        characterPanelCanvasGroup.interactable = false;
+        characterPanelCanvasGroup.blocksRaycasts = false;
+
+        panelObject.SetActive(false);
+        return panelRect;
+    }
+
     void WirePilotPanel()
     {
         if (pilotPanelView == null)
             return;
 
-        BindButton(pilotPanelView.BrakeButton, () => TrainController.Instance?.Brake());
-        BindButton(pilotPanelView.MapButton, null);
+        BindButton(pilotPanelView.BrakeButton, () => TrainController.Instance?.Brake(), UISfxCue.DefaultAction);
+        BindButton(pilotPanelView.MapButton, null, UISfxCue.DefaultAction);
         BindButton(pilotPanelView.ContinueButton, () =>
         {
             TrainController.Instance?.Resume();
             CloseAll();
-        });
+        }, UISfxCue.DefaultAction);
     }
 
     void WireTrainPanel()
@@ -110,19 +169,21 @@ public class UIManager : MonoBehaviour
         if (trainPanelView == null)
             return;
 
-        BindButton(trainPanelView.ViewButton, () => TrainController.Instance?.ToggleObservation());
-        BindButton(trainPanelView.EditButton, null);
-        BindButton(trainPanelView.OverviewButton, null);
-        BindButton(trainPanelView.CrewButton, null);
+        BindButton(trainPanelView.ViewButton, () => TrainController.Instance?.ToggleObservation(), UISfxCue.DefaultAction);
+        BindButton(trainPanelView.EditButton, null, UISfxCue.DefaultAction);
+        BindButton(trainPanelView.OverviewButton, null, UISfxCue.DefaultAction);
+        BindButton(trainPanelView.CrewButton, null, UISfxCue.DefaultAction);
     }
 
-    void BindButton(Button button, UnityEngine.Events.UnityAction action)
+    void BindButton(Button button, UnityAction action, UISfxCue cue)
     {
         if (button == null)
             return;
 
         if (action != null)
             button.onClick.AddListener(action);
+
+        uiAudioRouter?.RegisterButton(button, cue);
     }
 
     void CloseAll()
@@ -132,6 +193,9 @@ public class UIManager : MonoBehaviour
 
         if (trainOpen)
             Collapse(trainPanelRoot, trainButton, ref trainOpen, ref trainTween);
+
+        CharacterSelection.DeselectCurrent();
+        HideCharacterPanel(false);
     }
 
     void ShowBackdrop()
@@ -145,12 +209,120 @@ public class UIManager : MonoBehaviour
 
     void HideBackdrop()
     {
-        if (backdrop != null && !pilotOpen && !trainOpen)
+        if (backdrop != null && !pilotOpen && !trainOpen && !characterOpen)
             backdrop.SetActive(false);
+    }
+
+    public void ShowCharacterPanel(CharacterSelection character, bool playSound = true)
+    {
+        if (character == null || characterPanelRoot == null)
+            return;
+
+        if (pilotOpen)
+            Collapse(pilotPanelRoot, pilotButton, ref pilotOpen, ref pilotTween);
+
+        if (trainOpen)
+            Collapse(trainPanelRoot, trainButton, ref trainOpen, ref trainTween);
+
+        TrainController.Instance?.FocusOnCharacter(character);
+
+        if (playSound)
+            uiAudioRouter?.PlayPanel();
+
+        ShowBackdrop();
+        characterPanelRoot.gameObject.SetActive(true);
+        characterPanelRoot.SetAsLastSibling();
+
+        if (characterOpen)
+        {
+            characterTween?.Kill();
+            characterPanelRoot.anchoredPosition = characterPanelShownPosition;
+            if (characterPanelCanvasGroup != null)
+            {
+                characterPanelCanvasGroup.alpha = 1f;
+                characterPanelCanvasGroup.interactable = true;
+                characterPanelCanvasGroup.blocksRaycasts = true;
+            }
+            return;
+        }
+
+        characterOpen = true;
+        characterTween?.Kill();
+        characterPanelRoot.anchoredPosition = characterPanelHiddenPosition;
+
+        if (characterPanelCanvasGroup != null)
+        {
+            characterPanelCanvasGroup.alpha = 0f;
+            characterPanelCanvasGroup.interactable = false;
+            characterPanelCanvasGroup.blocksRaycasts = false;
+        }
+
+        Sequence sequence = DOTween.Sequence().SetUpdate(true);
+        sequence.Join(characterPanelRoot.DOAnchorPos(characterPanelShownPosition, expandDuration).SetEase(Ease.OutCubic));
+        if (characterPanelCanvasGroup != null)
+            sequence.Join(characterPanelCanvasGroup.DOFade(1f, expandDuration).SetEase(Ease.OutQuad));
+
+        sequence.OnComplete(() =>
+        {
+            if (characterPanelCanvasGroup != null)
+            {
+                characterPanelCanvasGroup.interactable = true;
+                characterPanelCanvasGroup.blocksRaycasts = true;
+            }
+        });
+
+        characterTween = sequence;
+    }
+
+    public void HideCharacterPanel(bool playSound = true)
+    {
+        if (!characterOpen)
+        {
+            TrainController.Instance?.ClearCharacterFocus();
+            return;
+        }
+
+        if (playSound)
+            uiAudioRouter?.PlayPanel();
+
+        TrainController.Instance?.ClearCharacterFocus();
+
+        characterOpen = false;
+        characterTween?.Kill();
+
+        if (characterPanelCanvasGroup != null)
+        {
+            characterPanelCanvasGroup.interactable = false;
+            characterPanelCanvasGroup.blocksRaycasts = false;
+        }
+
+        Sequence sequence = DOTween.Sequence().SetUpdate(true);
+        sequence.Join(characterPanelRoot.DOAnchorPos(characterPanelHiddenPosition, collapseDuration).SetEase(Ease.InCubic));
+        if (characterPanelCanvasGroup != null)
+            sequence.Join(characterPanelCanvasGroup.DOFade(0f, collapseDuration).SetEase(Ease.OutQuad));
+
+        sequence.OnComplete(() =>
+        {
+            if (characterPanelRoot != null)
+            {
+                characterPanelRoot.gameObject.SetActive(false);
+                characterPanelRoot.anchoredPosition = characterPanelHiddenPosition;
+            }
+
+            HideBackdrop();
+        });
+
+        characterTween = sequence;
     }
 
     void OnPilotBtnClick()
     {
+        if (characterOpen)
+        {
+            CharacterSelection.DeselectCurrent();
+            HideCharacterPanel(false);
+        }
+
         if (pilotOpen)
         {
             Collapse(pilotPanelRoot, pilotButton, ref pilotOpen, ref pilotTween);
@@ -165,6 +337,12 @@ public class UIManager : MonoBehaviour
 
     void OnTrainBtnClick()
     {
+        if (characterOpen)
+        {
+            CharacterSelection.DeselectCurrent();
+            HideCharacterPanel(false);
+        }
+
         if (trainOpen)
         {
             Collapse(trainPanelRoot, trainButton, ref trainOpen, ref trainTween);
@@ -216,5 +394,6 @@ public class UIManager : MonoBehaviour
     {
         pilotTween?.Kill();
         trainTween?.Kill();
+        characterTween?.Kill();
     }
 }

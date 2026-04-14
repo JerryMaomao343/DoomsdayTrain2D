@@ -1,9 +1,11 @@
 using UnityEngine;
 using DG.Tweening;
+using System.Collections.Generic;
 
 public class CharacterSelection : MonoBehaviour
 {
     [SerializeField] private Material outlineMaterial;
+    [SerializeField] private Vector3 cameraFocusOffset = new Vector3(0f, 1.45f, 0f);
 
     private static CharacterSelection currentSelected;
 
@@ -12,34 +14,48 @@ public class CharacterSelection : MonoBehaviour
     private Tween scaleTween;
     private Vector3 baseScale;
 
+    public static CharacterSelection CurrentSelected => currentSelected;
+    public Transform FocusTarget => transform;
+    public Vector3 CameraFocusOffset => cameraFocusOffset;
+    public bool IsSelected => currentSelected == this;
+
     void Awake()
     {
         baseScale = transform.localScale;
 
         Transform meshChild = transform.Find("Mesh");
-        if (meshChild != null)
-            childRenderers = meshChild.GetComponentsInChildren<MeshRenderer>();
-        else
-            childRenderers = GetComponentsInChildren<MeshRenderer>();
+        Renderer[] sourceRenderers = meshChild != null
+            ? meshChild.GetComponentsInChildren<Renderer>(true)
+            : GetComponentsInChildren<Renderer>(true);
+
+        List<Renderer> validRenderers = new List<Renderer>(sourceRenderers.Length);
+        foreach (Renderer renderer in sourceRenderers)
+        {
+            if (renderer is MeshRenderer || renderer is SkinnedMeshRenderer)
+                validRenderers.Add(renderer);
+        }
+
+        childRenderers = validRenderers.ToArray();
 
         originalMaterials = new Material[childRenderers.Length][];
         for (int i = 0; i < childRenderers.Length; i++)
-            originalMaterials[i] = childRenderers[i].sharedMaterials;
+            originalMaterials[i] = (Material[])childRenderers[i].sharedMaterials.Clone();
     }
 
-    public static void Select(CharacterSelection target)
+    public static bool Select(CharacterSelection target)
     {
         if (target == null)
-            return;
+            return false;
 
         if (currentSelected == target)
-            return;
+            return false;
 
         if (currentSelected != null)
             currentSelected.SetSelected(false);
 
         currentSelected = target;
         target.SetSelected(true);
+        return true;
     }
 
     public static void DeselectCurrent()
@@ -73,18 +89,18 @@ public class CharacterSelection : MonoBehaviour
 
         for (int i = 0; i < childRenderers.Length; i++)
         {
-            Material[] current = childRenderers[i].sharedMaterials;
+            Material[] current = originalMaterials[i];
             Material[] expanded = new Material[current.Length + 1];
             current.CopyTo(expanded, 0);
             expanded[current.Length] = outlineMaterial;
-            childRenderers[i].materials = expanded;
+            childRenderers[i].sharedMaterials = expanded;
         }
     }
 
     void RemoveOutline()
     {
         for (int i = 0; i < childRenderers.Length; i++)
-            childRenderers[i].materials = originalMaterials[i];
+            childRenderers[i].sharedMaterials = (Material[])originalMaterials[i].Clone();
     }
 
     void PlayBounce()

@@ -57,6 +57,7 @@ public class TrainController : MonoBehaviour
     public GroundScroller GroundScroller => groundScroller;
     public CameraTrainFollow GetCamera() => cameraFollow;
     public bool IsObserving => isObserving;
+    public bool IsCharacterFocusActive => cameraFollow != null && cameraFollow.IsCharacterFocusActive;
     public Transform CurrentCarRoot
     {
         get
@@ -319,6 +320,9 @@ public class TrainController : MonoBehaviour
 
     public void SwitchCar(int index)
     {
+        if (IsCharacterFocusActive)
+            return;
+
         EnsureCarsCached();
         if (carShakes.Count == 0 || carObservers.Count == 0)
             return;
@@ -349,6 +353,9 @@ public class TrainController : MonoBehaviour
 
     public void ToggleObservation()
     {
+        if (IsCharacterFocusActive)
+            return;
+
         EnsureCarsCached();
         if (currentCarIndex < 0 || currentCarIndex >= carObservers.Count)
             return;
@@ -376,7 +383,7 @@ public class TrainController : MonoBehaviour
 
     public bool PanObserve(float delta)
     {
-        if (!isObserving || cameraFollow == null)
+        if (!isObserving || cameraFollow == null || IsCharacterFocusActive)
             return false;
 
         float prev = panValue;
@@ -392,7 +399,7 @@ public class TrainController : MonoBehaviour
     public void TryPanSwitchCar(int direction)
     {
         EnsureCarsCached();
-        if (!isObserving)
+        if (!isObserving || IsCharacterFocusActive)
             return;
 
         int nextIndex = currentCarIndex + direction;
@@ -409,6 +416,25 @@ public class TrainController : MonoBehaviour
         {
             cameraFollow.MoveObserveTo(focusPosition, transform.forward * panValue, cameraSwitchDuration);
         }
+    }
+
+    public void FocusOnCharacter(CharacterSelection character)
+    {
+        if (character == null || cameraFollow == null)
+            return;
+
+        if (cameraFollow.IsCharacterFocusActive)
+            cameraFollow.RetargetCharacterFocus(character.FocusTarget, character.CameraFocusOffset, cameraSwitchDuration, 0.2f);
+        else
+            cameraFollow.EnterCharacterFocus(character.FocusTarget, character.CameraFocusOffset, cameraSwitchDuration, 0.2f);
+    }
+
+    public void ClearCharacterFocus()
+    {
+        if (cameraFollow == null)
+            return;
+
+        cameraFollow.ExitCharacterFocus(cameraSwitchDuration);
     }
 
     void CacheCars()

@@ -1,5 +1,9 @@
 using UnityEngine;
 
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
 public class CannonTurret : TurretBase
 {
     private enum CannonCyclePhase
@@ -20,6 +24,7 @@ public class CannonTurret : TurretBase
     [SerializeField] private GameObject cannonballPrefab;
     [SerializeField] private GameObject muzzleVfxPrefab;
     [SerializeField] private GameObject explosionVfxPrefab;
+    [SerializeField] private AudioClip explosionSfxClip;
     [SerializeField] private TurretAudioPlayer audioPlayer;
 
     private float chargeTimer;
@@ -34,12 +39,14 @@ public class CannonTurret : TurretBase
     {
         base.Reset();
         ResolveAudioPlayer();
+        AssignDefaultExplosionSfxIfMissing();
     }
 
     protected override void OnValidate()
     {
         base.OnValidate();
         ResolveAudioPlayer();
+        AssignDefaultExplosionSfxIfMissing();
     }
 
     protected override void Awake()
@@ -117,7 +124,7 @@ public class CannonTurret : TurretBase
         if (projectile == null)
             projectile = projectileObject.AddComponent<Projectile>();
 
-        projectile.Init(direction, cannonballSpeed, damage, explosionRadius, explosionVfxPrefab, projectileRange, transform);
+        projectile.Init(direction, cannonballSpeed, damage, explosionRadius, explosionVfxPrefab, projectileRange, transform, explosionSfxClip);
     }
 
     void BeginCharging()
@@ -145,5 +152,20 @@ public class CannonTurret : TurretBase
     {
         if (audioPlayer == null)
             audioPlayer = GetComponent<TurretAudioPlayer>();
+    }
+
+    void AssignDefaultExplosionSfxIfMissing()
+    {
+#if UNITY_EDITOR
+        if (explosionSfxClip == null)
+        {
+            string[] guids = AssetDatabase.FindAssets("poly_explosion_fireball3 t:AudioClip");
+            if (guids != null && guids.Length > 0)
+            {
+                string clipPath = AssetDatabase.GUIDToAssetPath(guids[0]);
+                explosionSfxClip = AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);
+            }
+        }
+#endif
     }
 }

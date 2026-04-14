@@ -27,7 +27,7 @@ public sealed class TrainInteriorAudioEmitter : MonoBehaviour
     [SerializeField] private float muffledLowPassCutoff = 900f;
 
     [Header("Spatial")]
-    [SerializeField, Range(0f, 1f)] private float spatialBlend = 0.85f;
+    [SerializeField, Range(0f, 1f)] private float spatialBlend = 1f;
     [SerializeField] private float minDistance = 1.25f;
     [SerializeField] private float maxDistance = 12f;
 

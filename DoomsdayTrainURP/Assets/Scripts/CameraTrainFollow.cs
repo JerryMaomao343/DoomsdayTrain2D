@@ -1,7 +1,7 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using DG.Tweening;
 
 public class CameraTrainFollow : MonoBehaviour
 {
@@ -19,6 +19,13 @@ public class CameraTrainFollow : MonoBehaviour
     [SerializeField] private Transform observeAnchor;
     [SerializeField] private Volume postProcessVolume;
 
+    [Header("Character Focus")]
+    [SerializeField] private Transform characterCameraAnchor;
+    [SerializeField] private Vector3 characterCameraOffset = new Vector3(1.55f, 1.2f, -2.15f);
+    [SerializeField] private float characterTrackingSharpness = 10f;
+    [SerializeField, Range(0.05f, 0.45f)] private float characterFocusViewportX = 0.2f;
+    [SerializeField, Range(0.05f, 0.95f)] private float characterFocusViewportY = 0.5f;
+
     [Header("Ambient Shake")]
     public float shakeAmount = 0.04f;
     public float rotShakeAmount = 0.1f;
@@ -32,8 +39,17 @@ public class CameraTrainFollow : MonoBehaviour
     public float fireShakeRecoveryDuration = 0.3f;
 
     public float ShakeDampen { get; set; } = 1f;
+    public bool IsCharacterFocusActive => currentViewMode == CameraViewMode.CharacterFocus || characterFocusBlend > 0.001f;
 
-    // Orbit parameters (computed from overviewAnchor at Start)
+    private enum CameraViewMode
+    {
+        Orbit,
+        Observe,
+        CharacterFocus
+    }
+
+    private CameraViewMode currentViewMode = CameraViewMode.Orbit;
+
     private float orbitRadius;
     private float orbitHeight;
     private float orbitYaw;
@@ -47,6 +63,7 @@ public class CameraTrainFollow : MonoBehaviour
     private Tween panTween;
     private Tween fireShakeTween;
     private Tween observeBlendTween;
+    private Tween characterFocusTween;
     private DepthOfField dofOverride;
     private float observeBlend;
     private Vector3 observePositionOffset;
@@ -63,11 +80,25 @@ public class CameraTrainFollow : MonoBehaviour
     private float fireNoiseOffsetY;
     private float fireNoiseOffsetRZ;
     private float fireShakeTrauma;
+    private Camera renderCamera;
+    private Transform characterFocusTarget;
+    private Vector3 characterFocusOffset;
+    private Vector3 characterTrackedPosition;
+    private Vector3 characterTrackedLookTarget;
+    private Vector3 characterFocusCameraOffset;
+    private Quaternion characterFocusRotation;
+    private float characterFocusBlend;
+    private bool hasCharacterFocusPose;
+    private bool hasCharacterTrackedState;
 
     void Awake()
     {
+        renderCamera = GetComponent<Camera>();
+        ResolveCharacterCameraAnchor();
+
         DisableAnchorCamera(overviewAnchor);
         DisableAnchorCamera(observeAnchor);
+        DisableAnchorCamera(characterCameraAnchor);
     }
 
     void Start()
@@ -130,10 +161,12 @@ public class CameraTrainFollow : MonoBehaviour
         yawOffset = Mathf.Lerp(yawOffset, targetYawOffset, Time.deltaTime * dragDamping);
         pitchOffset = Mathf.Lerp(pitchOffset, targetPitchOffset, Time.deltaTime * dragDamping);
 
-        if (Mathf.Abs(yawOffset) < 0.01f && targetYawOffset == 0f) yawOffset = 0f;
-        if (Mathf.Abs(pitchOffset) < 0.01f && targetPitchOffset == 0f) pitchOffset = 0f;
+        if (Mathf.Abs(yawOffset) < 0.01f && targetYawOffset == 0f)
+            yawOffset = 0f;
 
-        // Orbit position: horizontal circle at fixed height
+        if (Mathf.Abs(pitchOffset) < 0.01f && targetPitchOffset == 0f)
+            pitchOffset = 0f;
+
         float finalYaw = (orbitYaw + yawOffset) * Mathf.Deg2Rad;
         Vector3 orbitLookTarget = focusPoint + focusOffset;
         Vector3 orbitPos = orbitLookTarget + new Vector3(
@@ -143,16 +176,18 @@ public class CameraTrainFollow : MonoBehaviour
         );
         Quaternion orbitLookRot = Quaternion.LookRotation(orbitLookTarget - orbitPos);
 
-        // Smooth pan offset
         panOffset = Vector3.Lerp(panOffset, targetPanOffset, Time.deltaTime * dragDamping);
 
-        // Observe position
         Vector3 observeFocus = focusPoint + panOffset;
         Vector3 observePos = observeFocus + observePositionOffset;
 
-        // Blend between orbit and observe
-        transform.position = Vector3.Lerp(orbitPos, observePos, observeBlend);
-        transform.rotation = Quaternion.Slerp(orbitLookRot, observeRotation, observeBlend);
+        Vector3 targetPosition = Vector3.Lerp(orbitPos, observePos, observeBlend);
+        Quaternion targetRotation = Quaternion.Slerp(orbitLookRot, observeRotation, observeBlend);
+
+        ApplyCharacterFocus(ref targetPosition, ref targetRotation);
+
+        transform.position = targetPosition;
+        transform.rotation = targetRotation;
 
         ApplyAmbientShake();
         ApplyFireShake();
@@ -170,10 +205,134 @@ public class CameraTrainFollow : MonoBehaviour
         }
     }
 
+    void ApplyCharacterFocus(ref Vector3 position, ref Quaternion rotation)
+    {
+        if (characterFocusTarget == null)
+            return;
+
+        float followLerp = 1f - Mathf.Exp(-characterTrackingSharpness * Time.deltaTime);
+        Vector3 desiredPosition = characterFocusTarget.position;
+        Vector3 desiredLookTarget = desiredPosition + characterFocusOffset;
+
+        if (!hasCharacterTrackedState)
+        {
+            characterTrackedPosition = desiredPosition;
+            characterTrackedLookTarget = desiredLookTarget;
+            hasCharacterTrackedState = true;
+        }
+        else
+        {
+            characterTrackedPosition = Vector3.Lerp(characterTrackedPosition, desiredPosition, followLerp);
+            characterTrackedLookTarget = Vector3.Lerp(characterTrackedLookTarget, desiredLookTarget, followLerp);
+        }
+
+        Vector3 focusPosition = hasCharacterFocusPose
+            ? characterTrackedPosition + characterFocusCameraOffset
+            : characterTrackedPosition + characterFocusTarget.TransformVector(characterCameraOffset);
+        Quaternion focusRotation = hasCharacterFocusPose
+            ? characterFocusRotation
+            : CalculateFallbackCharacterFocusRotation(focusPosition, characterTrackedLookTarget);
+
+        if (hasCharacterFocusPose)
+            focusPosition = CorrectCharacterViewportPosition(focusPosition, focusRotation, characterTrackedLookTarget);
+
+        position = Vector3.Lerp(position, focusPosition, characterFocusBlend);
+        rotation = Quaternion.Slerp(rotation, focusRotation, characterFocusBlend);
+    }
+
+    Quaternion CalculateFallbackCharacterFocusRotation(Vector3 cameraPosition, Vector3 lookTarget)
+    {
+        Vector3 toTarget = lookTarget - cameraPosition;
+        if (toTarget.sqrMagnitude <= 0.0001f)
+            return transform.rotation;
+
+        return Quaternion.LookRotation(toTarget, Vector3.up);
+    }
+
+    Vector3 CorrectCharacterViewportPosition(Vector3 cameraPosition, Quaternion cameraRotation, Vector3 lookTarget)
+    {
+        Camera cameraToUse = renderCamera != null ? renderCamera : GetComponent<Camera>();
+        if (cameraToUse == null)
+            return cameraPosition;
+
+        Vector3 localLookTarget = Quaternion.Inverse(cameraRotation) * (lookTarget - cameraPosition);
+        if (localLookTarget.z <= 0.01f)
+            return cameraPosition;
+
+        float verticalHalfFov = cameraToUse.fieldOfView * 0.5f * Mathf.Deg2Rad;
+        float horizontalHalfFov = Mathf.Atan(Mathf.Tan(verticalHalfFov) * Mathf.Max(0.01f, cameraToUse.aspect));
+        float desiredNdcX = Mathf.Clamp01(characterFocusViewportX) * 2f - 1f;
+        float desiredNdcY = Mathf.Clamp01(characterFocusViewportY) * 2f - 1f;
+        float desiredLocalX = desiredNdcX * localLookTarget.z * Mathf.Tan(horizontalHalfFov);
+        float desiredLocalY = desiredNdcY * localLookTarget.z * Mathf.Tan(verticalHalfFov);
+        float rightShift = localLookTarget.x - desiredLocalX;
+        float upShift = localLookTarget.y - desiredLocalY;
+
+        return cameraPosition
+            + cameraRotation * Vector3.right * rightShift
+            + cameraRotation * Vector3.up * upShift;
+    }
+
+    void ResolveCharacterCameraAnchor()
+    {
+        if (characterCameraAnchor != null)
+            return;
+
+        GameObject anchorObject = GameObject.Find("CharacterCamera");
+        if (anchorObject != null)
+            characterCameraAnchor = anchorObject.transform;
+    }
+
+    void CaptureCharacterFocusPose(Transform target)
+    {
+        ResolveCharacterCameraAnchor();
+        if (characterCameraAnchor == null || target == null)
+        {
+            hasCharacterFocusPose = false;
+            return;
+        }
+
+        Transform referenceTarget = FindCharacterCameraReferenceTarget(target);
+        characterFocusCameraOffset = characterCameraAnchor.position - referenceTarget.position;
+        characterFocusRotation = characterCameraAnchor.rotation;
+        hasCharacterFocusPose = true;
+    }
+
+    Transform FindCharacterCameraReferenceTarget(Transform fallbackTarget)
+    {
+        CharacterSelection[] characters = FindObjectsOfType<CharacterSelection>();
+        Transform bestTarget = fallbackTarget;
+        float bestScore = float.PositiveInfinity;
+
+        foreach (CharacterSelection character in characters)
+        {
+            if (character == null || character.FocusTarget == null)
+                continue;
+
+            Vector3 toCharacter = character.FocusTarget.position + character.CameraFocusOffset - characterCameraAnchor.position;
+            float distance = toCharacter.magnitude;
+            if (distance <= 0.001f)
+                continue;
+
+            Vector3 direction = toCharacter / distance;
+            float centerMiss = Vector3.Cross(characterCameraAnchor.forward, direction).sqrMagnitude;
+            float behindPenalty = Vector3.Dot(characterCameraAnchor.forward, direction) < 0f ? 10f : 0f;
+            float score = centerMiss + behindPenalty;
+            if (score < bestScore)
+            {
+                bestScore = score;
+                bestTarget = character.FocusTarget;
+            }
+        }
+
+        return bestTarget != null ? bestTarget : fallbackTarget;
+    }
+
     void ApplyAmbientShake()
     {
         float dampen = ShakeDampen;
-        if (dampen <= 0f) return;
+        if (dampen <= 0f)
+            return;
 
         float t = Time.time * noiseSpeed;
         float nx = (Mathf.PerlinNoise(t, noiseOffsetX) - 0.5f) * 2f;
@@ -188,7 +347,8 @@ public class CameraTrainFollow : MonoBehaviour
     void ApplyFireShake()
     {
         float trauma = fireShakeTrauma * fireShakeTrauma;
-        if (trauma <= 0f) return;
+        if (trauma <= 0f)
+            return;
 
         float t = Time.time * fireShakeNoiseSpeed;
         float nx = (Mathf.PerlinNoise(t, fireNoiseOffsetX) - 0.5f) * 2f;
@@ -260,6 +420,7 @@ public class CameraTrainFollow : MonoBehaviour
     public void EnterObserveMode()
     {
         observePositionOffset = observeAnchorOffset;
+        currentViewMode = CameraViewMode.Observe;
 
         observeBlendTween?.Kill();
         observeBlendTween = DOTween.To(() => observeBlend, v => observeBlend = v, 1f, observeTransitionDuration)
@@ -280,6 +441,7 @@ public class CameraTrainFollow : MonoBehaviour
 
     public void ExitObserveMode()
     {
+        currentViewMode = CameraViewMode.Orbit;
         observeBlendTween?.Kill();
         observeBlendTween = DOTween.To(() => observeBlend, v => observeBlend = v, 0f, observeTransitionDuration)
             .SetEase(Ease.InOutQuad);
@@ -296,6 +458,71 @@ public class CameraTrainFollow : MonoBehaviour
         }
     }
 
+    public void EnterCharacterFocus(Transform target, Vector3 followOffset, float duration, float viewportX = 0.2f)
+    {
+        if (target == null)
+            return;
+
+        characterFocusTarget = target;
+        characterFocusOffset = followOffset;
+        CaptureCharacterFocusPose(target);
+
+        if (!hasCharacterTrackedState || characterFocusBlend <= 0.001f)
+        {
+            characterTrackedPosition = target.position;
+            characterTrackedLookTarget = target.position + followOffset;
+            hasCharacterTrackedState = true;
+        }
+
+        currentViewMode = CameraViewMode.CharacterFocus;
+        characterFocusTween?.Kill();
+        characterFocusTween = DOTween.To(() => characterFocusBlend, value => characterFocusBlend = value, 1f, Mathf.Max(0.01f, duration))
+            .SetEase(Ease.InOutQuad);
+    }
+
+    public void RetargetCharacterFocus(Transform target, Vector3 followOffset, float duration, float viewportX = 0.2f)
+    {
+        if (target == null)
+            return;
+
+        characterFocusTarget = target;
+        characterFocusOffset = followOffset;
+        CaptureCharacterFocusPose(target);
+        currentViewMode = CameraViewMode.CharacterFocus;
+
+        if (!hasCharacterTrackedState)
+        {
+            characterTrackedPosition = target.position;
+            characterTrackedLookTarget = target.position + followOffset;
+            hasCharacterTrackedState = true;
+        }
+
+        if (characterFocusBlend < 0.999f)
+        {
+            characterFocusTween?.Kill();
+            characterFocusTween = DOTween.To(() => characterFocusBlend, value => characterFocusBlend = value, 1f, Mathf.Max(0.01f, duration))
+                .SetEase(Ease.InOutQuad);
+        }
+    }
+
+    public void ExitCharacterFocus(float duration)
+    {
+        if (!IsCharacterFocusActive && characterFocusTarget == null)
+            return;
+
+        characterFocusTween?.Kill();
+        characterFocusTween = DOTween.To(() => characterFocusBlend, value => characterFocusBlend = value, 0f, Mathf.Max(0.01f, duration))
+            .SetEase(Ease.InOutQuad)
+            .OnComplete(() =>
+            {
+                characterFocusBlend = 0f;
+                characterFocusTarget = null;
+                hasCharacterFocusPose = false;
+                hasCharacterTrackedState = false;
+                currentViewMode = observeBlend > 0.001f ? CameraViewMode.Observe : CameraViewMode.Orbit;
+            });
+    }
+
     public void SetPanOffset(Vector3 offset)
     {
         targetPanOffset = offset;
@@ -303,7 +530,7 @@ public class CameraTrainFollow : MonoBehaviour
 
     public Camera GetRenderCamera()
     {
-        return GetComponent<Camera>();
+        return renderCamera != null ? renderCamera : GetComponent<Camera>();
     }
 
     void OnDestroy()
@@ -312,5 +539,6 @@ public class CameraTrainFollow : MonoBehaviour
         panTween?.Kill();
         fireShakeTween?.Kill();
         observeBlendTween?.Kill();
+        characterFocusTween?.Kill();
     }
 }

@@ -24,7 +24,10 @@ public class TrainAudioController : MonoBehaviour
     [SerializeField] private float railwayMinPitch = 0.85f;
     [SerializeField] private float railwayMaxPitch = 1f;
     [SerializeField] private float fadeSpeed = 4f;
-    [SerializeField] private float spatialBlend = 0f;
+    [SerializeField] private float spatialBlend = 1f;
+
+    private const float PlaybackThreshold = 0.001f;
+    private float railwayRuntimeVolume;
 
     void Reset()
     {
@@ -33,6 +36,7 @@ public class TrainAudioController : MonoBehaviour
         ConfigureSource(brakeSource, false);
         ConfigureSource(railwaySource, true);
         AssignDefaultClipsIfMissing();
+        railwayRuntimeVolume = 0f;
     }
 
     void OnValidate()
@@ -49,6 +53,7 @@ public class TrainAudioController : MonoBehaviour
         EnsureAudioSources();
         ConfigureSource(brakeSource, false);
         ConfigureSource(railwaySource, true);
+        railwayRuntimeVolume = 0f;
     }
 
     void OnEnable()
@@ -70,25 +75,32 @@ public class TrainAudioController : MonoBehaviour
         if (railwaySource == null || railwayLoopClip == null || groundScroller == null)
             return;
 
-        float speedRatio = groundScroller.SpeedNormalized;
+        bool shouldPlayRailway = ShouldPlayRailwayLoop();
+        float speedRatio = shouldPlayRailway ? groundScroller.SpeedNormalized : 0f;
         float targetVolume = speedRatio * railwayMaxVolume;
         float targetPitch = Mathf.Lerp(railwayMinPitch, railwayMaxPitch, speedRatio);
 
-        if (targetVolume > 0.001f)
+        if (shouldPlayRailway && targetVolume > PlaybackThreshold)
         {
             if (!railwaySource.isPlaying || railwaySource.clip != railwayLoopClip)
             {
                 railwaySource.clip = railwayLoopClip;
+                railwayRuntimeVolume = 0f;
                 railwaySource.volume = 0f;
                 railwaySource.Play();
             }
         }
 
-        railwaySource.volume = Mathf.MoveTowards(railwaySource.volume, targetVolume, fadeSpeed * Time.deltaTime);
+        railwayRuntimeVolume = Mathf.MoveTowards(railwayRuntimeVolume, targetVolume, fadeSpeed * Time.deltaTime);
+        railwaySource.volume = railwayRuntimeVolume;
         railwaySource.pitch = targetPitch;
 
-        if (railwaySource.isPlaying && railwaySource.volume <= 0.001f && targetVolume <= 0.001f)
+        if (railwaySource.isPlaying && railwayRuntimeVolume <= PlaybackThreshold && targetVolume <= PlaybackThreshold)
+        {
+            railwayRuntimeVolume = 0f;
+            railwaySource.volume = 0f;
             railwaySource.Stop();
+        }
     }
 
     void HandleStateChanged(TrainCycleState previousState, TrainCycleState nextState)
@@ -112,7 +124,19 @@ public class TrainAudioController : MonoBehaviour
             brakeSource.Stop();
 
         if (railwaySource != null)
+        {
+            railwayRuntimeVolume = 0f;
+            railwaySource.volume = 0f;
             railwaySource.Stop();
+        }
+    }
+
+    bool ShouldPlayRailwayLoop()
+    {
+        if (groundScroller == null || !groundScroller.IsScrolling)
+            return false;
+
+        return trainController == null || !trainController.IsBraked;
     }
 
     void CacheReferences()

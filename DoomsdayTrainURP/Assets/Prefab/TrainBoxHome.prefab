@@ -2126,7 +2126,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0.92
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -2188,7 +2188,7 @@ MonoBehaviour:
   muffledVolumeMultiplier: 0.08
   focusedLowPassCutoff: 22000
   muffledLowPassCutoff: 850
-  spatialBlend: 0.92
+  spatialBlend: 1
   minDistance: 1.25
   maxDistance: 14
 --- !u!1001 &2784203585600041576
@@ -3395,30 +3395,45 @@ PrefabInstance:
       propertyPath: m_Name
       value: TV_FlickerVolumetricLight
       objectReference: {fileID: 0}
+    - target: {fileID: 3097786806738615430, guid: 33c274c5129c2c14893b22241c99e217,
+        type: 3}
+      propertyPath: farDepth
+      value: 1.34
+      objectReference: {fileID: 0}
+    - target: {fileID: 3097786806738615430, guid: 33c274c5129c2c14893b22241c99e217,
+        type: 3}
+      propertyPath: farWidth
+      value: 0.81
+      objectReference: {fileID: 0}
+    - target: {fileID: 3097786806738615430, guid: 33c274c5129c2c14893b22241c99e217,
+        type: 3}
+      propertyPath: baseIntensity
+      value: 0.51
+      objectReference: {fileID: 0}
     - target: {fileID: 6551931433041721678, guid: 33c274c5129c2c14893b22241c99e217,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.5008016
+      value: 4.7255936
       objectReference: {fileID: 0}
     - target: {fileID: 6551931433041721678, guid: 33c274c5129c2c14893b22241c99e217,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.89236844
+      value: 2.809812
       objectReference: {fileID: 0}
     - target: {fileID: 7092899176319775293, guid: 33c274c5129c2c14893b22241c99e217,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7092899176319775293, guid: 33c274c5129c2c14893b22241c99e217,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.41
+      value: -1.399
       objectReference: {fileID: 0}
     - target: {fileID: 7092899176319775293, guid: 33c274c5129c2c14893b22241c99e217,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.12
+      value: -2.859
       objectReference: {fileID: 0}
     - target: {fileID: 7092899176319775293, guid: 33c274c5129c2c14893b22241c99e217,
         type: 3}

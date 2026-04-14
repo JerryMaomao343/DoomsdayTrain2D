@@ -188,7 +188,7 @@ MonoBehaviour:
   fireSource: {fileID: 366607002108659681}
   reloadSource: {fileID: 4696157176664613042}
   fireVolume: 1
-  reloadVolume: 1
+  reloadVolume: 0.5
   minFirePitch: 0.98
   maxFirePitch: 1.02
   spatialBlend: 0

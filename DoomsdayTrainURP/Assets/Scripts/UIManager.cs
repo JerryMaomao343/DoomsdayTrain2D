@@ -21,6 +21,7 @@ public class UIManager : MonoBehaviour
     [Header("Animation")]
     [SerializeField] private float expandDuration = 0.35f;
     [SerializeField] private float collapseDuration = 0.25f;
+    [SerializeField] private float rootButtonFadeDuration = 0.18f;
 
     [Header("Character Panel Layout")]
     [SerializeField] private float characterPanelSlideDistance = 96f;
@@ -42,6 +43,10 @@ public class UIManager : MonoBehaviour
     private Tween pilotTween;
     private Tween trainTween;
     private Tween characterTween;
+    private CanvasGroup pilotButtonCanvasGroup;
+    private CanvasGroup trainButtonCanvasGroup;
+    private Tween pilotButtonFadeTween;
+    private Tween trainButtonFadeTween;
     private GameObject backdrop;
 
     public bool HasBlockingMenuOpen => pilotOpen || trainOpen;
@@ -66,12 +71,16 @@ public class UIManager : MonoBehaviour
 
         WirePilotPanel();
         WireTrainPanel();
+        RefreshRootButtonsVisibility();
     }
 
     void CacheReferences()
     {
         if (uiAudioRouter == null)
             uiAudioRouter = GetComponent<UIAudioRouter>();
+
+        pilotButtonCanvasGroup = EnsureCanvasGroup(pilotButton, pilotButtonCanvasGroup);
+        trainButtonCanvasGroup = EnsureCanvasGroup(trainButton, trainButtonCanvasGroup);
     }
 
     void CreateBackdrop()
@@ -211,6 +220,81 @@ public class UIManager : MonoBehaviour
     {
         if (backdrop != null && !pilotOpen && !trainOpen && !characterOpen)
             backdrop.SetActive(false);
+    }
+
+    void RefreshRootButtonsVisibility()
+    {
+        if (pilotOpen)
+        {
+            SetButtonHiddenInstant(pilotButton, pilotButtonCanvasGroup, ref pilotButtonFadeTween);
+            SetButtonVisible(trainButton, trainButtonCanvasGroup, false, ref trainButtonFadeTween);
+            return;
+        }
+
+        if (trainOpen)
+        {
+            SetButtonVisible(pilotButton, pilotButtonCanvasGroup, false, ref pilotButtonFadeTween);
+            SetButtonHiddenInstant(trainButton, trainButtonCanvasGroup, ref trainButtonFadeTween);
+            return;
+        }
+
+        SetButtonShownInstant(pilotButton, pilotButtonCanvasGroup, ref pilotButtonFadeTween);
+        SetButtonShownInstant(trainButton, trainButtonCanvasGroup, ref trainButtonFadeTween);
+    }
+
+    CanvasGroup EnsureCanvasGroup(Button button, CanvasGroup existingGroup)
+    {
+        if (button == null)
+            return null;
+
+        if (existingGroup != null)
+            return existingGroup;
+
+        CanvasGroup group = button.GetComponent<CanvasGroup>();
+        if (group == null)
+            group = button.gameObject.AddComponent<CanvasGroup>();
+
+        return group;
+    }
+
+    void SetButtonVisible(Button button, CanvasGroup canvasGroup, bool visible, ref Tween tween)
+    {
+        if (button == null || canvasGroup == null)
+            return;
+
+        button.gameObject.SetActive(true);
+        tween?.Kill();
+
+        canvasGroup.interactable = visible;
+        canvasGroup.blocksRaycasts = visible;
+
+        tween = canvasGroup.DOFade(visible ? 1f : 0f, rootButtonFadeDuration)
+            .SetEase(visible ? Ease.OutQuad : Ease.InQuad)
+            .SetUpdate(true);
+    }
+
+    void SetButtonHiddenInstant(Button button, CanvasGroup canvasGroup, ref Tween tween)
+    {
+        if (button == null || canvasGroup == null)
+            return;
+
+        tween?.Kill();
+        canvasGroup.alpha = 0f;
+        canvasGroup.interactable = false;
+        canvasGroup.blocksRaycasts = false;
+        button.gameObject.SetActive(false);
+    }
+
+    void SetButtonShownInstant(Button button, CanvasGroup canvasGroup, ref Tween tween)
+    {
+        if (button == null || canvasGroup == null)
+            return;
+
+        tween?.Kill();
+        button.gameObject.SetActive(true);
+        canvasGroup.alpha = 1f;
+        canvasGroup.interactable = true;
+        canvasGroup.blocksRaycasts = true;
     }
 
     public void ShowCharacterPanel(CharacterSelection character, bool playSound = true)
@@ -361,7 +445,7 @@ public class UIManager : MonoBehaviour
             return;
 
         isOpen = true;
-        button.gameObject.SetActive(false);
+        RefreshRootButtonsVisibility();
         ShowBackdrop();
         panel.gameObject.SetActive(true);
         panel.SetAsLastSibling();
@@ -385,7 +469,7 @@ public class UIManager : MonoBehaviour
             .OnComplete(() =>
             {
                 panel.gameObject.SetActive(false);
-                button.gameObject.SetActive(true);
+                RefreshRootButtonsVisibility();
                 HideBackdrop();
             });
     }
@@ -395,5 +479,7 @@ public class UIManager : MonoBehaviour
         pilotTween?.Kill();
         trainTween?.Kill();
         characterTween?.Kill();
+        pilotButtonFadeTween?.Kill();
+        trainButtonFadeTween?.Kill();
     }
 }

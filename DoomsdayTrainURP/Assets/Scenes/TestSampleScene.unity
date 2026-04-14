@@ -2358,12 +2358,12 @@ PrefabInstance:
     - target: {fileID: 1399843315298994924, guid: 65f61a33edba61e46b2c7f28994b6694,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 6.4839034
+      value: 6.6285725
       objectReference: {fileID: 0}
     - target: {fileID: 1399843315298994924, guid: 65f61a33edba61e46b2c7f28994b6694,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 3.8552923
+      value: 3.9413118
       objectReference: {fileID: 0}
     - target: {fileID: 4198045757708181850, guid: 65f61a33edba61e46b2c7f28994b6694,
         type: 3}

@@ -2080,7 +2080,7 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: edd2968c309e2fc4a8d54ede3979b3c8, type: 3}
+  m_audioClip: {fileID: 8300000, guid: 44e0503003a00fb43b665ff0f1e94853, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.42
   m_Pitch: 1
@@ -2180,7 +2180,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ownerCarRoot: {fileID: 975471483313422115}
   audioSource: {fileID: 624037758114523128}
-  clip: {fileID: 8300000, guid: edd2968c309e2fc4a8d54ede3979b3c8, type: 3}
+  clip: {fileID: 8300000, guid: 44e0503003a00fb43b665ff0f1e94853, type: 3}
   playOnEnable: 1
   loop: 1
   baseVolume: 0.42
@@ -3413,12 +3413,12 @@ PrefabInstance:
     - target: {fileID: 6551931433041721678, guid: 33c274c5129c2c14893b22241c99e217,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 4.7255936
+      value: 4.7133803
       objectReference: {fileID: 0}
     - target: {fileID: 6551931433041721678, guid: 33c274c5129c2c14893b22241c99e217,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 2.809812
+      value: 2.802549
       objectReference: {fileID: 0}
     - target: {fileID: 7092899176319775293, guid: 33c274c5129c2c14893b22241c99e217,
         type: 3}

@@ -9,6 +9,8 @@ public class Projectile : MonoBehaviour
     [SerializeField] private Color trailColor = new Color(3f, 2.4f, 0.6f, 1f);
     [SerializeField] private float trailWidth = 0.15f;
     [SerializeField] private float trailTime = 0.15f;
+    [SerializeField] private bool autoCreateTrailIfMissing = true;
+    [SerializeField] private Material defaultTrailMaterial;
 
     private Vector3 direction;
     private float speed;
@@ -232,27 +234,48 @@ public class Projectile : MonoBehaviour
     void SetupTrail()
     {
         TrailRenderer trail = GetComponent<TrailRenderer>();
+        bool createdTrail = false;
+
         if (trail == null)
-            trail = gameObject.AddComponent<TrailRenderer>();
-
-        trail.time = trailTime;
-        trail.startWidth = trailWidth;
-        trail.endWidth = 0f;
-        trail.numCornerVertices = 2;
-
-        if (trail.sharedMaterial == null)
         {
-            Shader trailShader = FindTrailShader();
-            if (trailShader == null)
+            if (!autoCreateTrailIfMissing)
                 return;
 
-            runtimeTrailMaterial = new Material(trailShader);
-            ConfigureTrailMaterial(runtimeTrailMaterial);
-            trail.material = runtimeTrailMaterial;
+            trail = gameObject.AddComponent<TrailRenderer>();
+            createdTrail = true;
         }
 
-        trail.startColor = Color.white;
-        trail.endColor = new Color(1f, 1f, 1f, 0f);
+        if (createdTrail)
+        {
+            trail.time = trailTime;
+            trail.startWidth = trailWidth;
+            trail.endWidth = 0f;
+            trail.numCornerVertices = 2;
+            trail.startColor = Color.white;
+            trail.endColor = new Color(1f, 1f, 1f, 0f);
+        }
+
+        EnsureTrailMaterial(trail);
+    }
+
+    void EnsureTrailMaterial(TrailRenderer trail)
+    {
+        if (trail == null || trail.sharedMaterial != null)
+            return;
+
+        if (defaultTrailMaterial != null)
+        {
+            trail.sharedMaterial = defaultTrailMaterial;
+            return;
+        }
+
+        Shader trailShader = FindTrailShader();
+        if (trailShader == null)
+            return;
+
+        runtimeTrailMaterial = new Material(trailShader);
+        ConfigureTrailMaterial(runtimeTrailMaterial);
+        trail.material = runtimeTrailMaterial;
     }
 
     Shader FindTrailShader()

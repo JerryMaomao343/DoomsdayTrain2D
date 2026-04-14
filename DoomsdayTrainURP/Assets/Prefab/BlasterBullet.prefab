@@ -65,7 +65,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 7414ccf6e94cab34ba24f8fe32ea315e, type: 2}
+  - {fileID: 2100000, guid: 7c13d7727e9a14a4da4eb46eea4357d5, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -120,9 +120,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b2d08ba08ffb0cd4b925777de1c81229, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  trailColor: {r: 3, g: 2.4, b: 0.6, a: 1}
-  trailWidth: 0.15
-  trailTime: 0.1
+  trailColor: {r: 0.61176467, g: 2.625742, b: 2.9960785, a: 1}
+  trailWidth: 0.2
+  trailTime: 0.5
+  autoCreateTrailIfMissing: 1
+  defaultTrailMaterial: {fileID: 0}
 --- !u!54 &4517052461909840084
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -192,7 +194,7 @@ TrailRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_Time: 5
+  m_Time: 0.2
   m_PreviewTimeScale: 1
   m_Parameters:
     serializedVersion: 3
@@ -202,13 +204,22 @@ TrailRenderer:
       m_Curve:
       - serializedVersion: 3
         time: 0
-        value: 1
+        value: 0.34000015
         inSlope: 0
         outSlope: 0
         tangentMode: 0
         weightedMode: 0
         inWeight: 0.33333334
         outWeight: 0.33333334
+      - serializedVersion: 3
+        time: 1
+        value: 0.17999816
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4

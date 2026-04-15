@@ -63,6 +63,7 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
         public AudioSource Source;
         public AudioLowPassFilter LowPassFilter;
         public TrainInteriorAudioEmitter InteriorEmitter;
+        public TrainObservationExteriorAudioEmitter ExteriorEmitter;
         public AudioSourceSetting Setting;
         public float LastAppliedObservationMultiplier = 1f;
         public float LastOutputVolume;
@@ -137,6 +138,15 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
                 targetCutoff = isFocusedInterior
                     ? tracked.InteriorEmitter.FocusedLowPassCutoff
                     : tracked.InteriorEmitter.MuffledLowPassCutoff;
+            }
+            else if (tracked.ExteriorEmitter != null)
+            {
+                targetObservationMultiplier = isObserving
+                    ? tracked.ExteriorEmitter.ObservedVolumeMultiplier
+                    : 1f;
+                targetCutoff = isObserving
+                    ? tracked.ExteriorEmitter.ObservedLowPassCutoff
+                    : defaultExteriorLowPassCutoff;
             }
             else
             {
@@ -225,6 +235,9 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
         if (trainController == null || source == null)
             return false;
 
+        if (source.GetComponentInParent<TrainObservationExteriorAudioEmitter>() != null)
+            return true;
+
         if (source.transform.IsChildOf(trainController.transform))
             return true;
 
@@ -256,6 +269,7 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
         {
             Source = source,
             InteriorEmitter = source.GetComponentInParent<TrainInteriorAudioEmitter>(),
+            ExteriorEmitter = source.GetComponentInParent<TrainObservationExteriorAudioEmitter>(),
             LowPassFilter = source.GetComponent<AudioLowPassFilter>(),
             Setting = setting,
             LastOutputVolume = source.volume,
@@ -297,10 +311,18 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
             return tracked.LastKnownBaseVolume;
         }
 
+        if (tracked.ExteriorEmitter != null)
+        {
+            tracked.LastKnownBaseVolume = tracked.ExteriorEmitter.BaseVolume;
+            return tracked.LastKnownBaseVolume;
+        }
+
         float currentVolume = tracked.Source.volume;
         float denominator = tracked.LastAppliedObservationMultiplier * GetInspectorMultiplier(tracked.Setting);
-        if (Mathf.Abs(currentVolume - tracked.LastOutputVolume) < 0.0001f &&
-            denominator > 0.0001f)
+        if (denominator <= 0.0001f)
+            return tracked.LastKnownBaseVolume;
+
+        if (Mathf.Abs(currentVolume - tracked.LastOutputVolume) < 0.0001f)
         {
             tracked.LastKnownBaseVolume = currentVolume / denominator;
         }
@@ -376,6 +398,9 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
     {
         if (source.GetComponentInParent<TrainInteriorAudioEmitter>() != null)
             return "Interior";
+
+        if (source.GetComponentInParent<TrainObservationExteriorAudioEmitter>() != null)
+            return "Exterior";
 
         if (source.GetComponentInParent<TurretAudioPlayer>() != null || source.GetComponentInParent<TurretBase>() != null)
             return "Weapons";

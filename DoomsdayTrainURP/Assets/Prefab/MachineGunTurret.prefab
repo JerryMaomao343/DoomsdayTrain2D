@@ -373,6 +373,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rig: {fileID: 6696175257704712957}
   rotateSpeed: 5
+  targetingRange: 100
   fireInterval: 0.1
   magazineSize: 50
   reloadDurationOverride: -1

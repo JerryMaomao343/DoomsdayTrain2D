@@ -120,7 +120,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b2d08ba08ffb0cd4b925777de1c81229, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  trailColor: {r: 0.61176467, g: 2.625742, b: 2.9960785, a: 1}
+  trailColor: {r: 4, g: 0, b: 0, a: 1}
   trailWidth: 0.2
   trailTime: 0.5
   autoCreateTrailIfMissing: 1

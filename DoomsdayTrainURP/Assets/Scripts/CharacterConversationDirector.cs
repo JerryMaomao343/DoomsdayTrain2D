@@ -58,6 +58,8 @@ public class CharacterConversationDirector : MonoBehaviour
     private bool kiraHasMoveSpeedParameter;
     private bool hansHasMoveSpeedParameter;
 
+    public bool IsConversationActive => isConversationActive;
+
     void Reset()
     {
         AutoResolveReferences();
@@ -90,7 +92,7 @@ public class CharacterConversationDirector : MonoBehaviour
             BeginConversation();
     }
 
-    void BeginConversation()
+    public void BeginConversation()
     {
         AutoResolveReferences();
         if (!ValidateReferences())
@@ -102,7 +104,7 @@ public class CharacterConversationDirector : MonoBehaviour
         conversationRoutine = StartCoroutine(ConversationFlow());
     }
 
-    void EndConversation()
+    public void EndConversation()
     {
         EndConversation(true);
     }

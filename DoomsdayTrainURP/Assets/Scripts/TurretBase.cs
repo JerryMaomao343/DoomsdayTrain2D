@@ -5,6 +5,7 @@ public abstract class TurretBase : MonoBehaviour
     [Header("Turret")]
     [SerializeField] private TurretRig rig;
     [SerializeField] protected float rotateSpeed = 5f;
+    [SerializeField] private float targetingRange = 40f;
 
     protected Transform currentTarget;
 
@@ -58,7 +59,13 @@ public abstract class TurretBase : MonoBehaviour
 
         Vector3 searchPosition = rig != null ? rig.GetAimOriginPosition() : transform.position;
         Enemy enemy = registry.GetNearest(searchPosition);
-        return enemy != null ? enemy.transform : null;
+        if (enemy == null)
+            return null;
+
+        if (!IsWithinTargetingRange(searchPosition, enemy.transform.position))
+            return null;
+
+        return enemy.transform;
     }
 
     protected bool IsAimAligned(float maxAngle)
@@ -87,6 +94,16 @@ public abstract class TurretBase : MonoBehaviour
         CameraTrainFollow cameraFollow = TrainController.Instance != null ? TrainController.Instance.GetCamera() : null;
         if (cameraFollow != null)
             cameraFollow.PlayFireShake(intensity);
+    }
+
+    protected bool IsWithinTargetingRange(Vector3 origin, Vector3 targetPosition)
+    {
+        if (targetingRange <= 0f)
+            return true;
+
+        Vector3 flatOffset = targetPosition - origin;
+        flatOffset.y = 0f;
+        return flatOffset.sqrMagnitude <= targetingRange * targetingRange;
     }
 
     void ResolveRig()

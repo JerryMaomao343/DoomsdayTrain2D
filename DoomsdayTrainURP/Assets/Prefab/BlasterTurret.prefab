@@ -52,6 +52,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rig: {fileID: 6370008443313176483}
   rotateSpeed: 5
+  targetingRange: 100
   fireInterval: 0.1
   magazineSize: 16
   reloadDurationOverride: -1
@@ -60,7 +61,7 @@ MonoBehaviour:
   projectileRange: 250
   bulletPrefab: {fileID: 4098945279785112048, guid: 9e7d0598a51cd4849bd65f8bb637e88f,
     type: 3}
-  muzzleVfxPrefab: {fileID: 5860824924526599730, guid: 4e4d8d45d45d45342ade876855cbf5db,
+  muzzleVfxPrefab: {fileID: 5860824924526599730, guid: 1a9886af978ee3f4b8684ccc93a3aa71,
     type: 3}
   audioPlayer: {fileID: 3097805880121830252}
 --- !u!114 &6370008443313176483

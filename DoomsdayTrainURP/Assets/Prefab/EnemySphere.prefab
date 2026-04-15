@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &6007596550499332279
+--- !u!1 &4104989887471383310
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,48 +8,46 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 4339695127248128894}
-  - component: {fileID: 1495678291268216604}
-  - component: {fileID: 3462110284737481265}
-  - component: {fileID: 7377459989287579090}
-  - component: {fileID: 8984856526370299427}
+  - component: {fileID: 6089621613519566809}
+  - component: {fileID: 7240234235447324719}
+  - component: {fileID: 9169987864912369262}
   m_Layer: 0
-  m_Name: EnemySphere
-  m_TagString: Enemy
+  m_Name: Quad
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4339695127248128894
+--- !u!4 &6089621613519566809
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6007596550499332279}
+  m_GameObject: {fileID: 4104989887471383310}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -32, y: 1.08, z: 28.8}
-  m_LocalScale: {x: 1.4220327, y: 1.4220327, z: 1.4220327}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.0714, z: 0.12}
+  m_LocalScale: {x: 2.1343026, y: 4.69272, z: 1.5664191}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 4339695127248128894}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &1495678291268216604
+--- !u!33 &7240234235447324719
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6007596550499332279}
-  m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &3462110284737481265
+  m_GameObject: {fileID: 4104989887471383310}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!23 &9169987864912369262
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6007596550499332279}
+  m_GameObject: {fileID: 4104989887471383310}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -63,7 +61,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: cec9ee9f991104749ab62bed8c7e8c20, type: 2}
+  - {fileID: 2100000, guid: 200b1f1fef1fb684ea72564fdd60854a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -85,6 +83,40 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &6007596550499332279
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4339695127248128894}
+  - component: {fileID: 7377459989287579090}
+  - component: {fileID: 8984856526370299427}
+  m_Layer: 0
+  m_Name: EnemySphere
+  m_TagString: Enemy
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4339695127248128894
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6007596550499332279}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -32, y: 1.08, z: 28.8}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6089621613519566809}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!135 &7377459989287579090
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -119,6 +151,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxHp: 100
-  moveSpeed: 5
+  moveSpeed: 8
+  pounceInterval: 1
+  pounceAngle: 60
+  pounceDistance: 15
+  pounceSpeedMultiplier: 20
+  turnSpeed: 8
+  wobbleChildName: Quad
+  twitchIntervalRange: {x: 0.03, y: 0.12}
+  twitchScaleAmountX: 0.18
+  twitchScaleAmountY: 0.28
+  twitchSnapSpeed: 30
   trainController: {fileID: 0}
   groundScroller: {fileID: 0}

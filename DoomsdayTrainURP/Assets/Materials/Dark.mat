@@ -121,7 +121,7 @@ Material:
     - _RimThreshold: 0.5
     - _ShadowSmoothness: 0.08
     - _ShadowThreshold: 0.5
-    - _Smoothness: 0.5
+    - _Smoothness: 0
     - _SmoothnessTextureChannel: 0
     - _SpecSize: 0.7
     - _SpecSmoothness: 32
@@ -132,8 +132,8 @@ Material:
     - _WorkflowMode: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.6320754, g: 0.5292982, b: 0.39057493, a: 1}
-    - _Color: {r: 0.6320754, g: 0.5292982, b: 0.3905749, a: 1}
+    - _BaseColor: {r: 0, g: 0, b: 0, a: 1}
+    - _Color: {r: 0, g: 0, b: 0, a: 1}
     - _DetailAlbedoMap_ST: {r: 1, g: 1, b: 0, a: 0}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _RimColor: {r: 1, g: 1, b: 1, a: 0.3}

@@ -69,13 +69,19 @@ public sealed class TrainInteriorAudioEmitter : MonoBehaviour
 
     private void OnEnable()
     {
-        if (audioSource == null || clip == null)
+        if (audioSource == null)
             return;
 
         if (!playOnEnable || audioSource.isPlaying)
             return;
 
-        audioSource.clip = clip;
+        AudioClip playbackClip = ResolvePlaybackClip();
+        if (playbackClip == null)
+            return;
+
+        if (audioSource.clip == null)
+            audioSource.clip = playbackClip;
+
         audioSource.volume = baseVolume;
         audioSource.Play();
     }
@@ -98,22 +104,36 @@ public sealed class TrainInteriorAudioEmitter : MonoBehaviour
         if (audioSource == null)
             return;
 
+        AudioClip playbackClip = ResolvePlaybackClip();
+
         audioSource.playOnAwake = false;
         audioSource.loop = loop;
-        audioSource.clip = clip;
+        if (audioSource.clip == null && playbackClip != null)
+            audioSource.clip = playbackClip;
         audioSource.volume = baseVolume;
-        audioSource.spatialBlend = spatialBlend;
-        audioSource.minDistance = minDistance;
-        audioSource.maxDistance = maxDistance;
         audioSource.dopplerLevel = 0f;
-        audioSource.rolloffMode = AudioRolloffMode.Linear;
+
+        // Preserve per-object audio tuning from the inspector instead of overwriting it here.
+        if (Mathf.Approximately(audioSource.spatialBlend, 0f))
+            audioSource.spatialBlend = spatialBlend;
+
+        if (audioSource.rolloffMode == AudioRolloffMode.Logarithmic)
+            audioSource.rolloffMode = AudioRolloffMode.Linear;
     }
 
     private void AssignDefaultClipIfMissing()
     {
 #if UNITY_EDITOR
-        if (clip == null)
+        if (clip == null && (audioSource == null || audioSource.clip == null))
             clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/PlayGameAudio.mp3");
 #endif
+    }
+
+    private AudioClip ResolvePlaybackClip()
+    {
+        if (audioSource != null && audioSource.clip != null)
+            return audioSource.clip;
+
+        return clip;
     }
 }

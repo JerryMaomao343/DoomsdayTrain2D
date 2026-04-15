@@ -135,6 +135,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rig: {fileID: 7446454516770553612}
   rotateSpeed: 5
+  targetingRange: 100
   chargeTime: 5
   aimTolerance: 4
   cannonballSpeed: 300
@@ -191,7 +192,7 @@ MonoBehaviour:
   reloadVolume: 0.5
   minFirePitch: 0.98
   maxFirePitch: 1.02
-  spatialBlend: 0
+  spatialBlend: 1
   fireStartTime: 0.4
 --- !u!82 &366607002108659681
 AudioSource:
@@ -213,7 +214,7 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 0
-  MinDistance: 1
+  MinDistance: 33.830917
   MaxDistance: 500
   Pan2D: 0
   rolloffMode: 0
@@ -249,7 +250,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -309,7 +310,7 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 0
-  MinDistance: 1
+  MinDistance: 31.18643
   MaxDistance: 500
   Pan2D: 0
   rolloffMode: 0
@@ -345,7 +346,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0

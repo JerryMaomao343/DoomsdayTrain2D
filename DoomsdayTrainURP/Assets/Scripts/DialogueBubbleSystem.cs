@@ -168,6 +168,13 @@ public class DialogueBubbleSystem : MonoBehaviour
         if (activeBubble == null)
             return;
 
+        if (!ShouldShowForCurrentView())
+        {
+            activeBubble.SetVisible(false);
+            bubbleVisible = false;
+            return;
+        }
+
         if (currentHeadTarget == null)
         {
             activeBubble.SetVisible(false);
@@ -207,6 +214,14 @@ public class DialogueBubbleSystem : MonoBehaviour
             activeBubble.SetVisible(true);
             bubbleVisible = true;
         }
+    }
+
+    private bool ShouldShowForCurrentView()
+    {
+        if (TrainController.Instance == null)
+            return true;
+
+        return TrainController.Instance.IsObserving || TrainController.Instance.IsCharacterFocusActive;
     }
 
     private Camera GetCanvasEventCamera()

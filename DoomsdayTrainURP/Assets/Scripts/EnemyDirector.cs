@@ -6,7 +6,14 @@ public class EnemyDirector : MonoBehaviour
     [SerializeField] private TrainController trainController;
     [SerializeField] private GroundScroller groundScroller;
     [SerializeField] private EnemyRegistry enemyRegistry;
+    [SerializeField] private DebugEncounterEventController encounterController;
     [SerializeField] private EnemySpawner[] spawners;
+
+    [Header("Wave")]
+    [SerializeField] private float stoppedCombatDuration = 60f;
+
+    private bool isWaveActive;
+    private float waveEndTime;
 
     void Reset()
     {
@@ -41,7 +48,18 @@ public class EnemyDirector : MonoBehaviour
             return;
 
         if (trainController.CurrentState == TrainCycleState.Stopped || trainController.CurrentState == TrainCycleState.Countdown)
-            StartSpawning();
+            StartWave();
+    }
+
+    void Update()
+    {
+        if (!isWaveActive)
+            return;
+
+        if (Time.time < waveEndTime)
+            return;
+
+        EndWave();
     }
 
     void OnDisable()
@@ -58,12 +76,13 @@ public class EnemyDirector : MonoBehaviour
         switch (nextState)
         {
             case TrainCycleState.Stopped:
-                StartSpawning();
+                StartWave();
                 break;
             case TrainCycleState.Braking:
             case TrainCycleState.Departing:
             case TrainCycleState.Moving:
             case TrainCycleState.CleanupPending:
+                isWaveActive = false;
                 StopSpawning();
                 break;
         }
@@ -71,10 +90,31 @@ public class EnemyDirector : MonoBehaviour
 
     void HandleEnemyCleanupRequested()
     {
+        isWaveActive = false;
         StopSpawning();
 
         if (enemyRegistry != null)
             enemyRegistry.ClearAll();
+    }
+
+    void StartWave()
+    {
+        if (isWaveActive)
+            return;
+
+        isWaveActive = true;
+        waveEndTime = Time.time + Mathf.Max(0.1f, stoppedCombatDuration);
+        StartSpawning();
+    }
+
+    void EndWave()
+    {
+        if (!isWaveActive)
+            return;
+
+        isWaveActive = false;
+        StopSpawning();
+        encounterController?.ResolveEncounterWave();
     }
 
     void StartSpawning()
@@ -114,6 +154,9 @@ public class EnemyDirector : MonoBehaviour
     {
         if (enemyRegistry == null)
             enemyRegistry = GetComponent<EnemyRegistry>();
+
+        if (encounterController == null)
+            encounterController = FindObjectOfType<DebugEncounterEventController>();
 
         if (trainController == null)
             trainController = FindObjectOfType<TrainController>();

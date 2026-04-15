@@ -139,6 +139,12 @@ public sealed class DebugEncounterEventController : MonoBehaviour
         SetEncounterActive(false);
     }
 
+    [ContextMenu("Resolve Encounter Wave")]
+    public void ResolveEncounterWave()
+    {
+        SetEncounterActive(false);
+    }
+
     public void SetEncounterActive(bool active)
     {
         if (active)

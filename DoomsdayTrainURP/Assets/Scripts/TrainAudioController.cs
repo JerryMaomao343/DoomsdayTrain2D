@@ -28,6 +28,7 @@ public class TrainAudioController : MonoBehaviour
 
     private const float PlaybackThreshold = 0.001f;
     private float railwayRuntimeVolume;
+    private TrainObservationVolumeProxy railwayVolumeProxy;
 
     void Reset()
     {
@@ -53,6 +54,7 @@ public class TrainAudioController : MonoBehaviour
         EnsureAudioSources();
         ConfigureSource(brakeSource, false);
         ConfigureSource(railwaySource, true);
+        CacheObservationProxies();
         railwayRuntimeVolume = 0f;
     }
 
@@ -92,7 +94,8 @@ public class TrainAudioController : MonoBehaviour
         }
 
         railwayRuntimeVolume = Mathf.MoveTowards(railwayRuntimeVolume, targetVolume, fadeSpeed * Time.deltaTime);
-        railwaySource.volume = railwayRuntimeVolume;
+        float observationMultiplier = railwayVolumeProxy != null ? railwayVolumeProxy.ObservationMultiplier : 1f;
+        railwaySource.volume = railwayRuntimeVolume * observationMultiplier;
         railwaySource.pitch = targetPitch;
 
         if (railwaySource.isPlaying && railwayRuntimeVolume <= PlaybackThreshold && targetVolume <= PlaybackThreshold)
@@ -152,6 +155,12 @@ public class TrainAudioController : MonoBehaviour
 
         if (groundScroller == null)
             groundScroller = FindObjectOfType<GroundScroller>();
+    }
+
+    void CacheObservationProxies()
+    {
+        if (railwaySource != null)
+            railwayVolumeProxy = railwaySource.GetComponent<TrainObservationVolumeProxy>();
     }
 
     void EnsureAudioSources()

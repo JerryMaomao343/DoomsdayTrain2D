@@ -13,7 +13,11 @@ public class EnemyDirector : MonoBehaviour
     [SerializeField] private float stoppedCombatDuration = 60f;
 
     private bool isWaveActive;
+    private bool isMovingChaseWaveActive;
     private float waveEndTime;
+    private float movingChaseEndTime;
+
+    public bool IsMovingChaseWaveActive => isMovingChaseWaveActive;
 
     void Reset()
     {
@@ -53,13 +57,11 @@ public class EnemyDirector : MonoBehaviour
 
     void Update()
     {
-        if (!isWaveActive)
-            return;
+        if (isWaveActive && Time.time >= waveEndTime)
+            EndWave();
 
-        if (Time.time < waveEndTime)
-            return;
-
-        EndWave();
+        if (isMovingChaseWaveActive && Time.time >= movingChaseEndTime)
+            StopMovingChaseWave();
     }
 
     void OnDisable()
@@ -73,6 +75,9 @@ public class EnemyDirector : MonoBehaviour
 
     void HandleStateChanged(TrainCycleState previousState, TrainCycleState nextState)
     {
+        if (isMovingChaseWaveActive && nextState != TrainCycleState.Moving)
+            StopMovingChaseWave();
+
         switch (nextState)
         {
             case TrainCycleState.Stopped:
@@ -83,7 +88,8 @@ public class EnemyDirector : MonoBehaviour
             case TrainCycleState.Moving:
             case TrainCycleState.CleanupPending:
                 isWaveActive = false;
-                StopSpawning();
+                if (!isMovingChaseWaveActive)
+                    StopSpawning();
                 break;
         }
     }
@@ -91,6 +97,9 @@ public class EnemyDirector : MonoBehaviour
     void HandleEnemyCleanupRequested()
     {
         isWaveActive = false;
+        if (isMovingChaseWaveActive)
+            StopMovingChaseWave();
+
         StopSpawning();
 
         if (enemyRegistry != null)
@@ -99,12 +108,22 @@ public class EnemyDirector : MonoBehaviour
 
     void StartWave()
     {
-        if (isWaveActive)
+        if (isWaveActive || isMovingChaseWaveActive)
             return;
 
         isWaveActive = true;
         waveEndTime = Time.time + Mathf.Max(0.1f, stoppedCombatDuration);
         StartSpawning();
+    }
+
+    public void StartMovingChaseWave(float duration)
+    {
+        if (isMovingChaseWaveActive || isWaveActive)
+            return;
+
+        isMovingChaseWaveActive = true;
+        movingChaseEndTime = Time.time + Mathf.Max(0.1f, duration);
+        StartMovingChaseSpawning();
     }
 
     void EndWave()
@@ -117,6 +136,18 @@ public class EnemyDirector : MonoBehaviour
         encounterController?.ResolveEncounterWave();
     }
 
+    public void StopMovingChaseWave(bool notifyEncounterController = true)
+    {
+        if (!isMovingChaseWaveActive)
+            return;
+
+        isMovingChaseWaveActive = false;
+        StopSpawning();
+
+        if (notifyEncounterController)
+            encounterController?.CompleteMovingChaseEncounter();
+    }
+
     void StartSpawning()
     {
         if (spawners == null || spawners.Length == 0)
@@ -126,6 +157,18 @@ public class EnemyDirector : MonoBehaviour
         {
             if (spawners[i] != null)
                 spawners[i].BeginSpawning();
+        }
+    }
+
+    void StartMovingChaseSpawning()
+    {
+        if (spawners == null || spawners.Length == 0)
+            return;
+
+        for (int i = 0; i < spawners.Length; i++)
+        {
+            if (spawners[i] != null)
+                spawners[i].BeginMovingChaseSpawning();
         }
     }
 

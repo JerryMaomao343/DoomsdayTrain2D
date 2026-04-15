@@ -46,9 +46,12 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
     [Header("Transition")]
     [SerializeField] private float volumeLerpSpeed = 4.5f;
     [SerializeField] private float lowPassLerpSpeed = 12000f;
+    [SerializeField] private bool disableLowPassOnWebGL = true;
+    [SerializeField, Range(1000, 24000)] private int webMuffledSampleRate = 9000;
+    [SerializeField, Range(0.01f, 0.99f)] private float webMuffledLowPassStrength = 0.24f;
 
     [Header("Exterior While Observing")]
-    [SerializeField] private float observedExteriorVolumeMultiplier = 0.22f;
+    [SerializeField] private float observedExteriorVolumeMultiplier = 0.1f;
     [SerializeField] private float observedExteriorLowPassCutoff = 1100f;
     [SerializeField] private float defaultExteriorLowPassCutoff = 22000f;
 
@@ -61,14 +64,20 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
     private sealed class TrackedSource
     {
         public AudioSource Source;
+        public AudioSource CompanionSource;
         public AudioLowPassFilter LowPassFilter;
+        public TrainObservationVolumeProxy VolumeProxy;
         public TrainInteriorAudioEmitter InteriorEmitter;
         public TrainObservationExteriorAudioEmitter ExteriorEmitter;
         public AudioSourceSetting Setting;
         public float LastAppliedObservationMultiplier = 1f;
         public float LastOutputVolume;
         public float LastKnownBaseVolume = 1f;
+        public float LastDryVolume = 1f;
+        public bool CompanionReady;
     }
+
+    private readonly Dictionary<AudioClip, AudioClip> webMuffledClipCache = new Dictionary<AudioClip, AudioClip>();
 
     public IReadOnlyList<AudioSourceSetting> AudioSettings => audioSourceSettings;
 
@@ -118,8 +127,23 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
             TrackedSource tracked = trackedSources[i];
             if (tracked.Source == null)
             {
+                CleanupCompanionSource(tracked);
                 trackedSources.RemoveAt(i);
                 continue;
+            }
+
+            if (tracked.CompanionSource != null && tracked.Source.clip != null)
+            {
+                AudioClip targetCompanionClip = GetOrCreateWebMuffledClip(tracked.Source.clip);
+                if (tracked.CompanionSource.clip != targetCompanionClip)
+                {
+                    bool wasPlaying = tracked.CompanionSource.isPlaying;
+                    tracked.CompanionSource.Stop();
+                    tracked.CompanionSource.clip = targetCompanionClip;
+                    tracked.CompanionReady = targetCompanionClip != null;
+                    if (wasPlaying && tracked.CompanionReady)
+                        tracked.CompanionSource.Play();
+                }
             }
 
             bool isFocusedInterior = isObserving &&
@@ -154,26 +178,32 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
                 targetCutoff = isObserving ? observedExteriorLowPassCutoff : defaultExteriorLowPassCutoff;
             }
 
-            float rawBaseVolume = ResolveBaseVolume(tracked);
             tracked.LastAppliedObservationMultiplier = Mathf.MoveTowards(
                 tracked.LastAppliedObservationMultiplier,
                 targetObservationMultiplier,
                 volumeLerpSpeed * deltaTime);
 
-            float effectiveVolume = rawBaseVolume *
-                                    tracked.LastAppliedObservationMultiplier *
-                                    GetInspectorMultiplier(tracked.Setting);
+            float dryVolume = ResolveDryVolume(tracked);
+            tracked.LastDryVolume = dryVolume;
+            ApplyRuntimeVolume(tracked, dryVolume);
 
-            tracked.Source.volume = effectiveVolume;
-            tracked.LastOutputVolume = effectiveVolume;
-
-            AudioLowPassFilter lowPass = GetOrCreateLowPassFilter(tracked);
-            lowPass.enabled = true;
-            lowPass.cutoffFrequency = Mathf.MoveTowards(
-                lowPass.cutoffFrequency,
-                targetCutoff,
-                lowPassLerpSpeed * deltaTime);
-            lowPass.lowpassResonanceQ = 1f;
+            if (CanUseLowPassFilter())
+            {
+                AudioLowPassFilter lowPass = GetOrCreateLowPassFilter(tracked);
+                if (lowPass != null)
+                {
+                    lowPass.enabled = true;
+                    lowPass.cutoffFrequency = Mathf.MoveTowards(
+                        lowPass.cutoffFrequency,
+                        targetCutoff,
+                        lowPassLerpSpeed * deltaTime);
+                    lowPass.lowpassResonanceQ = 1f;
+                }
+            }
+            else if (tracked.LowPassFilter != null)
+            {
+                tracked.LowPassFilter.enabled = false;
+            }
         }
     }
 
@@ -215,6 +245,7 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
             tracked.ExteriorEmitter = exteriorEmitter;
             tracked.Setting = GetOrCreateSetting(source);
             tracked.LastKnownBaseVolume = exteriorEmitter.BaseVolume;
+            tracked.VolumeProxy = GetOrCreateVolumeProxy(source);
             ApplyImmediateObservationState(tracked);
             break;
         }
@@ -290,6 +321,9 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
         if (source.GetComponentInParent<AudioListener>() != null)
             return;
 
+        if (source.GetComponent<TrainObservationCompanionAudioSource>() != null)
+            return;
+
         if (!IsTrainRelatedSource(source))
             return;
 
@@ -303,9 +337,13 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
             InteriorEmitter = source.GetComponentInParent<TrainInteriorAudioEmitter>(),
             ExteriorEmitter = source.GetComponentInParent<TrainObservationExteriorAudioEmitter>(),
             LowPassFilter = source.GetComponent<AudioLowPassFilter>(),
+            VolumeProxy = GetOrCreateVolumeProxy(source),
             Setting = setting,
             LastOutputVolume = source.volume,
             LastKnownBaseVolume = source.volume,
+            LastDryVolume = source.volume,
+            CompanionSource = null,
+            CompanionReady = false,
         });
     }
 
@@ -335,39 +373,37 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
         return created;
     }
 
-    private float ResolveBaseVolume(TrackedSource tracked)
+    private float ResolveDryVolume(TrackedSource tracked)
     {
-        if (tracked.InteriorEmitter != null)
-        {
-            tracked.LastKnownBaseVolume = tracked.InteriorEmitter.BaseVolume;
-            return tracked.LastKnownBaseVolume;
-        }
-
-        if (tracked.ExteriorEmitter != null)
-        {
-            tracked.LastKnownBaseVolume = tracked.ExteriorEmitter.BaseVolume;
-            return tracked.LastKnownBaseVolume;
-        }
-
         float currentVolume = tracked.Source.volume;
-        float denominator = tracked.LastAppliedObservationMultiplier * GetInspectorMultiplier(tracked.Setting);
+        float observationMultiplier = tracked.VolumeProxy != null
+            ? Mathf.Max(0.0001f, tracked.VolumeProxy.ObservationMultiplier)
+            : Mathf.Max(0.0001f, tracked.LastAppliedObservationMultiplier);
+        float denominator = observationMultiplier * GetInspectorMultiplier(tracked.Setting);
         if (denominator <= 0.0001f)
-            return tracked.LastKnownBaseVolume;
+            return tracked.LastDryVolume;
 
-        if (Mathf.Abs(currentVolume - tracked.LastOutputVolume) < 0.0001f)
-        {
-            tracked.LastKnownBaseVolume = currentVolume / denominator;
-        }
-        else
-        {
-            tracked.LastKnownBaseVolume = currentVolume;
-        }
+        tracked.LastDryVolume = currentVolume / denominator;
+        return tracked.LastDryVolume;
+    }
 
-        return tracked.LastKnownBaseVolume;
+    private static TrainObservationVolumeProxy GetOrCreateVolumeProxy(AudioSource source)
+    {
+        if (source == null)
+            return null;
+
+        TrainObservationVolumeProxy proxy = source.GetComponent<TrainObservationVolumeProxy>();
+        if (proxy == null)
+            proxy = source.gameObject.AddComponent<TrainObservationVolumeProxy>();
+
+        return proxy;
     }
 
     private AudioLowPassFilter GetOrCreateLowPassFilter(TrackedSource tracked)
     {
+        if (!CanUseLowPassFilter())
+            return null;
+
         if (tracked.LowPassFilter != null)
             return tracked.LowPassFilter;
 
@@ -377,6 +413,18 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
 
         tracked.LowPassFilter.cutoffFrequency = defaultExteriorLowPassCutoff;
         return tracked.LowPassFilter;
+    }
+
+    private bool CanUseLowPassFilter()
+    {
+        bool isWebGLRuntime =
+#if UNITY_WEBGL && !UNITY_EDITOR
+            true;
+#else
+            Application.platform == RuntimePlatform.WebGLPlayer;
+#endif
+
+        return !(disableLowPassOnWebGL && isWebGLRuntime);
     }
 
     private void ApplyImmediateObservationState(TrackedSource tracked)
@@ -404,21 +452,259 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
         }
 
         tracked.LastAppliedObservationMultiplier = targetObservationMultiplier;
-        float effectiveVolume = tracked.LastKnownBaseVolume *
-                                targetObservationMultiplier *
-                                GetInspectorMultiplier(tracked.Setting);
-        tracked.Source.volume = effectiveVolume;
-        tracked.LastOutputVolume = effectiveVolume;
+        float dryVolume = ResolveDryVolume(tracked);
+        tracked.LastDryVolume = dryVolume;
+        ApplyRuntimeVolume(tracked, dryVolume);
 
-        AudioLowPassFilter lowPass = GetOrCreateLowPassFilter(tracked);
-        lowPass.enabled = true;
-        lowPass.cutoffFrequency = targetCutoff;
-        lowPass.lowpassResonanceQ = 1f;
+        if (CanUseLowPassFilter())
+        {
+            AudioLowPassFilter lowPass = GetOrCreateLowPassFilter(tracked);
+            if (lowPass != null)
+            {
+                lowPass.enabled = true;
+                lowPass.cutoffFrequency = targetCutoff;
+                lowPass.lowpassResonanceQ = 1f;
+            }
+        }
+        else if (tracked.LowPassFilter != null)
+        {
+            tracked.LowPassFilter.enabled = false;
+        }
     }
 
     private float GetInspectorMultiplier(AudioSourceSetting setting)
     {
         return setting != null ? Mathf.Clamp(setting.VolumeMultiplier, 0.1f, 10f) : 1f;
+    }
+
+    private void ApplyRuntimeVolume(TrackedSource tracked, float dryVolume)
+    {
+        if (tracked == null || tracked.Source == null)
+            return;
+
+        float inspectorMultiplier = GetInspectorMultiplier(tracked.Setting);
+        float observationMultiplier = tracked.LastAppliedObservationMultiplier;
+
+        if (tracked.VolumeProxy != null)
+            tracked.VolumeProxy.SetObservationMultiplier(observationMultiplier);
+
+        if (ShouldUseWebCompanionAudio(tracked))
+        {
+            EnsureCompanionSource(tracked);
+            float wetBlend = 1f - tracked.LastAppliedObservationMultiplier;
+            tracked.Source.volume = dryVolume * inspectorMultiplier * observationMultiplier;
+
+            if (tracked.CompanionSource != null)
+            {
+                tracked.CompanionSource.volume = dryVolume * inspectorMultiplier * wetBlend;
+                SyncCompanionPlaybackState(tracked);
+            }
+
+            tracked.LastOutputVolume = tracked.Source.volume;
+            return;
+        }
+
+        if (tracked.CompanionSource != null)
+        {
+            tracked.CompanionSource.volume = 0f;
+            if (tracked.CompanionSource.isPlaying && !tracked.Source.isPlaying)
+                tracked.CompanionSource.Stop();
+        }
+
+        tracked.Source.volume = dryVolume * inspectorMultiplier * observationMultiplier;
+        tracked.LastOutputVolume = tracked.Source.volume;
+    }
+
+    private bool ShouldUseWebCompanionAudio(TrackedSource tracked)
+    {
+        return IsWebRuntime() &&
+               tracked != null &&
+               tracked.Source != null &&
+               tracked.LastAppliedObservationMultiplier < 0.999f;
+    }
+
+    private void EnsureCompanionSource(TrackedSource tracked)
+    {
+        if (tracked == null || tracked.Source == null)
+            return;
+
+        if (tracked.CompanionSource == null)
+        {
+            GameObject companionObject = new GameObject(tracked.Source.gameObject.name + "_Muffled");
+            companionObject.transform.SetParent(tracked.Source.transform, false);
+
+            TrainObservationCompanionAudioSource marker =
+                companionObject.AddComponent<TrainObservationCompanionAudioSource>();
+            marker.Bind(tracked.Source);
+
+            tracked.CompanionSource = companionObject.AddComponent<AudioSource>();
+            CopySourceSettings(tracked.Source, tracked.CompanionSource);
+            tracked.CompanionSource.playOnAwake = false;
+            tracked.CompanionSource.loop = tracked.Source.loop;
+            tracked.CompanionSource.volume = 0f;
+        }
+
+        if (tracked.CompanionReady)
+            return;
+
+        tracked.CompanionSource.clip = GetOrCreateWebMuffledClip(tracked.Source.clip);
+        tracked.CompanionReady = tracked.CompanionSource.clip != null;
+    }
+
+    private AudioClip GetOrCreateWebMuffledClip(AudioClip sourceClip)
+    {
+        if (sourceClip == null)
+            return null;
+
+        if (webMuffledClipCache.TryGetValue(sourceClip, out AudioClip cachedClip))
+            return cachedClip;
+
+        int sampleCount = sourceClip.samples * sourceClip.channels;
+        if (sampleCount <= 0)
+            return null;
+
+        float[] sourceData = new float[sampleCount];
+        if (!sourceClip.GetData(sourceData, 0))
+            return null;
+
+        int targetChannels = 1;
+        int targetFrequency = Mathf.Clamp(webMuffledSampleRate, 1000, sourceClip.frequency);
+        float[] monoData = DownmixToMono(sourceData, sourceClip.channels);
+        float[] filteredData = ApplySimpleLowPass(monoData, webMuffledLowPassStrength);
+        float[] resampledData = ResampleClip(filteredData, sourceClip.frequency, targetFrequency);
+
+        AudioClip muffledClip = AudioClip.Create(
+            sourceClip.name + "_WebMuffled",
+            resampledData.Length,
+            targetChannels,
+            targetFrequency,
+            false);
+
+        muffledClip.SetData(resampledData, 0);
+        webMuffledClipCache[sourceClip] = muffledClip;
+        return muffledClip;
+    }
+
+    private static float[] DownmixToMono(float[] sourceData, int sourceChannels)
+    {
+        if (sourceChannels <= 1)
+            return sourceData;
+
+        int frameCount = sourceData.Length / sourceChannels;
+        float[] monoData = new float[frameCount];
+        for (int frame = 0; frame < frameCount; frame++)
+        {
+            float sum = 0f;
+            int offset = frame * sourceChannels;
+            for (int channel = 0; channel < sourceChannels; channel++)
+                sum += sourceData[offset + channel];
+
+            monoData[frame] = sum / sourceChannels;
+        }
+
+        return monoData;
+    }
+
+    private static float[] ApplySimpleLowPass(float[] samples, float strength)
+    {
+        if (samples == null || samples.Length == 0)
+            return samples;
+
+        float[] filtered = new float[samples.Length];
+        float alpha = Mathf.Clamp01(strength);
+        filtered[0] = samples[0];
+        for (int i = 1; i < samples.Length; i++)
+            filtered[i] = filtered[i - 1] + alpha * (samples[i] - filtered[i - 1]);
+
+        return filtered;
+    }
+
+    private static float[] ResampleClip(float[] sourceData, int sourceFrequency, int targetFrequency)
+    {
+        if (sourceData == null || sourceData.Length == 0 || sourceFrequency <= 0 || targetFrequency <= 0)
+            return sourceData;
+
+        if (sourceFrequency == targetFrequency)
+            return sourceData;
+
+        int targetLength = Mathf.Max(1, Mathf.RoundToInt(sourceData.Length * (targetFrequency / (float)sourceFrequency)));
+        float[] resampled = new float[targetLength];
+        float step = (sourceData.Length - 1f) / Mathf.Max(1, targetLength - 1);
+
+        for (int i = 0; i < targetLength; i++)
+        {
+            float sourceIndex = i * step;
+            int indexA = Mathf.FloorToInt(sourceIndex);
+            int indexB = Mathf.Min(indexA + 1, sourceData.Length - 1);
+            float t = sourceIndex - indexA;
+            resampled[i] = Mathf.Lerp(sourceData[indexA], sourceData[indexB], t);
+        }
+
+        return resampled;
+    }
+
+    private static void CopySourceSettings(AudioSource source, AudioSource target)
+    {
+        if (source == null || target == null)
+            return;
+
+        target.outputAudioMixerGroup = source.outputAudioMixerGroup;
+        target.priority = source.priority;
+        target.panStereo = source.panStereo;
+        target.spatialBlend = source.spatialBlend;
+        target.reverbZoneMix = source.reverbZoneMix;
+        target.bypassEffects = source.bypassEffects;
+        target.bypassListenerEffects = source.bypassListenerEffects;
+        target.bypassReverbZones = source.bypassReverbZones;
+        target.ignoreListenerPause = source.ignoreListenerPause;
+        target.ignoreListenerVolume = source.ignoreListenerVolume;
+        target.rolloffMode = source.rolloffMode;
+        target.minDistance = source.minDistance;
+        target.maxDistance = source.maxDistance;
+        target.dopplerLevel = source.dopplerLevel;
+        target.spread = source.spread;
+        target.velocityUpdateMode = source.velocityUpdateMode;
+        target.mute = source.mute;
+        target.loop = source.loop;
+    }
+
+    private static void SyncCompanionPlaybackState(TrackedSource tracked)
+    {
+        if (tracked == null || tracked.Source == null || tracked.CompanionSource == null || tracked.CompanionSource.clip == null)
+            return;
+
+        if (tracked.Source.isPlaying)
+        {
+            if (!tracked.CompanionSource.isPlaying)
+                tracked.CompanionSource.Play();
+        }
+        else if (tracked.CompanionSource.isPlaying)
+        {
+            tracked.CompanionSource.Stop();
+        }
+    }
+
+    private static void CleanupCompanionSource(TrackedSource tracked)
+    {
+        if (tracked == null || tracked.CompanionSource == null)
+            return;
+
+        if (Application.isPlaying)
+            UnityEngine.Object.Destroy(tracked.CompanionSource.gameObject);
+        else
+            UnityEngine.Object.DestroyImmediate(tracked.CompanionSource.gameObject);
+
+        tracked.CompanionSource = null;
+        tracked.CompanionReady = false;
+    }
+
+    private static bool IsWebRuntime()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        return true;
+#else
+        return Application.platform == RuntimePlatform.WebGLPlayer;
+#endif
     }
 
     private void ClampSettingValues()

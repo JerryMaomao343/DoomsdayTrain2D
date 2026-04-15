@@ -102,6 +102,8 @@ MonoBehaviour:
   reloadClip: {fileID: 8300000, guid: dbc63874a3c93ba4f81dc4008aa88fce, type: 3}
   fireSource: {fileID: 1569624598887849724}
   reloadSource: {fileID: 7000592488855098052}
+  fireVolumeProxy: {fileID: 0}
+  reloadVolumeProxy: {fileID: 0}
   fireVolume: 1
   reloadVolume: 0.5
   minFirePitch: 0.98

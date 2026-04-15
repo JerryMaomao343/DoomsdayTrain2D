@@ -170,7 +170,11 @@ public class UIManager : MonoBehaviour
             return;
 
         BindButton(pilotPanelView.BrakeButton, () => TrainController.Instance?.Brake(), UISfxCue.DefaultAction);
-        BindButton(pilotPanelView.MapButton, null, UISfxCue.DefaultAction);
+        BindButton(pilotPanelView.MapButton, () =>
+        {
+            FindObjectOfType<DebugEncounterEventController>()?.TriggerMovingChaseEncounter();
+            CloseAll();
+        }, UISfxCue.DefaultAction);
         BindButton(pilotPanelView.ContinueButton, () =>
         {
             TrainController.Instance?.Resume();

@@ -13,6 +13,8 @@ public class TurretAudioPlayer : MonoBehaviour
     [Header("Sources")]
     [SerializeField] private AudioSource fireSource;
     [SerializeField] private AudioSource reloadSource;
+    [SerializeField] private TrainObservationVolumeProxy fireVolumeProxy;
+    [SerializeField] private TrainObservationVolumeProxy reloadVolumeProxy;
 
     [Header("Mix")]
     [SerializeField] private float fireVolume = 0.85f;
@@ -34,6 +36,7 @@ public class TurretAudioPlayer : MonoBehaviour
     {
         EnsureAudioSources();
         AssignDefaultClipsIfMissing();
+        CacheObservationProxies();
     }
 
     void OnValidate()
@@ -50,6 +53,7 @@ public class TurretAudioPlayer : MonoBehaviour
         AssignDefaultClipsIfMissing();
         ConfigureSource(fireSource);
         ConfigureSource(reloadSource);
+        CacheObservationProxies();
     }
 
     void Awake()
@@ -57,6 +61,7 @@ public class TurretAudioPlayer : MonoBehaviour
         EnsureAudioSources();
         ConfigureSource(fireSource);
         ConfigureSource(reloadSource);
+        CacheObservationProxies();
     }
 
     public void StopFireBurst()
@@ -75,7 +80,7 @@ public class TurretAudioPlayer : MonoBehaviour
 
         reloadSource.pitch = 1f;
         reloadSource.clip = reloadClip;
-        reloadSource.volume = reloadVolume;
+        reloadSource.volume = reloadVolume * GetObservationMultiplier(reloadVolumeProxy);
         reloadSource.Play();
     }
 
@@ -99,6 +104,15 @@ public class TurretAudioPlayer : MonoBehaviour
 
         if (reloadSource == null || reloadSource == fireSource)
             reloadSource = GetOrCreateAudioSource(existingSources, fireSource);
+    }
+
+    void CacheObservationProxies()
+    {
+        if (fireSource != null)
+            fireVolumeProxy = fireSource.GetComponent<TrainObservationVolumeProxy>();
+
+        if (reloadSource != null)
+            reloadVolumeProxy = reloadSource.GetComponent<TrainObservationVolumeProxy>();
     }
 
     AudioSource GetOrCreateAudioSource(AudioSource[] existingSources, AudioSource excludedSource)
@@ -148,7 +162,7 @@ public class TurretAudioPlayer : MonoBehaviour
 
         fireSource.pitch = Random.Range(minFirePitch, maxFirePitch);
         fireSource.clip = fireClip;
-        fireSource.volume = fireVolume;
+        fireSource.volume = fireVolume * GetObservationMultiplier(fireVolumeProxy);
         fireSource.time = GetClampedFireStartTime();
         fireSource.Play();
     }
@@ -182,6 +196,11 @@ public class TurretAudioPlayer : MonoBehaviour
             return 0f;
 
         return Mathf.Clamp(fireStartTime, 0f, Mathf.Max(0f, fireClip.length - 0.01f));
+    }
+
+    float GetObservationMultiplier(TrainObservationVolumeProxy proxy)
+    {
+        return proxy != null ? proxy.ObservationMultiplier : 1f;
     }
 
 #if UNITY_EDITOR

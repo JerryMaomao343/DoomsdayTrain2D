@@ -28,7 +28,7 @@ public class Enemy : MonoBehaviour, IDamageable
     [SerializeField] private Vector2 deathGrowlPitchRange = new Vector2(0.62f, 0.82f);
     [SerializeField] private float deathGrowlMinDistance = 4f;
     [SerializeField] private float deathGrowlMaxDistance = 18f;
-    [SerializeField, Range(0f, 1f)] private float deathGrowlObservedVolumeMultiplier = 0f;
+    [SerializeField, Range(0f, 1f)] private float deathGrowlObservedVolumeMultiplier = 0.1f;
     [SerializeField] private float deathGrowlObservedLowPassCutoff = 900f;
     [SerializeField] private TrainController trainController;
     [SerializeField] private GroundScroller groundScroller;
@@ -43,6 +43,7 @@ public class Enemy : MonoBehaviour, IDamageable
     private Vector3 currentWobbleScale;
     private Vector3 targetWobbleScale;
     private float nextTwitchTime;
+    private float moveSpeedMultiplier = 1f;
 
     void Awake()
     {
@@ -72,12 +73,18 @@ public class Enemy : MonoBehaviour, IDamageable
     {
         trainController = controller;
         groundScroller = scroller;
+        moveSpeedMultiplier = 1f;
         currentPounceTarget = transform.position;
         isPouncing = false;
         nextPounceTime = Time.time + pounceInterval;
         CacheWobbleTarget();
         RandomizeWobble();
         ApplyQuadWobble();
+    }
+
+    public void SetMoveSpeedMultiplier(float multiplier)
+    {
+        moveSpeedMultiplier = Mathf.Max(0f, multiplier);
     }
 
     void OnValidate()
@@ -93,20 +100,21 @@ public class Enemy : MonoBehaviour, IDamageable
             return;
 
         Vector3 position = transform.position;
+        float currentMoveSpeed = moveSpeed * moveSpeedMultiplier;
 
         if (trainController.IsDeparting && groundScroller != null)
             position += groundScroller.GetScrollDelta(Time.deltaTime);
 
         Vector3 moveDirection = GetBaseMoveDirection(position);
         if (moveDirection.sqrMagnitude > 0.0001f)
-            position += moveDirection * (moveSpeed * Time.deltaTime);
+            position += moveDirection * (currentMoveSpeed * Time.deltaTime);
 
         Vector3 pounceDirection = UpdatePounceMove(position);
         if (pounceDirection.sqrMagnitude > 0.0001f)
         {
             Vector3 targetPosition = currentPounceTarget;
             targetPosition.y = position.y;
-            float maxStep = moveSpeed * pounceSpeedMultiplier * Time.deltaTime;
+            float maxStep = currentMoveSpeed * pounceSpeedMultiplier * Time.deltaTime;
             position = Vector3.MoveTowards(position, targetPosition, maxStep);
         }
 

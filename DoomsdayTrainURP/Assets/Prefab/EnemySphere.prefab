@@ -169,7 +169,7 @@ MonoBehaviour:
   deathGrowlPitchRange: {x: 0.62, y: 0.82}
   deathGrowlMinDistance: 4
   deathGrowlMaxDistance: 18
-  deathGrowlObservedVolumeMultiplier: 0
+  deathGrowlObservedVolumeMultiplier: 0.1
   deathGrowlObservedLowPassCutoff: 900
   trainController: {fileID: 0}
   groundScroller: {fileID: 0}

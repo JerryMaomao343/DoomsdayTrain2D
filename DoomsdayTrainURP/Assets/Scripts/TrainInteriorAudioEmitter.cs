@@ -11,6 +11,7 @@ public sealed class TrainInteriorAudioEmitter : MonoBehaviour
     [Header("Binding")]
     [SerializeField] private Transform ownerCarRoot;
     [SerializeField] private AudioSource audioSource;
+    [SerializeField] private TrainObservationVolumeProxy observationVolumeProxy;
 
     [Header("Playback")]
     [SerializeField] private AudioClip clip;
@@ -82,7 +83,7 @@ public sealed class TrainInteriorAudioEmitter : MonoBehaviour
         if (audioSource.clip == null)
             audioSource.clip = playbackClip;
 
-        audioSource.volume = baseVolume;
+        audioSource.volume = baseVolume * GetObservationMultiplier();
         audioSource.Play();
     }
 
@@ -90,6 +91,9 @@ public sealed class TrainInteriorAudioEmitter : MonoBehaviour
     {
         if (audioSource == null)
             audioSource = GetComponent<AudioSource>();
+
+        if (observationVolumeProxy == null && audioSource != null)
+            observationVolumeProxy = audioSource.GetComponent<TrainObservationVolumeProxy>();
 
         if (ownerCarRoot == null)
         {
@@ -110,7 +114,7 @@ public sealed class TrainInteriorAudioEmitter : MonoBehaviour
         audioSource.loop = loop;
         if (audioSource.clip == null && playbackClip != null)
             audioSource.clip = playbackClip;
-        audioSource.volume = baseVolume;
+        audioSource.volume = baseVolume * GetObservationMultiplier();
         audioSource.dopplerLevel = 0f;
 
         // Preserve per-object audio tuning from the inspector instead of overwriting it here.
@@ -135,5 +139,10 @@ public sealed class TrainInteriorAudioEmitter : MonoBehaviour
             return audioSource.clip;
 
         return clip;
+    }
+
+    private float GetObservationMultiplier()
+    {
+        return observationVolumeProxy != null ? observationVolumeProxy.ObservationMultiplier : 1f;
     }
 }

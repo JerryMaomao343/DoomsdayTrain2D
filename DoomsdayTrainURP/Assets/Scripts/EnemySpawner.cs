@@ -8,9 +8,13 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField] private float delayAfterBrake = 2f;
     [SerializeField] private Transform[] spawnPoints;
 
+    [Header("Moving Chase")]
+    [SerializeField] private float movingChaseSpeedMultiplier = 2.5f;
+
     private TrainController trainController;
     private GroundScroller groundScroller;
     private bool isSpawning;
+    private bool useMovingChaseSettings;
     private float nextSpawnTime;
 
     void Reset()
@@ -20,6 +24,7 @@ public class EnemySpawner : MonoBehaviour
 
     void OnValidate()
     {
+        movingChaseSpeedMultiplier = Mathf.Max(1f, movingChaseSpeedMultiplier);
         CacheSpawnPoints();
     }
 
@@ -52,12 +57,21 @@ public class EnemySpawner : MonoBehaviour
             return;
 
         isSpawning = true;
+        useMovingChaseSettings = false;
         nextSpawnTime = Time.time + delayAfterBrake;
+    }
+
+    public void BeginMovingChaseSpawning()
+    {
+        isSpawning = true;
+        useMovingChaseSettings = true;
+        nextSpawnTime = Time.time;
     }
 
     public void StopSpawning()
     {
         isSpawning = false;
+        useMovingChaseSettings = false;
     }
 
     void SpawnEnemy()
@@ -69,7 +83,10 @@ public class EnemySpawner : MonoBehaviour
         GameObject enemyObject = Instantiate(enemyPrefab, spawnPoint.position, Quaternion.identity);
         Enemy enemy = enemyObject.GetComponent<Enemy>();
         if (enemy != null)
+        {
             enemy.Initialize(trainController, groundScroller);
+            enemy.SetMoveSpeedMultiplier(useMovingChaseSettings ? movingChaseSpeedMultiplier : 1f);
+        }
     }
 
     Transform GetRandomSpawnPoint()

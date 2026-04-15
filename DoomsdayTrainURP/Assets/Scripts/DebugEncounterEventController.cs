@@ -11,6 +11,13 @@ using UnityEditor;
 [DisallowMultipleComponent]
 public sealed class DebugEncounterEventController : MonoBehaviour
 {
+    private enum EncounterActivationMode
+    {
+        None,
+        StoppedEncounter,
+        MovingChase
+    }
+
     [Header("Debug UI")]
     [SerializeField] private bool debugUiEnabled = true;
     [SerializeField] private KeyCode toggleUiKey = KeyCode.BackQuote;
@@ -19,6 +26,7 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     [Header("Scene References")]
     [SerializeField] private Volume globalVolume;
     [SerializeField] private RedVolumeLightFlicker[] redVolumeLights;
+    [SerializeField] private EnemyDirector enemyDirector;
 
     [Header("Post FX")]
     [SerializeField] private float effectBlendSpeed = 2.2f;
@@ -28,12 +36,14 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     [SerializeField] private bool autoTriggerEncounterWhileMoving = true;
     [SerializeField] private float autoEncounterInterval = 10f;
     [SerializeField] private float encounterVisualDelay = 1.5f;
+    [SerializeField] private float movingChaseDuration = 30f;
 
     [Header("Audio")]
     [SerializeField] private AudioClip enterDarkSpaceClip;
     [SerializeField] private AudioClip horrorEnvironmentClip;
     [SerializeField] private AudioSource enterDarkSpaceSource;
     [SerializeField] private AudioSource horrorEnvironmentSource;
+    [SerializeField] private TrainObservationVolumeProxy horrorEnvironmentVolumeProxy;
     [SerializeField] private float enterDarkSpaceVolume = 1f;
     [SerializeField] private float horrorEnvironmentVolume = 1f;
     [SerializeField] private float horrorEnvironmentFadeDuration = 0.9f;
@@ -41,11 +51,13 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     private ChromaticAberration chromaticAberration;
     private ShadowsMidtonesHighlights shadowsMidtonesHighlights;
     private bool isEncounterActive;
+    private bool isMovingChaseActive;
     private bool isWindowOpen;
     private float encounterBlend;
     private float autoEncounterTimer;
     private Coroutine autoBrakeCoroutine;
     private Coroutine encounterActivationCoroutine;
+    private EncounterActivationMode pendingActivationMode;
     private Tween horrorEnvironmentFadeTween;
     private Color baseShadows;
     private Color baseMidtones;
@@ -53,6 +65,10 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     private float baseChromaticIntensity;
 
     public bool IsEncounterActive => isEncounterActive;
+    public bool IsMovingChaseActive => isMovingChaseActive;
+
+    private bool IsAnyEncounterBusy => isEncounterActive || isMovingChaseActive || encounterActivationCoroutine != null;
+    private bool IsEncounterAtmosphereActive => isEncounterActive || isMovingChaseActive;
 
     private void Reset()
     {
@@ -65,6 +81,7 @@ public sealed class DebugEncounterEventController : MonoBehaviour
         autoBrakeDelay = Mathf.Max(0f, autoBrakeDelay);
         autoEncounterInterval = Mathf.Max(0.1f, autoEncounterInterval);
         encounterVisualDelay = Mathf.Max(0f, encounterVisualDelay);
+        movingChaseDuration = Mathf.Max(0.1f, movingChaseDuration);
         enterDarkSpaceVolume = Mathf.Max(0f, enterDarkSpaceVolume);
         horrorEnvironmentVolume = Mathf.Max(0f, horrorEnvironmentVolume);
         horrorEnvironmentFadeDuration = Mathf.Max(0.01f, horrorEnvironmentFadeDuration);
@@ -81,6 +98,7 @@ public sealed class DebugEncounterEventController : MonoBehaviour
         EnsureAudioSources();
         encounterBlend = 0f;
         autoEncounterTimer = 0f;
+        pendingActivationMode = EncounterActivationMode.None;
         ApplyPostFx(0f);
         BroadcastEncounterState(false);
         SetHorrorEnvironmentImmediate(0f, false);
@@ -94,7 +112,7 @@ public sealed class DebugEncounterEventController : MonoBehaviour
         AutoResolveReferences();
         UpdateAutoEncounterTimer();
 
-        float targetBlend = isEncounterActive ? 1f : 0f;
+        float targetBlend = IsEncounterAtmosphereActive ? 1f : 0f;
         encounterBlend = Mathf.MoveTowards(encounterBlend, targetBlend, effectBlendSpeed * Time.unscaledDeltaTime);
         ApplyPostFx(encounterBlend);
     }
@@ -103,7 +121,14 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     {
         CancelEncounterActivation();
         CancelAutoBrakeCountdown();
+        if (isMovingChaseActive && enemyDirector != null)
+            enemyDirector.StopMovingChaseWave(false);
+
+        isEncounterActive = false;
+        isMovingChaseActive = false;
+        BroadcastEncounterState(false);
         horrorEnvironmentFadeTween?.Kill();
+        SetHorrorEnvironmentImmediate(0f, false);
     }
 
     private void OnGUI()
@@ -117,11 +142,16 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     private void DrawWindow(int windowId)
     {
         GUILayout.BeginVertical();
-        GUILayout.Label(isEncounterActive ? "State: Encounter" : "State: Idle");
+        GUILayout.Label(GetDebugStateLabel());
 
-        string buttonLabel = isEncounterActive ? "Stop Encounter" : "Encounter";
+        string buttonLabel = IsAnyEncounterBusy ? "Stop Encounter" : "Encounter";
         if (GUILayout.Button(buttonLabel, GUILayout.Height(32f)))
-            SetEncounterActive(!isEncounterActive);
+        {
+            if (IsAnyEncounterBusy)
+                ClearEncounter();
+            else
+                TriggerEncounter();
+        }
 
         GUILayout.EndVertical();
         GUI.DragWindow(new Rect(0f, 0f, 10000f, 20f));
@@ -131,6 +161,22 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     public void TriggerEncounter()
     {
         SetEncounterActive(true);
+    }
+
+    public void TriggerMovingChaseEncounter()
+    {
+        AutoResolveReferences();
+
+        TrainController trainController = TrainController.Instance;
+        if (trainController == null || trainController.CurrentState != TrainCycleState.Moving)
+            return;
+
+        if (enemyDirector == null || IsAnyEncounterBusy)
+            return;
+
+        autoEncounterTimer = 0f;
+        PlayEncounterPrompt();
+        BeginEncounterActivation(EncounterActivationMode.MovingChase);
     }
 
     [ContextMenu("Clear Encounter")]
@@ -145,54 +191,143 @@ public sealed class DebugEncounterEventController : MonoBehaviour
         SetEncounterActive(false);
     }
 
+    public void CompleteMovingChaseEncounter()
+    {
+        if (!isMovingChaseActive)
+            return;
+
+        isMovingChaseActive = false;
+        autoEncounterTimer = 0f;
+        RefreshEncounterAtmosphere();
+    }
+
     public void SetEncounterActive(bool active)
     {
         if (active)
         {
-            if (isEncounterActive || encounterActivationCoroutine != null)
+            if (IsAnyEncounterBusy)
                 return;
 
+            autoEncounterTimer = 0f;
             PlayEncounterPrompt();
-            BeginEncounterActivation();
+            BeginEncounterActivation(EncounterActivationMode.StoppedEncounter);
         }
         else
         {
-            if (!isEncounterActive && encounterActivationCoroutine == null)
+            if (!IsAnyEncounterBusy)
                 return;
 
-            CancelEncounterActivation();
-            isEncounterActive = false;
-            BroadcastEncounterState(false);
-            CancelAutoBrakeCountdown();
-            FadeOutHorrorEnvironment();
+            ClearEncounterState();
         }
     }
 
-    private void BeginEncounterActivation()
+    private void BeginEncounterActivation(EncounterActivationMode activationMode)
     {
         CancelEncounterActivation();
-        encounterActivationCoroutine = StartCoroutine(ActivateEncounterAfterDelay());
+        pendingActivationMode = activationMode;
+        encounterActivationCoroutine = StartCoroutine(ActivateEncounterAfterDelay(activationMode));
     }
 
     private void CancelEncounterActivation()
     {
         if (encounterActivationCoroutine == null)
+        {
+            pendingActivationMode = EncounterActivationMode.None;
             return;
+        }
 
         StopCoroutine(encounterActivationCoroutine);
         encounterActivationCoroutine = null;
+        pendingActivationMode = EncounterActivationMode.None;
     }
 
-    private IEnumerator ActivateEncounterAfterDelay()
+    private IEnumerator ActivateEncounterAfterDelay(EncounterActivationMode activationMode)
     {
         if (encounterVisualDelay > 0f)
             yield return new WaitForSecondsRealtime(encounterVisualDelay);
 
         encounterActivationCoroutine = null;
+        pendingActivationMode = EncounterActivationMode.None;
+
+        switch (activationMode)
+        {
+            case EncounterActivationMode.StoppedEncounter:
+                ActivateStoppedEncounter();
+                break;
+            case EncounterActivationMode.MovingChase:
+                ActivateMovingChaseEncounter();
+                break;
+        }
+    }
+
+    private void ActivateStoppedEncounter()
+    {
+        if (isEncounterActive || isMovingChaseActive)
+            return;
+
         isEncounterActive = true;
-        BroadcastEncounterState(true);
-        PlayHorrorEnvironmentLoop();
+        RefreshEncounterAtmosphere();
         BeginAutoBrakeCountdown();
+    }
+
+    private void ActivateMovingChaseEncounter()
+    {
+        AutoResolveReferences();
+
+        TrainController trainController = TrainController.Instance;
+        if (trainController == null || trainController.CurrentState != TrainCycleState.Moving)
+            return;
+
+        if (enemyDirector == null || isEncounterActive || isMovingChaseActive)
+            return;
+
+        isMovingChaseActive = true;
+        RefreshEncounterAtmosphere();
+        enemyDirector.StartMovingChaseWave(movingChaseDuration);
+    }
+
+    private void ClearEncounterState()
+    {
+        CancelEncounterActivation();
+        CancelAutoBrakeCountdown();
+
+        bool shouldStopMovingChaseWave = isMovingChaseActive;
+        isEncounterActive = false;
+        isMovingChaseActive = false;
+        autoEncounterTimer = 0f;
+
+        if (shouldStopMovingChaseWave && enemyDirector != null)
+            enemyDirector.StopMovingChaseWave(false);
+
+        RefreshEncounterAtmosphere();
+    }
+
+    private void RefreshEncounterAtmosphere()
+    {
+        BroadcastEncounterState(IsEncounterAtmosphereActive);
+
+        if (IsEncounterAtmosphereActive)
+            PlayHorrorEnvironmentLoop();
+        else
+            FadeOutHorrorEnvironment();
+    }
+
+    private string GetDebugStateLabel()
+    {
+        if (encounterActivationCoroutine != null)
+        {
+            return pendingActivationMode == EncounterActivationMode.MovingChase
+                ? "State: Chase Pending"
+                : "State: Encounter Pending";
+        }
+
+        if (isMovingChaseActive)
+            return "State: Moving Chase";
+
+        if (isEncounterActive)
+            return "State: Encounter";
+
+        return "State: Idle";
     }
 
     private void BeginAutoBrakeCountdown()
@@ -266,13 +401,15 @@ public sealed class DebugEncounterEventController : MonoBehaviour
         }
 
         ConfigureLoopingSource(horrorEnvironmentSource, horrorEnvironmentClip, horrorEnvironmentVolume);
+        if (horrorEnvironmentVolumeProxy == null)
+            horrorEnvironmentVolumeProxy = horrorEnvironmentSource.GetComponent<TrainObservationVolumeProxy>();
 
         TrainObservationExteriorAudioEmitter exteriorEmitter =
             horrorEnvironmentSource.GetComponent<TrainObservationExteriorAudioEmitter>();
         if (exteriorEmitter == null)
             exteriorEmitter = horrorEnvironmentSource.gameObject.AddComponent<TrainObservationExteriorAudioEmitter>();
 
-        exteriorEmitter.Configure(horrorEnvironmentVolume, 0f, 900f);
+        exteriorEmitter.Configure(horrorEnvironmentVolume, 0.1f, 900f);
     }
 
     private Transform FindHorrorEnvironmentTransform()
@@ -298,7 +435,11 @@ public sealed class DebugEncounterEventController : MonoBehaviour
         source.playOnAwake = false;
         source.loop = false;
         source.clip = clip;
-        source.volume = Mathf.Max(0f, volume);
+        float observationMultiplier = 1f;
+        if (source == horrorEnvironmentSource && horrorEnvironmentVolumeProxy != null)
+            observationMultiplier = horrorEnvironmentVolumeProxy.ObservationMultiplier;
+
+        source.volume = Mathf.Max(0f, volume) * observationMultiplier;
         source.spatialBlend = 0f;
         source.rolloffMode = AudioRolloffMode.Linear;
         source.minDistance = 1f;
@@ -344,7 +485,7 @@ public sealed class DebugEncounterEventController : MonoBehaviour
         horrorEnvironmentFadeTween?.Kill();
         horrorEnvironmentSource.volume = 0f;
         horrorEnvironmentFadeTween = horrorEnvironmentSource
-            .DOFade(horrorEnvironmentVolume, horrorEnvironmentFadeDuration)
+            .DOFade(horrorEnvironmentVolume * GetHorrorObservationMultiplier(), horrorEnvironmentFadeDuration)
             .SetUpdate(true);
     }
 
@@ -370,6 +511,7 @@ public sealed class DebugEncounterEventController : MonoBehaviour
             return;
 
         horrorEnvironmentSource.volume = Mathf.Max(0f, volume);
+        horrorEnvironmentSource.volume = Mathf.Max(0f, volume) * GetHorrorObservationMultiplier();
         if (play)
         {
             if (!horrorEnvironmentSource.isPlaying && horrorEnvironmentClip != null)
@@ -381,12 +523,17 @@ public sealed class DebugEncounterEventController : MonoBehaviour
         }
     }
 
+    private float GetHorrorObservationMultiplier()
+    {
+        return horrorEnvironmentVolumeProxy != null ? horrorEnvironmentVolumeProxy.ObservationMultiplier : 1f;
+    }
+
     private void UpdateAutoEncounterTimer()
     {
         if (!autoTriggerEncounterWhileMoving)
             return;
 
-        if (isEncounterActive)
+        if (IsAnyEncounterBusy)
         {
             autoEncounterTimer = 0f;
             return;
@@ -412,6 +559,9 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     {
         if (globalVolume == null)
             globalVolume = FindVolumeByName("GlobalVolum");
+
+        if (enemyDirector == null)
+            enemyDirector = FindObjectOfType<EnemyDirector>();
 
         redVolumeLights = FindObjectsOfType<RedVolumeLightFlicker>(true);
     }

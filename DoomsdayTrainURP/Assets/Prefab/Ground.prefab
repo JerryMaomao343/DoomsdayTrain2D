@@ -62,7 +62,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: abe907316e8bec049a82fb58b2409957, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -167,7 +167,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: abe907316e8bec049a82fb58b2409957, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -272,7 +272,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: abe907316e8bec049a82fb58b2409957, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -377,7 +377,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: abe907316e8bec049a82fb58b2409957, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -482,7 +482,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: abe907316e8bec049a82fb58b2409957, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -553,7 +553,7 @@ Transform:
   m_GameObject: {fileID: 5388999709505353144}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -299.77002, y: -9.5733, z: 146.45999}
+  m_LocalPosition: {x: -299.77002, y: 6.7, z: 146.45999}
   m_LocalScale: {x: 46.6984, y: 126.65538, z: 46.6984}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -587,7 +587,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: abe907316e8bec049a82fb58b2409957, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -692,7 +692,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: abe907316e8bec049a82fb58b2409957, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -862,7 +862,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: abe907316e8bec049a82fb58b2409957, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2231,11 +2231,47 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7419787671305396166, guid: 4abc0bc51d8221540af54451e0320828,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 379172186247381541}
   m_SourcePrefab: {fileID: 100100000, guid: 4abc0bc51d8221540af54451e0320828, type: 3}
+--- !u!1 &1713352799894863636 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7419787671305396166, guid: 4abc0bc51d8221540af54451e0320828,
+    type: 3}
+  m_PrefabInstance: {fileID: 8160360726873792722}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &379172186247381541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1713352799894863636}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6528c704effc7644081ac94d7b3f6254, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  beamRenderers:
+  - {fileID: 8758556514937623199}
+  inactiveIntensity: 0
+  encounterMinIntensity: 0.045
+  encounterMaxIntensity: 0.06
+  activationBlendSpeed: 1.35
+  breathSpeedRange: {x: 0.45, y: 0.95}
+  breathAmplitudeRange: {x: 0.65, y: 1}
 --- !u!4 &3309195202170410992 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6688957433434814242, guid: 4abc0bc51d8221540af54451e0320828,
+    type: 3}
+  m_PrefabInstance: {fileID: 8160360726873792722}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &8758556514937623199 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 627065116337517133, guid: 4abc0bc51d8221540af54451e0320828,
     type: 3}
   m_PrefabInstance: {fileID: 8160360726873792722}
   m_PrefabAsset: {fileID: 0}

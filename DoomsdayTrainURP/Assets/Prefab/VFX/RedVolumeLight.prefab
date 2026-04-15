@@ -131,11 +131,8 @@ MonoBehaviour:
   beamRenderers:
   - {fileID: 627065116337517133}
   inactiveIntensity: 0
-  encounterMinIntensity: 0.01
+  encounterMinIntensity: 0.03
   encounterMaxIntensity: 0.06
   activationBlendSpeed: 1.35
-  fadeSpeed: 7.5
-  pulseIntervalRange: {x: 0.08, y: 0.35}
-  burstIntervalRange: {x: 1.1, y: 2.8}
-  burstPulseCountRange: {x: 2, y: 5}
-  pulseStrengthRange: {x: 0.45, y: 1}
+  breathSpeedRange: {x: 0.45, y: 0.95}
+  breathAmplitudeRange: {x: 0.65, y: 1}

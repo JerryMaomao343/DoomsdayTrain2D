@@ -8,7 +8,7 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     [Header("Debug UI")]
     [SerializeField] private bool debugUiEnabled = true;
     [SerializeField] private KeyCode toggleUiKey = KeyCode.BackQuote;
-    [SerializeField] private Rect windowRect = new Rect(24f, 24f, 220f, 120f);
+    [SerializeField] private Rect windowRect = new Rect(24f, 24f, 220f, 96f);
 
     [Header("Scene References")]
     [SerializeField] private Volume globalVolume;
@@ -72,14 +72,11 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     private void DrawWindow(int windowId)
     {
         GUILayout.BeginVertical();
-        GUILayout.Label(isEncounterActive ? "State: Active" : "State: Idle");
+        GUILayout.Label(isEncounterActive ? "State: Encounter" : "State: Idle");
 
         string buttonLabel = isEncounterActive ? "关闭遇敌" : "遇敌";
         if (GUILayout.Button(buttonLabel, GUILayout.Height(32f)))
             SetEncounterActive(!isEncounterActive);
-
-        if (GUILayout.Button("雷击闪一下"))
-            TriggerLightningPulse();
 
         GUILayout.EndVertical();
         GUI.DragWindow(new Rect(0f, 0f, 10000f, 20f));
@@ -101,18 +98,6 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     {
         isEncounterActive = active;
         BroadcastEncounterState(active);
-    }
-
-    public void TriggerLightningPulse()
-    {
-        if (redVolumeLights == null)
-            return;
-
-        for (int i = 0; i < redVolumeLights.Length; i++)
-        {
-            if (redVolumeLights[i] != null)
-                redVolumeLights[i].EnableEncounterFlicker();
-        }
     }
 
     private void AutoResolveReferences()

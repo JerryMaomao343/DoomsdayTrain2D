@@ -326,11 +326,8 @@ MonoBehaviour:
   encounterMinIntensity: 0.045
   encounterMaxIntensity: 0.06
   activationBlendSpeed: 1.35
-  fadeSpeed: 7.5
-  pulseIntervalRange: {x: 0.08, y: 0.35}
-  burstIntervalRange: {x: 1.1, y: 2.8}
-  burstPulseCountRange: {x: 2, y: 5}
-  pulseStrengthRange: {x: 0.45, y: 1}
+  breathSpeedRange: {x: 0.45, y: 0.95}
+  breathAmplitudeRange: {x: 0.65, y: 1}
 --- !u!1 &268494547
 GameObject:
   m_ObjectHideFlags: 0
@@ -1842,11 +1839,8 @@ MonoBehaviour:
   encounterMinIntensity: 0.045
   encounterMaxIntensity: 0.06
   activationBlendSpeed: 1.35
-  fadeSpeed: 7.5
-  pulseIntervalRange: {x: 0.08, y: 0.35}
-  burstIntervalRange: {x: 1.1, y: 2.8}
-  burstPulseCountRange: {x: 2, y: 5}
-  pulseStrengthRange: {x: 0.45, y: 1}
+  breathSpeedRange: {x: 0.45, y: 0.95}
+  breathAmplitudeRange: {x: 0.65, y: 1}
 --- !u!224 &1052938207 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 6607497121102246470, guid: 73045bdc48a969e4387d3152d9916be3,
@@ -2868,12 +2862,12 @@ PrefabInstance:
     - target: {fileID: 1399843315298994924, guid: 65f61a33edba61e46b2c7f28994b6694,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 3.9181738
+      value: 3.6038125
       objectReference: {fileID: 0}
     - target: {fileID: 1399843315298994924, guid: 65f61a33edba61e46b2c7f28994b6694,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 2.3297248
+      value: 2.142807
       objectReference: {fileID: 0}
     - target: {fileID: 4011113401191496888, guid: 65f61a33edba61e46b2c7f28994b6694,
         type: 3}

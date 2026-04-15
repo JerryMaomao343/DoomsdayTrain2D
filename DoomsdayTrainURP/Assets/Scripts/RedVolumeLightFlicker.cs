@@ -11,22 +11,16 @@ public sealed class RedVolumeLightFlicker : MonoBehaviour
     [SerializeField] private float encounterMinIntensity = 0.045f;
     [SerializeField] private float encounterMaxIntensity = 0.06f;
     [SerializeField] private float activationBlendSpeed = 1.35f;
-    [SerializeField] private float fadeSpeed = 7.5f;
-    [SerializeField] private Vector2 pulseIntervalRange = new Vector2(0.08f, 0.35f);
-    [SerializeField] private Vector2 burstIntervalRange = new Vector2(1.1f, 2.8f);
-    [SerializeField] private Vector2 burstPulseCountRange = new Vector2(2f, 5f);
-    [SerializeField] private Vector2 pulseStrengthRange = new Vector2(0.45f, 1f);
+    [SerializeField] private Vector2 breathSpeedRange = new Vector2(0.1f, 0.22f);
+    [SerializeField] private Vector2 breathAmplitudeRange = new Vector2(0.65f, 1f);
 
     private readonly List<Material> runtimeMaterials = new List<Material>();
 
     private bool isEncounterActive;
     private float activationBlend;
-    private float pulse;
-    private float nextPulseTime;
-    private int remainingBurstPulses;
-    private float intervalScale;
-    private float burstScale;
-    private float strengthBias;
+    private float breathSpeed;
+    private float breathAmplitude;
+    private float breathPhase;
 
     private void Reset()
     {
@@ -35,19 +29,14 @@ public sealed class RedVolumeLightFlicker : MonoBehaviour
 
     private void OnValidate()
     {
-        pulseIntervalRange.x = Mathf.Max(0.02f, pulseIntervalRange.x);
-        pulseIntervalRange.y = Mathf.Max(pulseIntervalRange.x, pulseIntervalRange.y);
-        burstIntervalRange.x = Mathf.Max(0.1f, burstIntervalRange.x);
-        burstIntervalRange.y = Mathf.Max(burstIntervalRange.x, burstIntervalRange.y);
-        burstPulseCountRange.x = Mathf.Max(1f, burstPulseCountRange.x);
-        burstPulseCountRange.y = Mathf.Max(burstPulseCountRange.x, burstPulseCountRange.y);
-        pulseStrengthRange.x = Mathf.Clamp01(pulseStrengthRange.x);
-        pulseStrengthRange.y = Mathf.Clamp(pulseStrengthRange.y, pulseStrengthRange.x, 1f);
         inactiveIntensity = Mathf.Max(0f, inactiveIntensity);
         encounterMinIntensity = Mathf.Max(inactiveIntensity, encounterMinIntensity);
         encounterMaxIntensity = Mathf.Max(encounterMinIntensity, encounterMaxIntensity);
         activationBlendSpeed = Mathf.Max(0.01f, activationBlendSpeed);
-        fadeSpeed = Mathf.Max(0.01f, fadeSpeed);
+        breathSpeedRange.x = Mathf.Max(0.01f, breathSpeedRange.x);
+        breathSpeedRange.y = Mathf.Max(breathSpeedRange.x, breathSpeedRange.y);
+        breathAmplitudeRange.x = Mathf.Clamp01(breathAmplitudeRange.x);
+        breathAmplitudeRange.y = Mathf.Clamp(breathAmplitudeRange.y, breathAmplitudeRange.x, 1f);
 
         AutoResolveBeamRenderers();
     }
@@ -59,27 +48,14 @@ public sealed class RedVolumeLightFlicker : MonoBehaviour
         InitializeRandomProfile();
         activationBlend = 0f;
         ApplyIntensity(0f, 0f);
-        ScheduleNextBurst(initial: true);
     }
 
     private void Update()
     {
         float targetBlend = isEncounterActive ? 1f : 0f;
         activationBlend = Mathf.MoveTowards(activationBlend, targetBlend, activationBlendSpeed * Time.unscaledDeltaTime);
-
-        if (isEncounterActive)
-        {
-            if (Time.unscaledTime >= nextPulseTime)
-                AdvanceBurstState();
-
-            pulse = Mathf.MoveTowards(pulse, 0f, fadeSpeed * Time.unscaledDeltaTime);
-        }
-        else
-        {
-            pulse = Mathf.MoveTowards(pulse, 0f, fadeSpeed * 1.5f * Time.unscaledDeltaTime);
-        }
-
-        ApplyIntensity(pulse, activationBlend);
+        float breath = EvaluateBreath(Time.unscaledTime);
+        ApplyIntensity(breath, activationBlend);
     }
 
     [ContextMenu("Enable Encounter Flicker")]
@@ -97,8 +73,6 @@ public sealed class RedVolumeLightFlicker : MonoBehaviour
     public void SetEncounterActive(bool active)
     {
         isEncounterActive = active;
-        if (active)
-            QueueInitialBurst();
     }
 
     private void AutoResolveBeamRenderers()
@@ -148,42 +122,17 @@ public sealed class RedVolumeLightFlicker : MonoBehaviour
 
         Random.State previousState = Random.state;
         Random.InitState(seed);
-        intervalScale = Random.Range(0.82f, 1.22f);
-        burstScale = Random.Range(0.85f, 1.18f);
-        strengthBias = Random.Range(0.9f, 1.08f);
+        breathSpeed = Random.Range(breathSpeedRange.x, breathSpeedRange.y);
+        breathAmplitude = Random.Range(breathAmplitudeRange.x, breathAmplitudeRange.y);
+        breathPhase = Random.Range(0f, Mathf.PI * 2f);
         Random.state = previousState;
     }
 
-    private void AdvanceBurstState()
+    private float EvaluateBreath(float time)
     {
-        if (remainingBurstPulses <= 0)
-        {
-            ScheduleNextBurst(initial: false);
-            return;
-        }
-
-        remainingBurstPulses--;
-        pulse = Mathf.Clamp01(Random.Range(pulseStrengthRange.x, pulseStrengthRange.y) * strengthBias);
-
-        if (remainingBurstPulses > 0)
-            nextPulseTime = Time.unscaledTime + Random.Range(pulseIntervalRange.x, pulseIntervalRange.y) * intervalScale;
-        else
-            nextPulseTime = Time.unscaledTime + Random.Range(burstIntervalRange.x, burstIntervalRange.y) * burstScale;
-    }
-
-    private void ScheduleNextBurst(bool initial)
-    {
-        remainingBurstPulses = Mathf.RoundToInt(Random.Range(burstPulseCountRange.x, burstPulseCountRange.y));
-        float delay = initial
-            ? Random.Range(0.18f, 0.45f) * intervalScale
-            : Random.Range(burstIntervalRange.x, burstIntervalRange.y) * burstScale;
-        nextPulseTime = Time.unscaledTime + delay;
-    }
-
-    private void QueueInitialBurst()
-    {
-        remainingBurstPulses = Mathf.RoundToInt(Random.Range(burstPulseCountRange.x, burstPulseCountRange.y));
-        nextPulseTime = Time.unscaledTime + Random.Range(0.18f, 0.4f) * intervalScale;
+        float wave = Mathf.Sin((time * breathSpeed * Mathf.PI * 2f) + breathPhase);
+        float normalized = 0.5f + 0.5f * wave;
+        return Mathf.Lerp(1f - breathAmplitude, 1f, normalized);
     }
 
     private void ApplyIntensity(float normalizedPulse, float blend)

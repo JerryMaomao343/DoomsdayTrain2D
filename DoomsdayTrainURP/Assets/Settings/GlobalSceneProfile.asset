@@ -90,7 +90,7 @@ MonoBehaviour:
   active: 1
   shadows:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 0.6455609, z: 0.6935881, w: 0}
+    m_Value: {x: 1, y: 0.6958353, z: 0.7888132, w: 0}
   midtones:
     m_OverrideState: 1
     m_Value: {x: 1, y: 1, z: 1, w: 0}
@@ -262,7 +262,7 @@ MonoBehaviour:
   active: 1
   intensity:
     m_OverrideState: 1
-    m_Value: 1
+    m_Value: 0
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -283,7 +283,6 @@ MonoBehaviour:
   - {fileID: 840062777407416708}
   - {fileID: -3933342683934495295}
   - {fileID: -5263597069409480200}
-  - {fileID: -5055382899884006902}
 --- !u!114 &840062777407416708
 MonoBehaviour:
   m_ObjectHideFlags: 3

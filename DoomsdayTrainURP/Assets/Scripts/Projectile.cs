@@ -2,8 +2,14 @@ using UnityEngine;
 using System.Collections.Generic;
 using UnityEngine.Rendering;
 
-public class Projectile : MonoBehaviour
+public class Projectile : MonoBehaviour, ICombatPoolCallbacks
 {
+    private const float ImpactAudioObservedVolumeMultiplier = 0.1f;
+    private const float ImpactAudioObservedLowPassCutoff = 900f;
+    private const float ImpactAudioMinDistance = 3f;
+    private const float ImpactAudioMaxDistance = 60f;
+    private const int ImpactAudioEmitterPrewarmCount = 8;
+
     [Header("Trail")]
     [ColorUsage(true, true)]
     [SerializeField] private Color trailColor = new Color(3f, 2.4f, 0.6f, 1f);
@@ -27,9 +33,17 @@ public class Projectile : MonoBehaviour
     private Material runtimeTrailMaterial;
     private readonly RaycastHit[] raycastHits = new RaycastHit[8];
     private readonly HashSet<IDamageable> damagedTargets = new HashSet<IDamageable>();
+    private static bool impactAudioPoolPrewarmed;
+
+    private void Awake()
+    {
+        EnsureImpactAudioPoolPrewarmed();
+        projectileCollider = GetComponent<Collider>();
+    }
 
     public void Init(Vector3 projectileDirection, float projectileSpeed, float projectileDamage, float aoeRadius, GameObject impactVfx, float range = 250f, Transform owner = null, AudioClip impactSfx = null)
     {
+        ResetIgnoredOwnerCollisions();
         direction = projectileDirection.normalized;
         speed = projectileSpeed;
         damage = projectileDamage;
@@ -39,13 +53,39 @@ public class Projectile : MonoBehaviour
         maxRange = range;
         startPosition = transform.position;
         ownerRoot = owner;
-        projectileCollider = GetComponent<Collider>();
         ownerColliders = ownerRoot != null ? ownerRoot.GetComponentsInChildren<Collider>(true) : null;
+        hasImpacted = false;
+        damagedTargets.Clear();
+        ResetTrailState();
 
         IgnoreOwnerCollisions();
 
         if (aoeRadius <= 0f)
             SetupTrail();
+    }
+
+    public void OnSpawnedFromPool()
+    {
+        hasImpacted = false;
+        damagedTargets.Clear();
+        ResetTrailState();
+    }
+
+    public void OnReturnedToPool()
+    {
+        ResetIgnoredOwnerCollisions();
+        hasImpacted = false;
+        direction = Vector3.zero;
+        speed = 0f;
+        damage = 0f;
+        explosionRadius = 0f;
+        maxRange = 0f;
+        ownerRoot = null;
+        ownerColliders = null;
+        impactVfxPrefab = null;
+        impactSfxClip = null;
+        damagedTargets.Clear();
+        ResetTrailState();
     }
 
     void Update()
@@ -62,7 +102,7 @@ public class Projectile : MonoBehaviour
 
         transform.position += direction * step;
         if ((transform.position - startPosition).sqrMagnitude >= maxRange * maxRange)
-            Destroy(gameObject);
+            ReleaseToPool();
     }
 
     void OnTriggerEnter(Collider other)
@@ -80,6 +120,8 @@ public class Projectile : MonoBehaviour
 
     void OnDestroy()
     {
+        ResetIgnoredOwnerCollisions();
+
         if (runtimeTrailMaterial != null)
             Destroy(runtimeTrailMaterial);
     }
@@ -119,7 +161,7 @@ public class Projectile : MonoBehaviour
         else
             ApplyDamage(other, damage);
 
-        Destroy(gameObject);
+        ReleaseToPool();
     }
 
     void Explode()
@@ -142,40 +184,33 @@ public class Projectile : MonoBehaviour
         if (impactVfxPrefab == null && impactSfxClip == null)
             return;
 
-        GameObject impactVfx = impactVfxPrefab != null
-            ? Instantiate(impactVfxPrefab, transform.position, Quaternion.identity)
-            : new GameObject("ImpactSfx");
-
-        impactVfx.transform.position = transform.position;
-
-        if (impactSfxClip != null)
-            PlayImpactSfx(impactVfx);
-
-        float destroyDelay = impactSfxClip != null
+        float releaseDelay = impactSfxClip != null
             ? Mathf.Max(3f, impactSfxClip.length + 0.1f)
             : 3f;
-        Destroy(impactVfx, destroyDelay);
-    }
 
-    void PlayImpactSfx(GameObject impactVfx)
-    {
-        if (impactVfx == null || impactSfxClip == null)
-            return;
+        if (impactVfxPrefab != null)
+        {
+            GameObject impactVfx = CombatObjectPool.Spawn(impactVfxPrefab, transform.position, Quaternion.identity);
+            CombatPoolAutoReturn autoReturn = impactVfx.GetComponent<CombatPoolAutoReturn>();
+            if (autoReturn == null)
+                autoReturn = impactVfx.AddComponent<CombatPoolAutoReturn>();
 
-        AudioSource impactSource = impactVfx.GetComponent<AudioSource>();
-        if (impactSource == null)
-            impactSource = impactVfx.AddComponent<AudioSource>();
+            autoReturn.Schedule(releaseDelay);
+        }
 
-        impactSource.playOnAwake = false;
-        impactSource.loop = false;
-        impactSource.spatialBlend = 1f;
-        impactSource.dopplerLevel = 0f;
-        impactSource.minDistance = 3f;
-        impactSource.maxDistance = 60f;
-        impactSource.rolloffMode = AudioRolloffMode.Linear;
-        impactSource.clip = impactSfxClip;
-        impactSource.volume = 1f;
-        impactSource.Play();
+        if (impactSfxClip != null)
+        {
+            PooledOneShotAudioEmitter.PlayClipAtPosition(
+                transform.position,
+                impactSfxClip,
+                1f,
+                1f,
+                ImpactAudioMinDistance,
+                ImpactAudioMaxDistance,
+                true,
+                ImpactAudioObservedVolumeMultiplier,
+                ImpactAudioObservedLowPassCutoff);
+        }
     }
 
     void ApplyDamage(Collider hitCollider, float amount)
@@ -231,6 +266,18 @@ public class Projectile : MonoBehaviour
         }
     }
 
+    void ResetIgnoredOwnerCollisions()
+    {
+        if (projectileCollider == null || ownerColliders == null)
+            return;
+
+        for (int i = 0; i < ownerColliders.Length; i++)
+        {
+            if (ownerColliders[i] != null)
+                Physics.IgnoreCollision(projectileCollider, ownerColliders[i], false);
+        }
+    }
+
     void SetupTrail()
     {
         TrailRenderer trail = GetComponent<TrailRenderer>();
@@ -256,6 +303,29 @@ public class Projectile : MonoBehaviour
         }
 
         EnsureTrailMaterial(trail);
+        trail.Clear();
+    }
+
+    void ResetTrailState()
+    {
+        TrailRenderer trail = GetComponent<TrailRenderer>();
+        if (trail != null)
+            trail.Clear();
+    }
+
+    void ReleaseToPool()
+    {
+        ResetIgnoredOwnerCollisions();
+        CombatObjectPool.Release(gameObject);
+    }
+
+    void EnsureImpactAudioPoolPrewarmed()
+    {
+        if (impactAudioPoolPrewarmed)
+            return;
+
+        impactAudioPoolPrewarmed = true;
+        PooledOneShotAudioEmitter.Prewarm(ImpactAudioEmitterPrewarmCount);
     }
 
     void EnsureTrailMaterial(TrailRenderer trail)

@@ -12,6 +12,7 @@ public class MachineGunTurret : TurretBase
     [SerializeField] private GameObject bulletPrefab;
     [SerializeField] private GameObject muzzleVfxPrefab;
     [SerializeField] private TurretAudioPlayer audioPlayer;
+    [SerializeField] private int projectilePoolPrewarmCount = 24;
 
     private GameObject muzzleVfxInstance;
     private Vector3 muzzleVfxOriginalScale;
@@ -39,6 +40,9 @@ public class MachineGunTurret : TurretBase
         ResolveAudioPlayer();
         shotsFiredInMagazine = 0;
         isReloading = false;
+
+        if (bulletPrefab != null)
+            CombatObjectPool.Prewarm(bulletPrefab, Mathf.Max(0, projectilePoolPrewarmCount));
     }
 
     void Start()
@@ -109,7 +113,7 @@ public class MachineGunTurret : TurretBase
             return false;
 
         Vector3 direction = GetAimDirection(currentTarget.position);
-        GameObject projectileObject = Instantiate(bulletPrefab, firePoint.position, Quaternion.LookRotation(direction));
+        GameObject projectileObject = CombatObjectPool.Spawn(bulletPrefab, firePoint.position, Quaternion.LookRotation(direction));
         Projectile projectile = projectileObject.GetComponent<Projectile>();
         if (projectile == null)
             projectile = projectileObject.AddComponent<Projectile>();

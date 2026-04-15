@@ -4,9 +4,11 @@ using UnityEngine;
 using UnityEditor;
 #endif
 
-public class Enemy : MonoBehaviour, IDamageable
+public class Enemy : MonoBehaviour, IDamageable, ICombatPoolCallbacks
 {
     private const string EnemyDeadEffectResourcePath = "EnemyDeadEffect";
+    private const int EnemyDeadEffectPoolPrewarmCount = 12;
+    private const int DeathAudioEmitterPoolPrewarmCount = 8;
 
     [SerializeField] private float maxHp = 100f;
     [SerializeField] private float moveSpeed = 5f;
@@ -34,6 +36,7 @@ public class Enemy : MonoBehaviour, IDamageable
     [SerializeField] private GroundScroller groundScroller;
 
     private static GameObject enemyDeadEffectPrefab;
+    private static bool combatPoolResourcesPrewarmed;
     private float currentHp;
     private Vector3 currentPounceTarget;
     private bool isPouncing;
@@ -47,6 +50,7 @@ public class Enemy : MonoBehaviour, IDamageable
 
     void Awake()
     {
+        EnsureCombatPoolResourcesPrewarmed();
         currentHp = maxHp;
         CacheReferences();
         CacheWobbleTarget();
@@ -80,6 +84,26 @@ public class Enemy : MonoBehaviour, IDamageable
         CacheWobbleTarget();
         RandomizeWobble();
         ApplyQuadWobble();
+    }
+
+    public void OnSpawnedFromPool()
+    {
+        currentHp = maxHp;
+        moveSpeedMultiplier = 1f;
+        CacheReferences();
+        CacheWobbleTarget();
+        RandomizeWobble();
+        ApplyQuadWobble();
+    }
+
+    public void OnReturnedToPool()
+    {
+        currentHp = maxHp;
+        moveSpeedMultiplier = 1f;
+        isPouncing = false;
+        currentPounceTarget = Vector3.zero;
+        nextPounceTime = 0f;
+        RestoreWobbleScale();
     }
 
     public void SetMoveSpeedMultiplier(float multiplier)
@@ -136,8 +160,13 @@ public class Enemy : MonoBehaviour, IDamageable
         {
             PlayDeathGrowl();
             SpawnDeathEffect();
-            Destroy(gameObject);
+            ReturnToPool();
         }
+    }
+
+    public void ReturnToPool()
+    {
+        CombatObjectPool.Release(gameObject);
     }
 
     private void PlayDeathGrowl()
@@ -149,19 +178,17 @@ public class Enemy : MonoBehaviour, IDamageable
             ? deathGrowlTemplateSource
             : GetComponent<AudioSource>();
 
-        GameObject audioObject = new GameObject("EnemyDeathGrowlAudio");
-        audioObject.transform.position = transform.position;
-
-        AudioSource audioSource = audioObject.AddComponent<AudioSource>();
-        audioSource.playOnAwake = false;
-        ApplyDeathAudioTemplate(audioSource, templateSource);
-        audioSource.clip = deathGrowlClip;
-        audioSource.volume = Mathf.Max(0f, deathGrowlVolume);
-        audioSource.pitch = Random.Range(deathGrowlPitchRange.x, deathGrowlPitchRange.y);
-        RegisterDeathGrowlAsExteriorAudio(audioSource);
-        audioSource.Play();
-
-        Destroy(audioObject, Mathf.Max(deathGrowlClip.length / Mathf.Max(0.01f, audioSource.pitch), 0.1f));
+        PooledOneShotAudioEmitter.PlayClipAtPosition(
+            transform.position,
+            deathGrowlClip,
+            Mathf.Max(0f, deathGrowlVolume),
+            Random.Range(deathGrowlPitchRange.x, deathGrowlPitchRange.y),
+            deathGrowlMinDistance,
+            deathGrowlMaxDistance,
+            true,
+            deathGrowlObservedVolumeMultiplier,
+            deathGrowlObservedLowPassCutoff,
+            templateSource);
     }
 
     private void SpawnDeathEffect()
@@ -172,9 +199,25 @@ public class Enemy : MonoBehaviour, IDamageable
         if (enemyDeadEffectPrefab == null)
             return;
 
-        GameObject effectInstance = Instantiate(enemyDeadEffectPrefab, transform.position, transform.rotation);
+        GameObject effectInstance = CombatObjectPool.Spawn(enemyDeadEffectPrefab, transform.position, transform.rotation);
         if (effectInstance.GetComponent<EnemyDeadEffectBurst>() == null)
             effectInstance.AddComponent<EnemyDeadEffectBurst>();
+    }
+
+    void EnsureCombatPoolResourcesPrewarmed()
+    {
+        if (combatPoolResourcesPrewarmed)
+            return;
+
+        combatPoolResourcesPrewarmed = true;
+
+        if (enemyDeadEffectPrefab == null)
+            enemyDeadEffectPrefab = Resources.Load<GameObject>(EnemyDeadEffectResourcePath);
+
+        if (enemyDeadEffectPrefab != null)
+            CombatObjectPool.Prewarm(enemyDeadEffectPrefab, EnemyDeadEffectPoolPrewarmCount);
+
+        PooledOneShotAudioEmitter.Prewarm(DeathAudioEmitterPoolPrewarmCount);
     }
 
     void CacheReferences()
@@ -293,51 +336,4 @@ public class Enemy : MonoBehaviour, IDamageable
         deathGrowlObservedLowPassCutoff = Mathf.Max(10f, deathGrowlObservedLowPassCutoff);
     }
 
-    private void ApplyDeathAudioTemplate(AudioSource targetSource, AudioSource templateSource)
-    {
-        if (targetSource == null)
-            return;
-
-        if (templateSource != null)
-        {
-            targetSource.outputAudioMixerGroup = templateSource.outputAudioMixerGroup;
-            targetSource.priority = templateSource.priority;
-            targetSource.panStereo = templateSource.panStereo;
-            targetSource.spatialBlend = templateSource.spatialBlend;
-            targetSource.reverbZoneMix = templateSource.reverbZoneMix;
-            targetSource.bypassEffects = templateSource.bypassEffects;
-            targetSource.bypassListenerEffects = templateSource.bypassListenerEffects;
-            targetSource.bypassReverbZones = templateSource.bypassReverbZones;
-            targetSource.ignoreListenerPause = templateSource.ignoreListenerPause;
-            targetSource.ignoreListenerVolume = templateSource.ignoreListenerVolume;
-            targetSource.rolloffMode = templateSource.rolloffMode;
-            targetSource.minDistance = templateSource.minDistance;
-            targetSource.maxDistance = templateSource.maxDistance;
-            targetSource.dopplerLevel = templateSource.dopplerLevel;
-            targetSource.spread = templateSource.spread;
-            return;
-        }
-
-        targetSource.spatialBlend = 1f;
-        targetSource.rolloffMode = AudioRolloffMode.Linear;
-        targetSource.minDistance = Mathf.Max(0.01f, deathGrowlMinDistance);
-        targetSource.maxDistance = Mathf.Max(targetSource.minDistance, deathGrowlMaxDistance);
-        targetSource.dopplerLevel = 0f;
-    }
-
-    private void RegisterDeathGrowlAsExteriorAudio(AudioSource audioSource)
-    {
-        if (audioSource == null)
-            return;
-
-        TrainObservationAudioSystem observationAudioSystem = FindObjectOfType<TrainObservationAudioSystem>();
-        if (observationAudioSystem == null)
-            return;
-
-        observationAudioSystem.RegisterRuntimeExteriorSource(
-            audioSource,
-            Mathf.Max(0f, deathGrowlVolume),
-            deathGrowlObservedVolumeMultiplier,
-            deathGrowlObservedLowPassCutoff);
-    }
 }

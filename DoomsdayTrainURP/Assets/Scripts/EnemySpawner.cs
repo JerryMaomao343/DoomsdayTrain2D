@@ -7,6 +7,7 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField] private float spawnInterval = 2f;
     [SerializeField] private float delayAfterBrake = 2f;
     [SerializeField] private Transform[] spawnPoints;
+    [SerializeField] private int enemyPoolPrewarmCount = 12;
 
     [Header("Moving Chase")]
     [SerializeField] private float movingChaseSpeedMultiplier = 2.5f;
@@ -31,6 +32,8 @@ public class EnemySpawner : MonoBehaviour
     void Awake()
     {
         CacheSpawnPoints();
+        if (enemyPrefab != null)
+            CombatObjectPool.Prewarm(enemyPrefab, Mathf.Max(0, enemyPoolPrewarmCount));
     }
 
     void Update()
@@ -80,7 +83,7 @@ public class EnemySpawner : MonoBehaviour
         if (spawnPoint == null)
             return;
 
-        GameObject enemyObject = Instantiate(enemyPrefab, spawnPoint.position, Quaternion.identity);
+        GameObject enemyObject = CombatObjectPool.Spawn(enemyPrefab, spawnPoint.position, Quaternion.identity);
         Enemy enemy = enemyObject.GetComponent<Enemy>();
         if (enemy != null)
         {

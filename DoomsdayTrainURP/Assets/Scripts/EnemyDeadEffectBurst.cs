@@ -47,6 +47,6 @@ public sealed class EnemyDeadEffectBurst : MonoBehaviour
             .Append(transform.DOScale(resolvedBaseScale * targetPeak, halfDuration).SetEase(Ease.OutQuad))
             .Append(transform.DOScale(Vector3.zero, halfDuration).SetEase(Ease.InQuad))
             .SetUpdate(false)
-            .OnComplete(() => Destroy(gameObject));
+            .OnComplete(() => CombatObjectPool.Release(gameObject));
     }
 }

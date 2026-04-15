@@ -150,6 +150,9 @@ MonoBehaviour:
     type: 3}
   explosionSfxClip: {fileID: 8300000, guid: 4bfc80dd830048b488ae4c390ea01519, type: 3}
   audioPlayer: {fileID: 6883201479045512386}
+  projectilePoolPrewarmCount: 6
+  muzzleVfxPoolPrewarmCount: 4
+  explosionVfxPoolPrewarmCount: 6
 --- !u!114 &7446454516770553612
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -64,6 +64,7 @@ MonoBehaviour:
   muzzleVfxPrefab: {fileID: 5860824924526599730, guid: 1a9886af978ee3f4b8684ccc93a3aa71,
     type: 3}
   audioPlayer: {fileID: 3097805880121830252}
+  projectilePoolPrewarmCount: 24
 --- !u!114 &6370008443313176483
 MonoBehaviour:
   m_ObjectHideFlags: 0

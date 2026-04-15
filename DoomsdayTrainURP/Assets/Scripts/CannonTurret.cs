@@ -26,6 +26,9 @@ public class CannonTurret : TurretBase
     [SerializeField] private GameObject explosionVfxPrefab;
     [SerializeField] private AudioClip explosionSfxClip;
     [SerializeField] private TurretAudioPlayer audioPlayer;
+    [SerializeField] private int projectilePoolPrewarmCount = 6;
+    [SerializeField] private int muzzleVfxPoolPrewarmCount = 4;
+    [SerializeField] private int explosionVfxPoolPrewarmCount = 6;
 
     private float chargeTimer;
     private Transform lockedTarget;
@@ -53,6 +56,7 @@ public class CannonTurret : TurretBase
     {
         base.Awake();
         ResolveAudioPlayer();
+        PrewarmCombatPools();
     }
 
     protected override Transform SelectTarget(Transform detectedTarget)
@@ -115,11 +119,15 @@ public class CannonTurret : TurretBase
 
         if (muzzleVfxPrefab != null)
         {
-            GameObject muzzleVfx = Instantiate(muzzleVfxPrefab, firePoint.position, Quaternion.LookRotation(direction));
-            Destroy(muzzleVfx, 3f);
+            GameObject muzzleVfx = CombatObjectPool.Spawn(muzzleVfxPrefab, firePoint.position, Quaternion.LookRotation(direction));
+            CombatPoolAutoReturn autoReturn = muzzleVfx.GetComponent<CombatPoolAutoReturn>();
+            if (autoReturn == null)
+                autoReturn = muzzleVfx.AddComponent<CombatPoolAutoReturn>();
+
+            autoReturn.Schedule(3f);
         }
 
-        GameObject projectileObject = Instantiate(cannonballPrefab, firePoint.position, Quaternion.LookRotation(direction));
+        GameObject projectileObject = CombatObjectPool.Spawn(cannonballPrefab, firePoint.position, Quaternion.LookRotation(direction));
         Projectile projectile = projectileObject.GetComponent<Projectile>();
         if (projectile == null)
             projectile = projectileObject.AddComponent<Projectile>();
@@ -152,6 +160,18 @@ public class CannonTurret : TurretBase
     {
         if (audioPlayer == null)
             audioPlayer = GetComponent<TurretAudioPlayer>();
+    }
+
+    void PrewarmCombatPools()
+    {
+        if (cannonballPrefab != null)
+            CombatObjectPool.Prewarm(cannonballPrefab, Mathf.Max(0, projectilePoolPrewarmCount));
+
+        if (muzzleVfxPrefab != null)
+            CombatObjectPool.Prewarm(muzzleVfxPrefab, Mathf.Max(0, muzzleVfxPoolPrewarmCount));
+
+        if (explosionVfxPrefab != null)
+            CombatObjectPool.Prewarm(explosionVfxPrefab, Mathf.Max(0, explosionVfxPoolPrewarmCount));
     }
 
     void AssignDefaultExplosionSfxIfMissing()

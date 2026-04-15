@@ -96,7 +96,7 @@ public class EnemyRegistry : MonoBehaviour
         for (int i = 0; i < snapshot.Length; i++)
         {
             if (snapshot[i] != null)
-                Destroy(snapshot[i].gameObject);
+                snapshot[i].ReturnToPool();
         }
     }
 

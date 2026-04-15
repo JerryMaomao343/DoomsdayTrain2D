@@ -2692,7 +2692,7 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 86e6f44296bb59f4b9608a5689275e00, type: 3}
+  m_audioClip: {fileID: 8300000, guid: edd2968c309e2fc4a8d54ede3979b3c8, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.9
   m_Pitch: 1
@@ -2793,7 +2793,7 @@ MonoBehaviour:
   ownerCarRoot: {fileID: 975471483313422115}
   audioSource: {fileID: 5637559667033070219}
   observationVolumeProxy: {fileID: 5507561961667845896}
-  clip: {fileID: 8300000, guid: b7b77c660d937c3439e56fc602fa58b8, type: 3}
+  clip: {fileID: 8300000, guid: edd2968c309e2fc4a8d54ede3979b3c8, type: 3}
   playOnEnable: 1
   loop: 1
   baseVolume: 0.9
@@ -3518,7 +3518,7 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 44e0503003a00fb43b665ff0f1e94853, type: 3}
+  m_audioClip: {fileID: 8300000, guid: edd2968c309e2fc4a8d54ede3979b3c8, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 0.42
   m_Pitch: 1
@@ -3619,7 +3619,7 @@ MonoBehaviour:
   ownerCarRoot: {fileID: 975471483313422115}
   audioSource: {fileID: 624037758114523128}
   observationVolumeProxy: {fileID: 6442427601371752225}
-  clip: {fileID: 8300000, guid: 44e0503003a00fb43b665ff0f1e94853, type: 3}
+  clip: {fileID: 8300000, guid: edd2968c309e2fc4a8d54ede3979b3c8, type: 3}
   playOnEnable: 1
   loop: 1
   baseVolume: 0.42

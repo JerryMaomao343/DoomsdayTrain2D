@@ -1,5 +1,9 @@
 using UnityEngine;
 
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
 public class Enemy : MonoBehaviour, IDamageable
 {
     private const string EnemyDeadEffectResourcePath = "EnemyDeadEffect";
@@ -17,6 +21,15 @@ public class Enemy : MonoBehaviour, IDamageable
     [SerializeField] private float twitchScaleAmountX = 0.24f;
     [SerializeField] private float twitchScaleAmountY = 0.38f;
     [SerializeField] private float twitchSnapSpeed = 55f;
+    [Header("Death Audio")]
+    [SerializeField] private AudioClip deathGrowlClip;
+    [SerializeField] private AudioSource deathGrowlTemplateSource;
+    [SerializeField] private float deathGrowlVolume = 0.85f;
+    [SerializeField] private Vector2 deathGrowlPitchRange = new Vector2(0.62f, 0.82f);
+    [SerializeField] private float deathGrowlMinDistance = 4f;
+    [SerializeField] private float deathGrowlMaxDistance = 18f;
+    [SerializeField, Range(0f, 1f)] private float deathGrowlObservedVolumeMultiplier = 0f;
+    [SerializeField] private float deathGrowlObservedLowPassCutoff = 900f;
     [SerializeField] private TrainController trainController;
     [SerializeField] private GroundScroller groundScroller;
 
@@ -71,6 +84,7 @@ public class Enemy : MonoBehaviour, IDamageable
     {
         CacheReferences();
         CacheWobbleTarget();
+        AssignDefaultDeathGrowlIfMissing();
     }
 
     void Update()
@@ -112,9 +126,34 @@ public class Enemy : MonoBehaviour, IDamageable
         currentHp -= amount;
         if (currentHp <= 0f)
         {
+            PlayDeathGrowl();
             SpawnDeathEffect();
             Destroy(gameObject);
         }
+    }
+
+    private void PlayDeathGrowl()
+    {
+        if (deathGrowlClip == null)
+            return;
+
+        AudioSource templateSource = deathGrowlTemplateSource != null
+            ? deathGrowlTemplateSource
+            : GetComponent<AudioSource>();
+
+        GameObject audioObject = new GameObject("EnemyDeathGrowlAudio");
+        audioObject.transform.position = transform.position;
+
+        AudioSource audioSource = audioObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+        ApplyDeathAudioTemplate(audioSource, templateSource);
+        audioSource.clip = deathGrowlClip;
+        audioSource.volume = Mathf.Max(0f, deathGrowlVolume);
+        audioSource.pitch = Random.Range(deathGrowlPitchRange.x, deathGrowlPitchRange.y);
+        RegisterDeathGrowlAsExteriorAudio(audioSource);
+        audioSource.Play();
+
+        Destroy(audioObject, Mathf.Max(deathGrowlClip.length / Mathf.Max(0.01f, audioSource.pitch), 0.1f));
     }
 
     private void SpawnDeathEffect()
@@ -137,6 +176,9 @@ public class Enemy : MonoBehaviour, IDamageable
 
         if (groundScroller == null && trainController != null)
             groundScroller = trainController.GroundScroller;
+
+        if (deathGrowlTemplateSource == null)
+            deathGrowlTemplateSource = GetComponent<AudioSource>();
     }
 
     void CacheWobbleTarget()
@@ -228,5 +270,66 @@ public class Enemy : MonoBehaviour, IDamageable
         isPouncing = true;
 
         return burstDirection.normalized;
+    }
+
+    private void AssignDefaultDeathGrowlIfMissing()
+    {
+#if UNITY_EDITOR
+        if (deathGrowlClip == null)
+            deathGrowlClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Growl.mp3");
+#endif
+
+        if (deathGrowlTemplateSource == null)
+            deathGrowlTemplateSource = GetComponent<AudioSource>();
+
+        deathGrowlObservedLowPassCutoff = Mathf.Max(10f, deathGrowlObservedLowPassCutoff);
+    }
+
+    private void ApplyDeathAudioTemplate(AudioSource targetSource, AudioSource templateSource)
+    {
+        if (targetSource == null)
+            return;
+
+        if (templateSource != null)
+        {
+            targetSource.outputAudioMixerGroup = templateSource.outputAudioMixerGroup;
+            targetSource.priority = templateSource.priority;
+            targetSource.panStereo = templateSource.panStereo;
+            targetSource.spatialBlend = templateSource.spatialBlend;
+            targetSource.reverbZoneMix = templateSource.reverbZoneMix;
+            targetSource.bypassEffects = templateSource.bypassEffects;
+            targetSource.bypassListenerEffects = templateSource.bypassListenerEffects;
+            targetSource.bypassReverbZones = templateSource.bypassReverbZones;
+            targetSource.ignoreListenerPause = templateSource.ignoreListenerPause;
+            targetSource.ignoreListenerVolume = templateSource.ignoreListenerVolume;
+            targetSource.rolloffMode = templateSource.rolloffMode;
+            targetSource.minDistance = templateSource.minDistance;
+            targetSource.maxDistance = templateSource.maxDistance;
+            targetSource.dopplerLevel = templateSource.dopplerLevel;
+            targetSource.spread = templateSource.spread;
+            return;
+        }
+
+        targetSource.spatialBlend = 1f;
+        targetSource.rolloffMode = AudioRolloffMode.Linear;
+        targetSource.minDistance = Mathf.Max(0.01f, deathGrowlMinDistance);
+        targetSource.maxDistance = Mathf.Max(targetSource.minDistance, deathGrowlMaxDistance);
+        targetSource.dopplerLevel = 0f;
+    }
+
+    private void RegisterDeathGrowlAsExteriorAudio(AudioSource audioSource)
+    {
+        if (audioSource == null)
+            return;
+
+        TrainObservationAudioSystem observationAudioSystem = FindObjectOfType<TrainObservationAudioSystem>();
+        if (observationAudioSystem == null)
+            return;
+
+        observationAudioSystem.RegisterRuntimeExteriorSource(
+            audioSource,
+            Mathf.Max(0f, deathGrowlVolume),
+            deathGrowlObservedVolumeMultiplier,
+            deathGrowlObservedLowPassCutoff);
     }
 }

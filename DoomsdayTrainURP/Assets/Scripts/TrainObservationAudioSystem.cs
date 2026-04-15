@@ -188,6 +188,38 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
             audioSourceSettings[i].VolumeMultiplier = 1f;
     }
 
+    public void RegisterRuntimeExteriorSource(
+        AudioSource source,
+        float baseVolume,
+        float observedVolumeMultiplier = 0f,
+        float observedLowPassCutoff = 900f)
+    {
+        if (source == null)
+            return;
+
+        TrainObservationExteriorAudioEmitter exteriorEmitter =
+            source.GetComponent<TrainObservationExteriorAudioEmitter>();
+        if (exteriorEmitter == null)
+            exteriorEmitter = source.gameObject.AddComponent<TrainObservationExteriorAudioEmitter>();
+
+        exteriorEmitter.Configure(baseVolume, observedVolumeMultiplier, observedLowPassCutoff);
+
+        TryTrackSource(source);
+
+        for (int i = 0; i < trackedSources.Count; i++)
+        {
+            TrackedSource tracked = trackedSources[i];
+            if (tracked.Source != source)
+                continue;
+
+            tracked.ExteriorEmitter = exteriorEmitter;
+            tracked.Setting = GetOrCreateSetting(source);
+            tracked.LastKnownBaseVolume = exteriorEmitter.BaseVolume;
+            ApplyImmediateObservationState(tracked);
+            break;
+        }
+    }
+
     private void CacheReferences()
     {
         if (trainController == null)
@@ -345,6 +377,43 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
 
         tracked.LowPassFilter.cutoffFrequency = defaultExteriorLowPassCutoff;
         return tracked.LowPassFilter;
+    }
+
+    private void ApplyImmediateObservationState(TrackedSource tracked)
+    {
+        if (tracked == null || tracked.Source == null)
+            return;
+
+        bool isObserving = trainController != null && trainController.IsObserving;
+        float targetObservationMultiplier;
+        float targetCutoff;
+
+        if (tracked.ExteriorEmitter != null)
+        {
+            targetObservationMultiplier = isObserving
+                ? tracked.ExteriorEmitter.ObservedVolumeMultiplier
+                : 1f;
+            targetCutoff = isObserving
+                ? tracked.ExteriorEmitter.ObservedLowPassCutoff
+                : defaultExteriorLowPassCutoff;
+        }
+        else
+        {
+            targetObservationMultiplier = isObserving ? observedExteriorVolumeMultiplier : 1f;
+            targetCutoff = isObserving ? observedExteriorLowPassCutoff : defaultExteriorLowPassCutoff;
+        }
+
+        tracked.LastAppliedObservationMultiplier = targetObservationMultiplier;
+        float effectiveVolume = tracked.LastKnownBaseVolume *
+                                targetObservationMultiplier *
+                                GetInspectorMultiplier(tracked.Setting);
+        tracked.Source.volume = effectiveVolume;
+        tracked.LastOutputVolume = effectiveVolume;
+
+        AudioLowPassFilter lowPass = GetOrCreateLowPassFilter(tracked);
+        lowPass.enabled = true;
+        lowPass.cutoffFrequency = targetCutoff;
+        lowPass.lowpassResonanceQ = 1f;
     }
 
     private float GetInspectorMultiplier(AudioSourceSetting setting)

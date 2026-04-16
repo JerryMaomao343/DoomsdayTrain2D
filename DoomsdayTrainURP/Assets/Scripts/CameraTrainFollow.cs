@@ -97,6 +97,9 @@ public class CameraTrainFollow : MonoBehaviour
     private bool hasCharacterTrackedState;
     private float runtimeCharacterFocusViewportX;
     private float runtimeCharacterFocusViewportY;
+    private bool hasCachedCharacterCameraReference;
+    private Vector3 cachedCharacterCameraOffset;
+    private Quaternion cachedCharacterCameraRotation;
 
     void Awake()
     {
@@ -135,6 +138,8 @@ public class CameraTrainFollow : MonoBehaviour
         fireNoiseOffsetY = Random.Range(100f, 200f);
         fireNoiseOffsetRZ = Random.Range(100f, 200f);
         lastInputTime = -returnDelay;
+
+        CacheInitialCharacterCameraReference();
     }
 
     void DisableAnchorCamera(Transform anchor)
@@ -278,7 +283,7 @@ public class CameraTrainFollow : MonoBehaviour
         }
 
         Vector3 focusPosition = hasCharacterFocusPose
-            ? characterTrackedPosition + characterFocusCameraOffset
+            ? characterTrackedLookTarget + characterFocusCameraOffset
             : characterTrackedPosition + characterFocusTarget.TransformVector(characterCameraOffset);
         Quaternion focusRotation = hasCharacterFocusPose
             ? characterFocusRotation
@@ -343,16 +348,28 @@ public class CameraTrainFollow : MonoBehaviour
             return;
         }
 
-        Transform referenceTarget = FindCharacterCameraReferenceTarget(target);
-        characterFocusCameraOffset = characterCameraAnchor.position - referenceTarget.position;
-        characterFocusRotation = characterCameraAnchor.rotation;
+        if (!hasCachedCharacterCameraReference)
+            CacheInitialCharacterCameraReference();
+
+        if (!hasCachedCharacterCameraReference)
+        {
+            hasCharacterFocusPose = false;
+            return;
+        }
+
+        characterFocusCameraOffset = cachedCharacterCameraOffset;
+        characterFocusRotation = cachedCharacterCameraRotation;
         hasCharacterFocusPose = true;
     }
 
-    Transform FindCharacterCameraReferenceTarget(Transform fallbackTarget)
+    void CacheInitialCharacterCameraReference()
     {
+        ResolveCharacterCameraAnchor();
+        if (characterCameraAnchor == null)
+            return;
+
         CharacterSelection[] characters = FindObjectsOfType<CharacterSelection>();
-        Transform bestTarget = fallbackTarget;
+        CharacterSelection bestCharacter = null;
         float bestScore = float.PositiveInfinity;
 
         foreach (CharacterSelection character in characters)
@@ -360,23 +377,32 @@ public class CameraTrainFollow : MonoBehaviour
             if (character == null || character.FocusTarget == null)
                 continue;
 
-            Vector3 toCharacter = character.FocusTarget.position + character.CameraFocusOffset - characterCameraAnchor.position;
-            float distance = toCharacter.magnitude;
-            if (distance <= 0.001f)
-                continue;
+            Vector3 lookTarget = character.FocusTarget.position + character.CameraFocusOffset;
+            Vector3 toLookTarget = lookTarget - characterCameraAnchor.position;
+            float distanceScore = toLookTarget.sqrMagnitude;
+            if (distanceScore <= 0.0001f)
+            {
+                bestCharacter = character;
+                break;
+            }
 
-            Vector3 direction = toCharacter / distance;
-            float centerMiss = Vector3.Cross(characterCameraAnchor.forward, direction).sqrMagnitude;
-            float behindPenalty = Vector3.Dot(characterCameraAnchor.forward, direction) < 0f ? 10f : 0f;
-            float score = centerMiss + behindPenalty;
+            Vector3 direction = toLookTarget.normalized;
+            float alignmentPenalty = Mathf.Max(0f, 1f - Vector3.Dot(characterCameraAnchor.forward, direction));
+            float score = distanceScore + alignmentPenalty * 2f;
             if (score < bestScore)
             {
                 bestScore = score;
-                bestTarget = character.FocusTarget;
+                bestCharacter = character;
             }
         }
 
-        return bestTarget != null ? bestTarget : fallbackTarget;
+        if (bestCharacter == null)
+            return;
+
+        Vector3 referenceLookTarget = bestCharacter.FocusTarget.position + bestCharacter.CameraFocusOffset;
+        cachedCharacterCameraOffset = characterCameraAnchor.position - referenceLookTarget;
+        cachedCharacterCameraRotation = characterCameraAnchor.rotation;
+        hasCachedCharacterCameraReference = true;
     }
 
     void ApplyAmbientShake()

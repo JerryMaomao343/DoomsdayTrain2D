@@ -49,6 +49,7 @@ public class UIManager : MonoBehaviour
     private Tween pilotButtonFadeTween;
     private Tween trainButtonFadeTween;
     private GameObject backdrop;
+    private Canvas ownerCanvas;
 
     public bool HasBlockingMenuOpen => pilotOpen || trainOpen;
     public bool HasCharacterPanelOpen => characterOpen;
@@ -79,6 +80,9 @@ public class UIManager : MonoBehaviour
     {
         if (uiAudioRouter == null)
             uiAudioRouter = GetComponent<UIAudioRouter>();
+
+        if (ownerCanvas == null)
+            ownerCanvas = GetComponentInParent<Canvas>();
 
         pilotButtonCanvasGroup = EnsureCanvasGroup(pilotButton, pilotButtonCanvasGroup);
         trainButtonCanvasGroup = EnsureCanvasGroup(trainButton, trainButtonCanvasGroup);
@@ -312,6 +316,7 @@ public class UIManager : MonoBehaviour
             return;
 
         characterPanelView?.Bind(character.ProfileData);
+        Vector2 playerViewport = GetCharacterPlayerViewport();
 
         if (pilotOpen)
             Collapse(pilotPanelRoot, pilotButton, ref pilotOpen, ref pilotTween);
@@ -319,7 +324,7 @@ public class UIManager : MonoBehaviour
         if (trainOpen)
             Collapse(trainPanelRoot, trainButton, ref trainOpen, ref trainTween);
 
-        TrainController.Instance?.FocusOnCharacter(character);
+        TrainController.Instance?.FocusOnCharacter(character, playerViewport);
 
         if (playSound)
             uiAudioRouter?.PlayPanel();
@@ -367,6 +372,29 @@ public class UIManager : MonoBehaviour
         });
 
         characterTween = sequence;
+    }
+
+    Vector2 GetCharacterPlayerViewport()
+    {
+        if (characterPanelRoot == null || characterPanelView == null)
+            return new Vector2(0.2f, 0.5f);
+
+        bool wasActive = characterPanelRoot.gameObject.activeSelf;
+        Vector2 originalPosition = characterPanelRoot.anchoredPosition;
+
+        characterPanelRoot.gameObject.SetActive(true);
+        characterPanelRoot.anchoredPosition = characterPanelShownPosition;
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(characterPanelRoot);
+
+        Vector2 viewport = new Vector2(0.2f, 0.5f);
+        characterPanelView.TryGetPlayerViewportPosition(ownerCanvas, out viewport);
+
+        characterPanelRoot.anchoredPosition = originalPosition;
+        if (!wasActive)
+            characterPanelRoot.gameObject.SetActive(false);
+
+        return viewport;
     }
 
     public void HideCharacterPanel(bool playSound = true)

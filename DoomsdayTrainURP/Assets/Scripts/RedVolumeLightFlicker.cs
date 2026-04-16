@@ -1,6 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
 [DisallowMultipleComponent]
 public sealed class RedVolumeLightFlicker : MonoBehaviour
 {
@@ -38,11 +42,13 @@ public sealed class RedVolumeLightFlicker : MonoBehaviour
         breathAmplitudeRange.x = Mathf.Clamp01(breathAmplitudeRange.x);
         breathAmplitudeRange.y = Mathf.Clamp(breathAmplitudeRange.y, breathAmplitudeRange.x, 1f);
 
+        ClearStaticFlagsRecursively(transform);
         AutoResolveBeamRenderers();
     }
 
     private void Awake()
     {
+        ClearStaticFlagsRecursively(transform);
         AutoResolveBeamRenderers();
         CacheRuntimeMaterials();
         InitializeRandomProfile();
@@ -154,5 +160,25 @@ public sealed class RedVolumeLightFlicker : MonoBehaviour
 
             material.SetFloat(IntensityId, targetIntensity);
         }
+    }
+
+    private static void ClearStaticFlagsRecursively(Transform root)
+    {
+        if (root == null)
+            return;
+
+        for (int i = 0; i < root.childCount; i++)
+            ClearStaticFlagsRecursively(root.GetChild(i));
+
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+        {
+            GameObjectUtility.SetStaticEditorFlags(root.gameObject, 0);
+            EditorUtility.SetDirty(root.gameObject);
+            return;
+        }
+#endif
+
+        root.gameObject.isStatic = false;
     }
 }

@@ -418,15 +418,16 @@ public class TrainController : MonoBehaviour
         }
     }
 
-    public void FocusOnCharacter(CharacterSelection character)
+    public void FocusOnCharacter(CharacterSelection character, Vector2? viewportPosition = null)
     {
         if (character == null || cameraFollow == null)
             return;
 
+        Vector2 targetViewport = viewportPosition ?? new Vector2(0.2f, 0.5f);
         if (cameraFollow.IsCharacterFocusActive)
-            cameraFollow.RetargetCharacterFocus(character.FocusTarget, character.CameraFocusOffset, cameraSwitchDuration, 0.2f);
+            cameraFollow.RetargetCharacterFocus(character.FocusTarget, character.CameraFocusOffset, cameraSwitchDuration, targetViewport.x, targetViewport.y);
         else
-            cameraFollow.EnterCharacterFocus(character.FocusTarget, character.CameraFocusOffset, cameraSwitchDuration, 0.2f);
+            cameraFollow.EnterCharacterFocus(character.FocusTarget, character.CameraFocusOffset, cameraSwitchDuration, targetViewport.x, targetViewport.y);
     }
 
     public void ClearCharacterFocus()

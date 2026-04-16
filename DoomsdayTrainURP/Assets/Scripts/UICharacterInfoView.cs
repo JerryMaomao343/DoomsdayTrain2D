@@ -59,6 +59,7 @@ public class UICharacterInfoView : MonoBehaviour
     [Header("Header")]
     [SerializeField] private TMP_Text nameText;
     [SerializeField] private TMP_Text careerText;
+    [SerializeField] private RectTransform playerPoint;
 
     [Header("Level")]
     [SerializeField] private TMP_Text levelNumberText;
@@ -168,6 +169,7 @@ public class UICharacterInfoView : MonoBehaviour
     {
         nameText = nameText != null ? nameText : FindTMP("NameText");
         careerText = careerText != null ? careerText : FindTMP("CareerText");
+        playerPoint = playerPoint != null ? playerPoint : FindRect("PlayerPoint");
         levelNumberText = levelNumberText != null ? levelNumberText : FindTMP("UILevelPanel/LevelNumberText");
         levelFillImage = levelFillImage != null ? levelFillImage : FindImage("UILevelPanel/LevelBar/LevelInner");
         attackText = attackText != null ? attackText : FindTMP("UIAttributePanel/UIAttributeSlot_Attack/Text (TMP)");
@@ -189,6 +191,26 @@ public class UICharacterInfoView : MonoBehaviour
             defaultMoodIcon = moodIconImage.sprite;
     }
 
+    public bool TryGetPlayerViewportPosition(Canvas canvas, out Vector2 viewportPosition)
+    {
+        viewportPosition = new Vector2(0.2f, 0.5f);
+        if (playerPoint == null)
+            return false;
+
+        Camera uiCamera = null;
+        if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            uiCamera = canvas.worldCamera;
+
+        Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(uiCamera, playerPoint.position);
+        if (Screen.width <= 0 || Screen.height <= 0)
+            return false;
+
+        viewportPosition = new Vector2(
+            Mathf.Clamp01(screenPoint.x / Screen.width),
+            Mathf.Clamp01(screenPoint.y / Screen.height));
+        return true;
+    }
+
     TMP_Text FindTMP(string path)
     {
         Transform target = transform.Find(path);
@@ -199,6 +221,12 @@ public class UICharacterInfoView : MonoBehaviour
     {
         Transform target = transform.Find(path);
         return target != null ? target.GetComponent<Image>() : null;
+    }
+
+    RectTransform FindRect(string path)
+    {
+        Transform target = transform.Find(path);
+        return target as RectTransform;
     }
 
     static void SetText(TMP_Text textComponent, string value)

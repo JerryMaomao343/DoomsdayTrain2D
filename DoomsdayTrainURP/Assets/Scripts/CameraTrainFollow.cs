@@ -8,6 +8,7 @@ public class CameraTrainFollow : MonoBehaviour
     [Header("Orbit Camera")]
     public Vector3 focusOffset = new Vector3(0f, 0f, 0f);
     [SerializeField] private Transform overviewAnchor;
+    [SerializeField] private Transform overviewPivotAnchor;
 
     [Header("Drag Offset")]
     public float maxOffsetAngle = 10f;
@@ -38,6 +39,12 @@ public class CameraTrainFollow : MonoBehaviour
     public float fireShakeNoiseSpeed = 24f;
     public float fireShakeRecoveryDuration = 0.3f;
 
+    [Header("Debug")]
+    [SerializeField] private bool drawRotationPivotDebug = true;
+    [SerializeField] private float debugPivotSize = 0.45f;
+    [SerializeField] private Color debugPivotColor = new Color(1f, 0.35f, 0.1f, 1f);
+    [SerializeField] private Color debugCameraLinkColor = new Color(0.2f, 0.85f, 1f, 1f);
+
     public float ShakeDampen { get; set; } = 1f;
     public bool IsCharacterFocusActive => currentViewMode == CameraViewMode.CharacterFocus || characterFocusBlend > 0.001f;
 
@@ -50,10 +57,8 @@ public class CameraTrainFollow : MonoBehaviour
 
     private CameraViewMode currentViewMode = CameraViewMode.Orbit;
 
-    private float orbitRadius;
-    private float orbitHeight;
-    private float orbitYaw;
     private Vector3 overviewAnchorOffset;
+    private Vector3 overviewPivotOffset;
     private Vector3 observeAnchorOffset;
 
     private Vector3 focusPoint;
@@ -90,6 +95,8 @@ public class CameraTrainFollow : MonoBehaviour
     private float characterFocusBlend;
     private bool hasCharacterFocusPose;
     private bool hasCharacterTrackedState;
+    private float runtimeCharacterFocusViewportX;
+    private float runtimeCharacterFocusViewportY;
 
     void Awake()
     {
@@ -103,15 +110,14 @@ public class CameraTrainFollow : MonoBehaviour
 
     void Start()
     {
+        runtimeCharacterFocusViewportX = characterFocusViewportX;
+        runtimeCharacterFocusViewportY = characterFocusViewportY;
+
         if (overviewAnchor != null)
-        {
-            Vector3 lookTarget = focusPoint + focusOffset;
-            overviewAnchorOffset = overviewAnchor.position - lookTarget;
-            Vector3 delta = overviewAnchorOffset;
-            orbitHeight = delta.y;
-            orbitRadius = new Vector2(delta.x, delta.z).magnitude;
-            orbitYaw = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
-        }
+            overviewAnchorOffset = overviewAnchor.position - (focusPoint + focusOffset);
+
+        if (overviewPivotAnchor != null)
+            overviewPivotOffset = overviewPivotAnchor.position - (focusPoint + focusOffset);
 
         if (observeAnchor != null)
         {
@@ -167,14 +173,10 @@ public class CameraTrainFollow : MonoBehaviour
         if (Mathf.Abs(pitchOffset) < 0.01f && targetPitchOffset == 0f)
             pitchOffset = 0f;
 
-        float finalYaw = (orbitYaw + yawOffset) * Mathf.Deg2Rad;
         Vector3 orbitLookTarget = focusPoint + focusOffset;
-        Vector3 orbitPos = orbitLookTarget + new Vector3(
-            Mathf.Sin(finalYaw) * orbitRadius,
-            orbitHeight + pitchOffset * 0.5f,
-            Mathf.Cos(finalYaw) * orbitRadius
-        );
-        Quaternion orbitLookRot = Quaternion.LookRotation(orbitLookTarget - orbitPos);
+        Vector3 orbitPos;
+        Quaternion orbitLookRot;
+        CalculateOverviewCameraPose(orbitLookTarget, out orbitPos, out orbitLookRot);
 
         panOffset = Vector3.Lerp(panOffset, targetPanOffset, Time.deltaTime * dragDamping);
 
@@ -185,6 +187,8 @@ public class CameraTrainFollow : MonoBehaviour
         Quaternion targetRotation = Quaternion.Slerp(orbitLookRot, observeRotation, observeBlend);
 
         ApplyCharacterFocus(ref targetPosition, ref targetRotation);
+
+        DrawRotationPivotDebug(ResolveOverviewPivot(orbitLookTarget), orbitPos);
 
         transform.position = targetPosition;
         transform.rotation = targetRotation;
@@ -198,11 +202,58 @@ public class CameraTrainFollow : MonoBehaviour
         if (overviewAnchor != null)
             overviewAnchor.position = focusPoint + focusOffset + overviewAnchorOffset;
 
+        if (overviewPivotAnchor != null)
+            overviewPivotAnchor.position = focusPoint + focusOffset + overviewPivotOffset;
+
         if (observeAnchor != null)
         {
             observeAnchor.position = focusPoint + observeAnchorOffset;
             observeAnchor.rotation = observeRotation;
         }
+    }
+
+    void CalculateOverviewCameraPose(Vector3 orbitLookTarget, out Vector3 orbitPos, out Quaternion orbitLookRot)
+    {
+        if (overviewAnchor != null)
+        {
+            Vector3 orbitPivot = ResolveOverviewPivot(orbitLookTarget);
+            Quaternion baseRotation = overviewAnchor.rotation;
+            Quaternion yawRotation = Quaternion.AngleAxis(yawOffset, Vector3.up);
+            Quaternion yawAppliedRotation = yawRotation * baseRotation;
+            Quaternion pitchRotation = Quaternion.AngleAxis(-pitchOffset, yawAppliedRotation * Vector3.right);
+            orbitLookRot = pitchRotation * yawAppliedRotation;
+
+            Vector3 anchorOffsetFromPivot = overviewAnchor.position - orbitPivot;
+            Quaternion orbitOffsetRotation = pitchRotation * yawRotation;
+            orbitPos = orbitPivot + orbitOffsetRotation * anchorOffsetFromPivot;
+            return;
+        }
+
+        orbitPos = transform.position;
+        Vector3 toTarget = orbitLookTarget - orbitPos;
+        orbitLookRot = toTarget.sqrMagnitude > 0.0001f
+            ? Quaternion.LookRotation(toTarget.normalized, Vector3.up)
+            : transform.rotation;
+    }
+
+    Vector3 ResolveOverviewPivot(Vector3 fallbackPivot)
+    {
+        if (overviewPivotAnchor != null)
+            return overviewPivotAnchor.position;
+
+        return fallbackPivot;
+    }
+
+    void DrawRotationPivotDebug(Vector3 pivot, Vector3 orbitCameraPosition)
+    {
+        if (!drawRotationPivotDebug)
+            return;
+
+        float size = Mathf.Max(0.01f, debugPivotSize);
+        Debug.DrawLine(pivot - Vector3.right * size, pivot + Vector3.right * size, debugPivotColor);
+        Debug.DrawLine(pivot - Vector3.up * size, pivot + Vector3.up * size, debugPivotColor);
+        Debug.DrawLine(pivot - Vector3.forward * size, pivot + Vector3.forward * size, debugPivotColor);
+        Debug.DrawLine(pivot, orbitCameraPosition, debugCameraLinkColor);
     }
 
     void ApplyCharacterFocus(ref Vector3 position, ref Quaternion rotation)
@@ -261,8 +312,8 @@ public class CameraTrainFollow : MonoBehaviour
 
         float verticalHalfFov = cameraToUse.fieldOfView * 0.5f * Mathf.Deg2Rad;
         float horizontalHalfFov = Mathf.Atan(Mathf.Tan(verticalHalfFov) * Mathf.Max(0.01f, cameraToUse.aspect));
-        float desiredNdcX = Mathf.Clamp01(characterFocusViewportX) * 2f - 1f;
-        float desiredNdcY = Mathf.Clamp01(characterFocusViewportY) * 2f - 1f;
+        float desiredNdcX = Mathf.Clamp01(runtimeCharacterFocusViewportX) * 2f - 1f;
+        float desiredNdcY = Mathf.Clamp01(runtimeCharacterFocusViewportY) * 2f - 1f;
         float desiredLocalX = desiredNdcX * localLookTarget.z * Mathf.Tan(horizontalHalfFov);
         float desiredLocalY = desiredNdcY * localLookTarget.z * Mathf.Tan(verticalHalfFov);
         float rightShift = localLookTarget.x - desiredLocalX;
@@ -458,13 +509,15 @@ public class CameraTrainFollow : MonoBehaviour
         }
     }
 
-    public void EnterCharacterFocus(Transform target, Vector3 followOffset, float duration, float viewportX = 0.2f)
+    public void EnterCharacterFocus(Transform target, Vector3 followOffset, float duration, float viewportX = 0.2f, float viewportY = 0.5f)
     {
         if (target == null)
             return;
 
         characterFocusTarget = target;
         characterFocusOffset = followOffset;
+        runtimeCharacterFocusViewportX = viewportX;
+        runtimeCharacterFocusViewportY = viewportY;
         CaptureCharacterFocusPose(target);
 
         if (!hasCharacterTrackedState || characterFocusBlend <= 0.001f)
@@ -480,13 +533,15 @@ public class CameraTrainFollow : MonoBehaviour
             .SetEase(Ease.InOutQuad);
     }
 
-    public void RetargetCharacterFocus(Transform target, Vector3 followOffset, float duration, float viewportX = 0.2f)
+    public void RetargetCharacterFocus(Transform target, Vector3 followOffset, float duration, float viewportX = 0.2f, float viewportY = 0.5f)
     {
         if (target == null)
             return;
 
         characterFocusTarget = target;
         characterFocusOffset = followOffset;
+        runtimeCharacterFocusViewportX = viewportX;
+        runtimeCharacterFocusViewportY = viewportY;
         CaptureCharacterFocusPose(target);
         currentViewMode = CameraViewMode.CharacterFocus;
 

@@ -3,6 +3,10 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
 public class UIManager : MonoBehaviour
 {
     [Header("Buttons")]
@@ -13,6 +17,7 @@ public class UIManager : MonoBehaviour
     [SerializeField] private GameObject pilotPanelPrefab;
     [SerializeField] private GameObject trainPanelPrefab;
     [SerializeField] private GameObject characterPanelPrefab;
+    [SerializeField] private GameObject mapPanelPrefab;
 
     [Header("Panel Offsets")]
     [SerializeField] private Vector2 pilotPanelOffset;
@@ -29,18 +34,24 @@ public class UIManager : MonoBehaviour
     [Header("Audio")]
     [SerializeField] private UIAudioRouter uiAudioRouter;
 
+    [Header("Travel")]
+    [SerializeField] private GroundBiomeTravelController biomeTravelController;
+
     private RectTransform pilotPanelRoot;
     private RectTransform trainPanelRoot;
     private RectTransform characterPanelRoot;
+    private RectTransform mapPanelRoot;
     private CanvasGroup characterPanelCanvasGroup;
     private Vector2 characterPanelShownPosition;
     private Vector2 characterPanelHiddenPosition;
     private UICharacterInfoView characterPanelView;
+    private UIMapPanelView mapPanelView;
     private PilotPanelView pilotPanelView;
     private TrainPanelView trainPanelView;
     private bool pilotOpen;
     private bool trainOpen;
     private bool characterOpen;
+    private bool mapOpen;
     private Tween pilotTween;
     private Tween trainTween;
     private Tween characterTween;
@@ -51,7 +62,7 @@ public class UIManager : MonoBehaviour
     private GameObject backdrop;
     private Canvas ownerCanvas;
 
-    public bool HasBlockingMenuOpen => pilotOpen || trainOpen;
+    public bool HasBlockingMenuOpen => pilotOpen || trainOpen || mapOpen;
     public bool HasCharacterPanelOpen => characterOpen;
     public bool IsAnyPanelOpen => HasBlockingMenuOpen || HasCharacterPanelOpen;
 
@@ -70,6 +81,7 @@ public class UIManager : MonoBehaviour
         pilotPanelRoot = InstantiatePanel<PilotPanelView>(pilotPanelPrefab, pilotButton, true, pilotPanelOffset, out pilotPanelView);
         trainPanelRoot = InstantiatePanel<TrainPanelView>(trainPanelPrefab, trainButton, false, trainPanelOffset, out trainPanelView);
         characterPanelRoot = InstantiateCharacterPanel(characterPanelPrefab);
+        mapPanelRoot = InstantiateMapPanel(mapPanelPrefab);
 
         WirePilotPanel();
         WireTrainPanel();
@@ -83,6 +95,14 @@ public class UIManager : MonoBehaviour
 
         if (ownerCanvas == null)
             ownerCanvas = GetComponentInParent<Canvas>();
+
+        if (biomeTravelController == null)
+            biomeTravelController = FindObjectOfType<GroundBiomeTravelController>();
+
+#if UNITY_EDITOR
+        if (mapPanelPrefab == null)
+            mapPanelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/UI/UIMapPanel.prefab");
+#endif
 
         pilotButtonCanvasGroup = EnsureCanvasGroup(pilotButton, pilotButtonCanvasGroup);
         trainButtonCanvasGroup = EnsureCanvasGroup(trainButton, trainButtonCanvasGroup);
@@ -168,17 +188,38 @@ public class UIManager : MonoBehaviour
         return panelRect;
     }
 
+    RectTransform InstantiateMapPanel(GameObject prefab)
+    {
+        if (prefab == null)
+            return null;
+
+        GameObject panelObject = Instantiate(prefab, transform);
+        mapPanelView = panelObject.GetComponent<UIMapPanelView>();
+        if (mapPanelView == null)
+            mapPanelView = panelObject.AddComponent<UIMapPanelView>();
+
+        RectTransform panelRect = panelObject.GetComponent<RectTransform>();
+        if (panelRect == null)
+            return null;
+
+        panelRect.anchorMin = Vector2.zero;
+        panelRect.anchorMax = Vector2.one;
+        panelRect.offsetMin = Vector2.zero;
+        panelRect.offsetMax = Vector2.zero;
+        panelRect.localScale = Vector3.one;
+        panelObject.SetActive(false);
+
+        mapPanelView.Initialize(biomeTravelController, CloseMapPanel, uiAudioRouter);
+        return panelRect;
+    }
+
     void WirePilotPanel()
     {
         if (pilotPanelView == null)
             return;
 
         BindButton(pilotPanelView.BrakeButton, () => TrainController.Instance?.Brake(), UISfxCue.DefaultAction);
-        BindButton(pilotPanelView.MapButton, () =>
-        {
-            FindObjectOfType<DebugEncounterEventController>()?.TriggerMovingChaseEncounter();
-            CloseAll();
-        }, UISfxCue.DefaultAction);
+        BindButton(pilotPanelView.MapButton, OpenMapPanel, UISfxCue.DefaultAction);
         BindButton(pilotPanelView.ContinueButton, () =>
         {
             TrainController.Instance?.Resume();
@@ -216,6 +257,9 @@ public class UIManager : MonoBehaviour
         if (trainOpen)
             Collapse(trainPanelRoot, trainButton, ref trainOpen, ref trainTween);
 
+        if (mapOpen)
+            CloseMapPanel();
+
         CharacterSelection.DeselectCurrent();
         HideCharacterPanel(false);
     }
@@ -231,12 +275,19 @@ public class UIManager : MonoBehaviour
 
     void HideBackdrop()
     {
-        if (backdrop != null && !pilotOpen && !trainOpen && !characterOpen)
+        if (backdrop != null && !pilotOpen && !trainOpen && !characterOpen && !mapOpen)
             backdrop.SetActive(false);
     }
 
     void RefreshRootButtonsVisibility()
     {
+        if (mapOpen)
+        {
+            SetButtonHiddenInstant(pilotButton, pilotButtonCanvasGroup, ref pilotButtonFadeTween);
+            SetButtonHiddenInstant(trainButton, trainButtonCanvasGroup, ref trainButtonFadeTween);
+            return;
+        }
+
         if (pilotOpen)
         {
             SetButtonHiddenInstant(pilotButton, pilotButtonCanvasGroup, ref pilotButtonFadeTween);
@@ -323,6 +374,9 @@ public class UIManager : MonoBehaviour
 
         if (trainOpen)
             Collapse(trainPanelRoot, trainButton, ref trainOpen, ref trainTween);
+
+        if (mapOpen)
+            CloseMapPanel();
 
         TrainController.Instance?.FocusOnCharacter(character, playerViewport);
 
@@ -478,6 +532,58 @@ public class UIManager : MonoBehaviour
         Expand(trainPanelRoot, trainButton, ref trainOpen, ref trainTween);
     }
 
+    public void OpenMapPanel()
+    {
+        if (mapPanelRoot == null || mapPanelView == null)
+            return;
+
+        TrainController trainController = TrainController.Instance;
+        if (trainController == null || trainController.CurrentState != TrainCycleState.Moving)
+            return;
+
+        if (mapOpen)
+            return;
+
+        if (characterOpen)
+        {
+            CharacterSelection.DeselectCurrent();
+            HideCharacterPanel(false);
+        }
+
+        if (pilotOpen)
+            Collapse(pilotPanelRoot, pilotButton, ref pilotOpen, ref pilotTween);
+
+        if (trainOpen)
+            Collapse(trainPanelRoot, trainButton, ref trainOpen, ref trainTween);
+
+        mapOpen = true;
+        RefreshRootButtonsVisibility();
+        ShowBackdrop();
+        mapPanelRoot.gameObject.SetActive(true);
+        mapPanelRoot.SetAsLastSibling();
+        mapPanelView.Initialize(biomeTravelController, CloseMapPanel, uiAudioRouter);
+        mapPanelView.PlayOpen();
+    }
+
+    public void CloseMapPanel()
+    {
+        if (!mapOpen || mapPanelRoot == null || mapPanelView == null)
+            return;
+
+        mapOpen = false;
+        mapPanelView.PlayClose(() =>
+        {
+            RefreshRootButtonsVisibility();
+            HideBackdrop();
+        });
+    }
+
+    void Update()
+    {
+        if (mapOpen && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace)))
+            CloseMapPanel();
+    }
+
     void Expand(RectTransform panel, Button button, ref bool isOpen, ref Tween tween)
     {
         if (panel == null || button == null)
@@ -508,8 +614,11 @@ public class UIManager : MonoBehaviour
             .OnComplete(() =>
             {
                 panel.gameObject.SetActive(false);
-                RefreshRootButtonsVisibility();
-                HideBackdrop();
+                if (!mapOpen)
+                {
+                    RefreshRootButtonsVisibility();
+                    HideBackdrop();
+                }
             });
     }
 

@@ -1,4 +1,5 @@
 using DG.Tweening;
+using System;
 using UnityEngine;
 
 public class GroundScroller : MonoBehaviour
@@ -19,10 +20,17 @@ public class GroundScroller : MonoBehaviour
     [SerializeField] private Transform frontChunk;
     [SerializeField] private bool autoDiscoverChunks = true;
 
+    [Header("Chunk Content")]
+    [Tooltip("Turns initial chunk instances into stable moving slots and swaps visual content on recycled front chunks.")]
+    [SerializeField] private bool enableContentSwapping = true;
+    [SerializeField] private string contentRootName = "ChunkContent";
+
     private float originalSpeed;
     private float chunkSpacing;
     private float middleAnchorZ;
     private Tween speedTween;
+
+    public event Action<Transform> FrontChunkRecycled;
 
     public bool IsScrolling => scrollSpeed > 0.01f;
     public Vector3 ScrollVelocity => Vector3.forward * scrollSpeed;
@@ -45,6 +53,7 @@ public class GroundScroller : MonoBehaviour
         originalSpeed = scrollSpeed;
         chunkSpacing = ResolveChunkSpacing();
         middleAnchorZ = middleChunk != null ? middleChunk.position.z : transform.position.z;
+        NormalizeInitialChunkSlots();
     }
 
     void AutoDiscoverChunkReferences()
@@ -121,6 +130,7 @@ public class GroundScroller : MonoBehaviour
         lastChunk = newLast;
         middleChunk = newMiddle;
         frontChunk = recycledChunk;
+        FrontChunkRecycled?.Invoke(frontChunk);
     }
 
     public void StartBrake(float duration)
@@ -140,6 +150,72 @@ public class GroundScroller : MonoBehaviour
     public Vector3 GetScrollDelta(float deltaTime)
     {
         return ScrollVelocity * deltaTime;
+    }
+
+    public void ReplaceChunkContent(Transform chunk, GameObject contentPrefab)
+    {
+        if (!enableContentSwapping || chunk == null || contentPrefab == null)
+            return;
+
+        Transform contentRoot = EnsureContentRoot(chunk);
+        for (int i = contentRoot.childCount - 1; i >= 0; i--)
+            Destroy(contentRoot.GetChild(i).gameObject);
+
+        GameObject content = Instantiate(contentPrefab, contentRoot);
+        content.name = contentPrefab.name;
+        Transform contentTransform = content.transform;
+        contentTransform.localPosition = Vector3.zero;
+        contentTransform.localRotation = Quaternion.identity;
+        contentTransform.localScale = Vector3.one;
+        DisableNestedScrollers(content);
+    }
+
+    void NormalizeInitialChunkSlots()
+    {
+        if (!enableContentSwapping || !IsController)
+            return;
+
+        NormalizeChunkSlot(lastChunk);
+        NormalizeChunkSlot(middleChunk);
+        NormalizeChunkSlot(frontChunk);
+    }
+
+    void NormalizeChunkSlot(Transform chunk)
+    {
+        if (chunk == null || chunk.Find(contentRootName) != null)
+            return;
+
+        GameObject contentRootObject = new GameObject(contentRootName);
+        Transform contentRoot = contentRootObject.transform;
+        contentRoot.SetParent(chunk, false);
+
+        for (int i = chunk.childCount - 2; i >= 0; i--)
+        {
+            Transform child = chunk.GetChild(i);
+            child.SetParent(contentRoot, true);
+        }
+    }
+
+    Transform EnsureContentRoot(Transform chunk)
+    {
+        Transform contentRoot = chunk.Find(contentRootName);
+        if (contentRoot != null)
+            return contentRoot;
+
+        GameObject contentRootObject = new GameObject(contentRootName);
+        contentRoot = contentRootObject.transform;
+        contentRoot.SetParent(chunk, false);
+        return contentRoot;
+    }
+
+    void DisableNestedScrollers(GameObject content)
+    {
+        GroundScroller[] nestedScrollers = content.GetComponentsInChildren<GroundScroller>(true);
+        for (int i = 0; i < nestedScrollers.Length; i++)
+        {
+            if (nestedScrollers[i] != this)
+                nestedScrollers[i].enabled = false;
+        }
     }
 
     void OnDestroy()

@@ -27,7 +27,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.84, y: 0.84, z: 1.18}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6551931433041721678}
@@ -45,30 +45,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 342809323311f144e85938d25277a668, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  beamRenderers:
-  - {fileID: 2565936046626862217}
-  trapezoidMesh: {fileID: 4300000, guid: 05b984cf960bb2342bbc036661409c5d, type: 2}
-  nearWidth: 0.18
-  farWidth: 1.35
-  nearDepth: 0.04
-  farDepth: 0.62
-  radialSegments: 16
-  rebuildMeshOnValidate: 1
-  baseIntensity: 1.55
-  flickerAmount: 0.42
-  flickerSpeed: 15
-  pulseExpansion: 0.12
-  pulseSpeed: 2.2
-  blackoutChance: 0.08
-  blackoutCutoff: 0.08
-  colorSwitchInterval: 0.7
-  colorBlendSpeed: 6
-  palette:
-  - {r: 0.35, g: 0.85, b: 1, a: 0.46}
-  - {r: 1, g: 0.46, b: 0.22, a: 0.42}
-  - {r: 0.55, g: 1, b: 0.45, a: 0.38}
-  - {r: 1, g: 0.85, b: 0.35, a: 0.44}
-  animateInEditMode: 0
+  targetRenderer: {fileID: 2565936046626862217}
+  billboardTarget: {fileID: 0}
+  lightColor: {r: 0.35, g: 0.85, b: 1, a: 0.28}
+  intensity: 0.9
+  faceCameraInPlayMode: 1
+  faceCameraInEditMode: 1
+  lockRoll: 1
+  planeSize: {x: 1.4, y: 3.6}
 --- !u!1 &8707774119577645973
 GameObject:
   m_ObjectHideFlags: 0
@@ -81,7 +65,7 @@ GameObject:
   - component: {fileID: 151071886465672089}
   - component: {fileID: 2565936046626862217}
   m_Layer: 0
-  m_Name: Beam_Volume
+  m_Name: Visual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -96,8 +80,8 @@ Transform:
   m_GameObject: {fileID: 8707774119577645973}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.05, y: 2.64, z: 0}
-  m_LocalScale: {x: 1.699248, y: 5.2, z: 1.0103636}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1.4, y: 3.6, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7092899176319775293}
@@ -109,7 +93,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8707774119577645973}
-  m_Mesh: {fileID: 4300000, guid: 05b984cf960bb2342bbc036661409c5d, type: 2}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!23 &2565936046626862217
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -130,7 +114,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3c95daad8ffc3d04ba67a189ea697deb, type: 2}
+  - {fileID: 2100000, guid: 09b2c15051b8e9c4e9f6c766725b1b5f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -139,7 +123,7 @@ MeshRenderer:
   m_LightProbeVolumeOverride: {fileID: 0}
   m_ScaleInLightmap: 1
   m_ReceiveGI: 1
-  m_PreserveUVs: 0
+  m_PreserveUVs: 1
   m_IgnoreNormalsForChartDetection: 0
   m_ImportantGI: 0
   m_StitchLightmapSeams: 1

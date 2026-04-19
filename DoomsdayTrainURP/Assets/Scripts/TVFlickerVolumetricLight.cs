@@ -6,224 +6,192 @@ public sealed class TVFlickerVolumetricLight : MonoBehaviour
 {
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
-    private const string BeamShaderName = "DoomsdayTrain/FakeVolumetricLight";
 
-    [Header("Beam Targets")]
-    [SerializeField] private MeshRenderer[] beamRenderers;
+    [Header("Target")]
+    [SerializeField] private Renderer targetRenderer;
+    [SerializeField] private Transform billboardTarget;
 
-    [Header("Flicker")]
-    [SerializeField] private float baseIntensity = 1.55f;
-    [SerializeField] private float flickerAmount = 0.42f;
-    [SerializeField] private float flickerSpeed = 15f;
-    [SerializeField, Range(0f, 1f)] private float blackoutChance = 0.08f;
-    [SerializeField] private float blackoutCutoff = 0.08f;
+    [Header("Look")]
+    [SerializeField, ColorUsage(true, true)] private Color lightColor = new Color(0.35f, 0.85f, 1f, 0.28f);
+    [SerializeField, Min(0f)] private float intensity = 1f;
+    [SerializeField] private bool faceCameraInPlayMode = true;
+    [SerializeField] private bool faceCameraInEditMode = true;
+    [SerializeField] private bool lockRoll = true;
 
-    [Header("Color Cycling")]
-    [SerializeField] private float colorSwitchInterval = 0.7f;
-    [SerializeField] private float colorBlendSpeed = 6f;
-    [SerializeField] private Color[] palette =
-    {
-        new Color(0.35f, 0.85f, 1f, 0.46f),
-        new Color(1f, 0.46f, 0.22f, 0.42f),
-        new Color(0.55f, 1f, 0.45f, 0.38f),
-        new Color(1f, 0.85f, 0.35f, 0.44f),
-    };
-
-    [Header("Preview")]
-    [SerializeField] private bool animateInEditMode;
+    [Header("Scale")]
+    [SerializeField] private Vector2 planeSize = new Vector2(1.4f, 3.6f);
 
     private MaterialPropertyBlock propertyBlock;
-    private float nextColorTime;
-    private int colorIndex;
-    private Color currentColor;
-    private Color targetColor;
-    private float randomSeed;
-#if UNITY_EDITOR
-    [System.NonSerialized] private bool editorRefreshQueued;
-#endif
+    private Transform cachedTransform;
+    private Transform targetTransform;
+
+    public Color LightColor
+    {
+        get => lightColor;
+        set
+        {
+            lightColor = value;
+            ApplyVisuals();
+        }
+    }
+
+    public float Intensity
+    {
+        get => intensity;
+        set
+        {
+            intensity = Mathf.Max(0f, value);
+            ApplyVisuals();
+        }
+    }
+
+    private void Reset()
+    {
+        cachedTransform = transform;
+        AutoAssignRenderer();
+        ApplyScale();
+        ApplyVisuals();
+    }
+
+    private void Awake()
+    {
+        cachedTransform = transform;
+        EnsurePropertyBlock();
+        AutoAssignRenderer();
+        ApplyScale();
+        ApplyVisuals();
+    }
 
     private void OnEnable()
     {
-        randomSeed = Random.value * 1000f;
-        propertyBlock = new MaterialPropertyBlock();
-        RefreshBeams();
-        PickNextColor(true);
-        ApplyVisuals(0f);
+        cachedTransform = transform;
+        EnsurePropertyBlock();
+        AutoAssignRenderer();
+        ApplyScale();
+        ApplyVisuals();
+        UpdateBillboard();
     }
 
     private void OnValidate()
     {
-        baseIntensity = Mathf.Max(0f, baseIntensity);
-        colorSwitchInterval = Mathf.Max(0.05f, colorSwitchInterval);
-        colorBlendSpeed = Mathf.Max(0.01f, colorBlendSpeed);
+        intensity = Mathf.Max(0f, intensity);
+        planeSize.x = Mathf.Max(0.01f, planeSize.x);
+        planeSize.y = Mathf.Max(0.01f, planeSize.y);
 
-        if (!isActiveAndEnabled)
-        {
-            return;
-        }
-
-#if UNITY_EDITOR
-        if (!Application.isPlaying)
-        {
-            QueueEditorRefresh();
-            return;
-        }
-#endif
-
-        RefreshBeams();
-        PickNextColor(true);
-        ApplyVisuals(0f);
+        cachedTransform = transform;
+        EnsurePropertyBlock();
+        AutoAssignRenderer();
+        ApplyScale();
+        ApplyVisuals();
+        UpdateBillboard();
     }
 
-    private void Update()
+    private void LateUpdate()
     {
-        if (!Application.isPlaying && !animateInEditMode)
-        {
-            return;
-        }
-
-        ApplyVisuals(GetCurrentTime());
+        UpdateBillboard();
     }
 
-    private void RefreshBeams()
+    private void AutoAssignRenderer()
     {
-        if (beamRenderers == null || beamRenderers.Length == 0)
+        if (targetRenderer == null)
         {
-            beamRenderers = System.Array.FindAll(
-                GetComponentsInChildren<MeshRenderer>(true),
-                IsBeamRenderer);
+            targetRenderer = GetComponentInChildren<Renderer>(true);
         }
 
-        for (int i = 0; i < beamRenderers.Length; i++)
-        {
-            if (beamRenderers[i] == null)
-            {
-                continue;
-            }
-        }
+        targetTransform = targetRenderer != null ? targetRenderer.transform : null;
     }
 
-    private bool IsBeamRenderer(MeshRenderer renderer)
+    private void EnsurePropertyBlock()
     {
-        if (renderer == null)
-        {
-            return false;
-        }
-
-        if (renderer.name.IndexOf("Beam", System.StringComparison.OrdinalIgnoreCase) >= 0)
-        {
-            return true;
-        }
-
-        Material material = renderer.sharedMaterial;
-        return material != null && material.shader != null && material.shader.name == BeamShaderName;
-    }
-
-    private void ApplyVisuals(float time)
-    {
-        if (beamRenderers == null || beamRenderers.Length == 0 || palette == null || palette.Length == 0)
-        {
-            return;
-        }
-
         if (propertyBlock == null)
         {
             propertyBlock = new MaterialPropertyBlock();
         }
-
-        if (time >= nextColorTime)
-        {
-            PickNextColor(false);
-            nextColorTime = time + colorSwitchInterval;
-        }
-
-        float deltaTime = Application.isPlaying ? Time.deltaTime : 1f / 60f;
-        currentColor = Color.Lerp(currentColor, targetColor, 1f - Mathf.Exp(-colorBlendSpeed * deltaTime));
-
-        float noise = Mathf.PerlinNoise(randomSeed, time * flickerSpeed);
-        float hardCut = noise < blackoutChance ? blackoutCutoff : 1f;
-        float shimmer = 1f + (noise - 0.5f) * flickerAmount;
-        float intensity = Mathf.Max(0f, baseIntensity * shimmer * hardCut);
-
-        for (int i = 0; i < beamRenderers.Length; i++)
-        {
-            MeshRenderer beamRenderer = beamRenderers[i];
-            if (beamRenderer == null)
-            {
-                continue;
-            }
-
-            Color beamColor = Color.Lerp(currentColor, palette[(colorIndex + i) % palette.Length], 0.35f);
-            beamColor.a = Mathf.Clamp01(currentColor.a * Mathf.Lerp(0.75f, 1.2f, noise));
-
-            beamRenderer.GetPropertyBlock(propertyBlock);
-            propertyBlock.SetColor(BaseColorId, beamColor);
-            propertyBlock.SetFloat(IntensityId, intensity);
-            beamRenderer.SetPropertyBlock(propertyBlock);
-        }
     }
 
-    private void PickNextColor(bool instant)
+    private void ApplyScale()
     {
-        if (palette == null || palette.Length == 0)
-        {
-            targetColor = Color.white;
-            currentColor = Color.white;
-            return;
-        }
-
-        colorIndex = (colorIndex + 1) % palette.Length;
-        targetColor = palette[colorIndex];
-
-        if (instant)
-        {
-            currentColor = targetColor;
-        }
-    }
-
-    private float GetCurrentTime()
-    {
-        if (Application.isPlaying)
-        {
-            return Time.time;
-        }
-
-#if UNITY_EDITOR
-        return (float)UnityEditor.EditorApplication.timeSinceStartup;
-#else
-        return 0f;
-#endif
-    }
-
-#if UNITY_EDITOR
-    private void QueueEditorRefresh()
-    {
-        if (editorRefreshQueued)
+        if (targetTransform == null)
         {
             return;
         }
 
-        editorRefreshQueued = true;
-        UnityEditor.EditorApplication.delayCall += DelayedEditorRefresh;
+        Vector3 localScale = targetTransform.localScale;
+        localScale.x = planeSize.x;
+        localScale.y = planeSize.y;
+        localScale.z = 1f;
+        targetTransform.localScale = localScale;
     }
 
-    private void DelayedEditorRefresh()
+    private void ApplyVisuals()
     {
-        editorRefreshQueued = false;
-
-        if (this == null || !isActiveAndEnabled)
+        if (targetRenderer == null)
         {
             return;
         }
 
-        if (propertyBlock == null)
+        EnsurePropertyBlock();
+
+        targetRenderer.GetPropertyBlock(propertyBlock);
+        propertyBlock.SetColor(BaseColorId, lightColor);
+        propertyBlock.SetFloat(IntensityId, intensity);
+        targetRenderer.SetPropertyBlock(propertyBlock);
+    }
+
+    private void UpdateBillboard()
+    {
+        bool shouldFaceCamera = Application.isPlaying ? faceCameraInPlayMode : faceCameraInEditMode;
+        if (!shouldFaceCamera)
         {
-            propertyBlock = new MaterialPropertyBlock();
+            return;
         }
 
-        RefreshBeams();
-        PickNextColor(true);
-        ApplyVisuals(GetCurrentTime());
+        if (cachedTransform == null)
+        {
+            cachedTransform = transform;
+        }
+
+        Transform target = ResolveBillboardTarget();
+        if (target == null)
+        {
+            return;
+        }
+
+        Vector3 toCamera = cachedTransform.position - target.position;
+        if (toCamera.sqrMagnitude <= 0.0001f)
+        {
+            return;
+        }
+
+        Quaternion rotation = Quaternion.LookRotation(toCamera.normalized, Vector3.up);
+        if (lockRoll)
+        {
+            Vector3 euler = rotation.eulerAngles;
+            euler.z = 0f;
+            rotation = Quaternion.Euler(euler);
+        }
+
+        cachedTransform.rotation = rotation;
     }
-#endif
+
+    private Transform ResolveBillboardTarget()
+    {
+        if (billboardTarget != null)
+        {
+            return billboardTarget;
+        }
+
+        Camera camera = Camera.main;
+        if (camera != null)
+        {
+            return camera.transform;
+        }
+
+        if (Camera.current != null)
+        {
+            return Camera.current.transform;
+        }
+
+        return null;
+    }
 }

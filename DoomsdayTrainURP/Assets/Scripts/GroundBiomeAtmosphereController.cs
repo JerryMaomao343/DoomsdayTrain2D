@@ -47,6 +47,11 @@ public sealed class GroundBiomeAtmosphereController : MonoBehaviour
         RefreshState(false);
     }
 
+    private void Update()
+    {
+        RefreshState(false);
+    }
+
     private void RefreshState(bool force)
     {
         bool shouldBeActive = biomeTravelController != null
@@ -69,6 +74,16 @@ public sealed class GroundBiomeAtmosphereController : MonoBehaviour
 
     private void AutoResolveReferences()
     {
+        DoomsdayTrainSceneReferences references = DoomsdayTrainSceneReferences.Active;
+        if (references != null)
+        {
+            if (biomeTravelController == null)
+                biomeTravelController = references.BiomeTravelController;
+
+            if (dangerAtmosphereController == null)
+                dangerAtmosphereController = references.DangerAtmosphereController;
+        }
+
         if (biomeTravelController == null)
             biomeTravelController = GetComponent<GroundBiomeTravelController>();
 

@@ -61,6 +61,7 @@ public class UIManager : MonoBehaviour
     private Tween trainButtonFadeTween;
     private GameObject backdrop;
     private Canvas ownerCanvas;
+    [SerializeField] private GameInputRouter inputRouter;
 
     public bool HasBlockingMenuOpen => pilotOpen || trainOpen || mapOpen;
     public bool HasCharacterPanelOpen => characterOpen;
@@ -96,8 +97,18 @@ public class UIManager : MonoBehaviour
         if (ownerCanvas == null)
             ownerCanvas = GetComponentInParent<Canvas>();
 
-        if (biomeTravelController == null)
-            biomeTravelController = FindObjectOfType<GroundBiomeTravelController>();
+        DoomsdayTrainSceneReferences references = DoomsdayTrainSceneReferences.Active;
+        if (references != null)
+        {
+            if (ownerCanvas == null)
+                ownerCanvas = references.MainCanvas;
+
+            if (biomeTravelController == null)
+                biomeTravelController = references.BiomeTravelController;
+
+            if (inputRouter == null)
+                inputRouter = references.InputRouter;
+        }
 
 #if UNITY_EDITOR
         if (mapPanelPrefab == null)
@@ -580,7 +591,7 @@ public class UIManager : MonoBehaviour
 
     void Update()
     {
-        if (mapOpen && (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace)))
+        if (mapOpen && inputRouter != null && inputRouter.WasMapClosePressed())
             CloseMapPanel();
     }
 

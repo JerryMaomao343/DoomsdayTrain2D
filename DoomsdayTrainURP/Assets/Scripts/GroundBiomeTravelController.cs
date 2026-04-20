@@ -16,18 +16,6 @@ public class GroundBiomeTravelController : MonoBehaviour
         public GameObject prefab;
     }
 
-    private struct QueuedChunk
-    {
-        public QueuedChunk(GameObject prefab, GroundBiome biome)
-        {
-            Prefab = prefab;
-            Biome = biome;
-        }
-
-        public GameObject Prefab { get; }
-        public GroundBiome Biome { get; }
-    }
-
     [Header("References")]
     [SerializeField] private TrainController trainController;
     [SerializeField] private GroundScroller groundScroller;
@@ -43,15 +31,21 @@ public class GroundBiomeTravelController : MonoBehaviour
     [Header("State")]
     [SerializeField] private GroundBiome currentBiome = GroundBiome.Grass;
 
-    private readonly Queue<QueuedChunk> travelQueue = new Queue<QueuedChunk>();
+    private readonly Queue<GameObject> pendingPrefabs = new Queue<GameObject>();
     private GroundBiome pendingDestination;
     private bool hasPendingDestination;
 
     public event Action OnTravelStateChanged;
 
+    public GroundBiome ArrivedBiome => currentBiome;
     public GroundBiome CurrentBiome => currentBiome;
     public GroundBiome PendingDestination => hasPendingDestination ? pendingDestination : currentBiome;
-    public bool IsTravelTransitionActive => travelQueue.Count > 0;
+    public bool IsTravelTransitionActive => pendingPrefabs.Count > 0;
+    public bool HasPendingDestination => hasPendingDestination;
+    public int QueuedChunkCount => pendingPrefabs.Count;
+    public GroundBiome LastRecycledChunkBiome => currentBiome;
+    public GroundBiome MiddleVisibleBiome => currentBiome;
+    public GroundBiome FrontQueuedBiome => hasPendingDestination ? pendingDestination : currentBiome;
 
     void Reset()
     {
@@ -70,10 +64,31 @@ public class GroundBiomeTravelController : MonoBehaviour
         CacheReferences();
     }
 
+    void Start()
+    {
+        if (!IsActiveTravelController())
+            return;
+
+        GameObject mainPrefab = GetMainPrefab(currentBiome);
+        if (mainPrefab == null)
+            return;
+
+        groundScroller.SetChunkPrefab(groundScroller.LastChunk, mainPrefab);
+        groundScroller.SetChunkPrefab(groundScroller.MiddleChunk, mainPrefab);
+        groundScroller.SetChunkPrefab(groundScroller.FrontChunk, mainPrefab);
+    }
+
     void OnEnable()
     {
-        if (groundScroller != null)
-            groundScroller.FrontChunkRecycled += HandleFrontChunkRecycled;
+        CacheReferences();
+
+        if (!IsActiveTravelController())
+        {
+            enabled = false;
+            return;
+        }
+
+        groundScroller.FrontChunkRecycled += HandleFrontChunkRecycled;
     }
 
     void OnDisable()
@@ -100,10 +115,9 @@ public class GroundBiomeTravelController : MonoBehaviour
             return false;
         }
 
-        travelQueue.Clear();
-        travelQueue.Enqueue(new QueuedChunk(transitionPrefab, currentBiome));
-        travelQueue.Enqueue(new QueuedChunk(destinationPrefab, destination));
-        travelQueue.Enqueue(new QueuedChunk(destinationPrefab, destination));
+        pendingPrefabs.Clear();
+        pendingPrefabs.Enqueue(transitionPrefab);
+        pendingPrefabs.Enqueue(destinationPrefab);
 
         pendingDestination = destination;
         hasPendingDestination = true;
@@ -116,39 +130,35 @@ public class GroundBiomeTravelController : MonoBehaviour
         if (frontChunk == null)
             return;
 
-        QueuedChunk nextChunk;
-        if (travelQueue.Count > 0)
+        GameObject prefab;
+        if (pendingPrefabs.Count > 0)
         {
-            nextChunk = travelQueue.Dequeue();
-            groundScroller.ReplaceChunkContent(frontChunk, nextChunk.Prefab);
+            prefab = pendingPrefabs.Dequeue();
 
-            if (travelQueue.Count == 0 && hasPendingDestination)
+            if (pendingPrefabs.Count == 0 && hasPendingDestination)
             {
                 currentBiome = pendingDestination;
                 hasPendingDestination = false;
+                OnTravelStateChanged?.Invoke();
             }
-
-            OnTravelStateChanged?.Invoke();
-            return;
+        }
+        else
+        {
+            prefab = GetMainPrefab(currentBiome);
         }
 
-        GameObject mainPrefab = GetMainPrefab(currentBiome);
-        if (mainPrefab != null)
-            groundScroller.ReplaceChunkContent(frontChunk, mainPrefab);
+        if (prefab != null)
+            groundScroller.SetChunkPrefab(frontChunk, prefab);
     }
 
     private GameObject GetMainPrefab(GroundBiome biome)
     {
         switch (biome)
         {
-            case GroundBiome.Grass:
-                return grassPrefab;
-            case GroundBiome.Snow:
-                return snowPrefab;
-            case GroundBiome.Break:
-                return breakPrefab;
-            default:
-                return null;
+            case GroundBiome.Grass: return grassPrefab;
+            case GroundBiome.Snow: return snowPrefab;
+            case GroundBiome.Break: return breakPrefab;
+            default: return null;
         }
     }
 
@@ -167,6 +177,14 @@ public class GroundBiomeTravelController : MonoBehaviour
         }
 
         return null;
+    }
+
+    private bool IsActiveTravelController()
+    {
+        if (trainController == null || groundScroller == null)
+            return false;
+
+        return trainController.GroundScroller == groundScroller;
     }
 
     private void CacheReferences()

@@ -11,8 +11,8 @@ public class CharacterConversationDirector : MonoBehaviour
         public bool WasEnabled;
     }
 
-    [Header("Input")]
-    [SerializeField] private KeyCode toggleKey = KeyCode.F5;
+    [Header("Debug Input")]
+    [SerializeField] private GameInputRouter inputRouter;
 
     [Header("Character Names")]
     [SerializeField] private string kiraObjectName = "Character_Kira";
@@ -83,7 +83,7 @@ public class CharacterConversationDirector : MonoBehaviour
 
     void Update()
     {
-        if (!Input.GetKeyDown(toggleKey))
+        if (inputRouter == null || !inputRouter.WasConversationTogglePressed())
             return;
 
         if (isConversationActive)
@@ -509,6 +509,25 @@ public class CharacterConversationDirector : MonoBehaviour
 
     void AutoResolveReferences()
     {
+        DoomsdayTrainSceneReferences references = DoomsdayTrainSceneReferences.Active;
+        if (references != null)
+        {
+            if (inputRouter == null)
+                inputRouter = references.InputRouter;
+
+            if (kiraRoot == null)
+                references.TryGetCharacterRoot(kiraObjectName, out kiraRoot);
+
+            if (hansRoot == null)
+                references.TryGetCharacterRoot(hansObjectName, out hansRoot);
+
+            if (talkPoint == null)
+                talkPoint = references.TalkPoint;
+
+            if (dialogueBubbleSystem == null)
+                dialogueBubbleSystem = references.DialogueBubbleSystem;
+        }
+
         if (kiraRoot == null)
             kiraRoot = FindCharacterRoot(kiraObjectName);
 
@@ -555,17 +574,9 @@ public class CharacterConversationDirector : MonoBehaviour
         if (string.IsNullOrWhiteSpace(objectName))
             return null;
 
-        GameObject exactMatch = GameObject.Find(objectName);
-        if (exactMatch != null)
-            return exactMatch.transform;
-
-        CharacterSelection[] selections = FindObjectsOfType<CharacterSelection>(true);
-        for (int i = 0; i < selections.Length; i++)
-        {
-            CharacterSelection selection = selections[i];
-            if (selection != null && selection.name == objectName)
-                return selection.transform;
-        }
+        DoomsdayTrainSceneReferences references = DoomsdayTrainSceneReferences.Active;
+        if (references != null && references.TryGetCharacterRoot(objectName, out Transform root))
+            return root;
 
         return null;
     }
@@ -575,7 +586,10 @@ public class CharacterConversationDirector : MonoBehaviour
         if (string.IsNullOrWhiteSpace(objectName))
             return null;
 
-        GameObject exactMatch = GameObject.Find(objectName);
-        return exactMatch != null ? exactMatch.transform : null;
+        DoomsdayTrainSceneReferences references = DoomsdayTrainSceneReferences.Active;
+        if (references != null && references.TalkPoint != null && references.TalkPoint.name == objectName)
+            return references.TalkPoint;
+
+        return null;
     }
 }

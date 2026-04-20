@@ -33,11 +33,8 @@ public class CharacterKiraController : MonoBehaviour
     [SerializeField] private Transform sitPoint;
     [SerializeField] private Transform situpsPoint;
 
-    [Header("Input")]
-    [SerializeField] private KeyCode walkKey = KeyCode.F1;
-    [SerializeField] private KeyCode situpsKey = KeyCode.F2;
-    [SerializeField] private KeyCode idleKey = KeyCode.F3;
-    [SerializeField] private KeyCode sitKey = KeyCode.F4;
+    [Header("Debug Input")]
+    [SerializeField] private GameInputRouter inputRouter;
     [SerializeField] private bool debugInputEnabled = true;
 
     [Header("Movement")]
@@ -169,13 +166,16 @@ public class CharacterKiraController : MonoBehaviour
 
     void HandleDebugInput()
     {
-        if (Input.GetKeyDown(walkKey))
+        if (inputRouter == null)
+            return;
+
+        if (inputRouter.WasKiraDebugStatePressed(KiraCharacterState.Walk))
             SetState(KiraCharacterState.Walk);
-        else if (Input.GetKeyDown(situpsKey))
+        else if (inputRouter.WasKiraDebugStatePressed(KiraCharacterState.Situps))
             SetState(KiraCharacterState.Situps);
-        else if (Input.GetKeyDown(idleKey))
+        else if (inputRouter.WasKiraDebugStatePressed(KiraCharacterState.Idle))
             SetState(KiraCharacterState.Idle);
-        else if (Input.GetKeyDown(sitKey))
+        else if (inputRouter.WasKiraDebugStatePressed(KiraCharacterState.Sit))
             SetState(KiraCharacterState.Sit);
     }
 
@@ -683,31 +683,26 @@ public class CharacterKiraController : MonoBehaviour
 
     void CacheReferences()
     {
+        DoomsdayTrainSceneReferences references = DoomsdayTrainSceneReferences.Active;
+        if (references != null)
+        {
+            if (inputRouter == null)
+                inputRouter = references.InputRouter;
+
+            if (trainFloor == null)
+                trainFloor = references.TrainFloorRenderer;
+
+            if (sitPoint == null || sitPoint.name == "SitupsPoint")
+                sitPoint = references.SitPoint;
+
+            if (situpsPoint == null || situpsPoint.name == "SitPoint")
+                situpsPoint = references.SitupsPoint;
+        }
+
         if (agent == null)
             agent = GetComponent<NavMeshAgent>();
 
         if (characterAnimator == null)
             characterAnimator = GetComponentInChildren<Animator>(true);
-
-        if (trainFloor == null)
-        {
-            GameObject floorObject = GameObject.Find("trainFloor");
-            if (floorObject != null)
-                trainFloor = floorObject.GetComponent<Renderer>();
-        }
-
-        if (sitPoint == null || sitPoint.name == "SitupsPoint")
-        {
-            GameObject pointObject = GameObject.Find("SitPoint");
-            if (pointObject != null)
-                sitPoint = pointObject.transform;
-        }
-
-        if (situpsPoint == null || situpsPoint.name == "SitPoint")
-        {
-            GameObject pointObject = GameObject.Find("SitupsPoint");
-            if (pointObject != null)
-                situpsPoint = pointObject.transform;
-        }
     }
 }

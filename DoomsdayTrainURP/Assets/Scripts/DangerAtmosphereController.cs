@@ -13,11 +13,9 @@ public sealed class DangerAtmosphereController : MonoBehaviour
 {
     [Header("Scene References")]
     [SerializeField] private Volume globalVolume;
-    [SerializeField] private RedVolumeLightFlicker[] redVolumeLights;
 
     [Header("Post FX")]
     [SerializeField] private float effectBlendSpeed = 2.2f;
-    [SerializeField] private float activeReferenceRefreshInterval = 0.2f;
 
     [Header("Audio")]
     [SerializeField] private AudioClip enterDarkSpaceClip;
@@ -39,7 +37,6 @@ public sealed class DangerAtmosphereController : MonoBehaviour
     private Color baseHighlights;
     private float baseChromaticIntensity;
     private float atmosphereBlend;
-    private float nextReferenceRefreshTime;
     private bool isInitialized;
 
     public bool IsActive => activeSources.Count > 0;
@@ -52,7 +49,6 @@ public sealed class DangerAtmosphereController : MonoBehaviour
     private void OnValidate()
     {
         effectBlendSpeed = Mathf.Max(0.01f, effectBlendSpeed);
-        activeReferenceRefreshInterval = Mathf.Max(0.01f, activeReferenceRefreshInterval);
         enterDarkSpaceVolume = Mathf.Max(0f, enterDarkSpaceVolume);
         horrorEnvironmentVolume = Mathf.Max(0f, horrorEnvironmentVolume);
         horrorEnvironmentFadeDuration = Mathf.Max(0.01f, horrorEnvironmentFadeDuration);
@@ -71,13 +67,6 @@ public sealed class DangerAtmosphereController : MonoBehaviour
     {
         EnsureInitialized();
 
-        if (IsActive && Time.unscaledTime >= nextReferenceRefreshTime)
-        {
-            nextReferenceRefreshTime = Time.unscaledTime + activeReferenceRefreshInterval;
-            AutoResolveReferences();
-            BroadcastAtmosphereState(true);
-        }
-
         float targetBlend = IsActive ? 1f : 0f;
         atmosphereBlend = Mathf.MoveTowards(atmosphereBlend, targetBlend, effectBlendSpeed * Time.unscaledDeltaTime);
         ApplyPostFx(atmosphereBlend);
@@ -87,7 +76,6 @@ public sealed class DangerAtmosphereController : MonoBehaviour
     {
         activeSources.Clear();
         horrorEnvironmentFadeTween?.Kill();
-        BroadcastAtmosphereState(false);
         SetHorrorEnvironmentImmediate(0f, false);
         atmosphereBlend = 0f;
         ApplyPostFx(0f);
@@ -130,7 +118,6 @@ public sealed class DangerAtmosphereController : MonoBehaviour
         EnsureAudioSources();
         atmosphereBlend = 0f;
         ApplyPostFx(0f);
-        BroadcastAtmosphereState(false);
         SetHorrorEnvironmentImmediate(0f, false);
         isInitialized = true;
     }
@@ -138,11 +125,9 @@ public sealed class DangerAtmosphereController : MonoBehaviour
     private void RefreshAtmosphereState(bool active)
     {
         AutoResolveReferences();
-        BroadcastAtmosphereState(active);
 
         if (active)
         {
-            nextReferenceRefreshTime = 0f;
             PlayHorrorEnvironmentLoop();
         }
         else
@@ -314,8 +299,6 @@ public sealed class DangerAtmosphereController : MonoBehaviour
     {
         if (globalVolume == null)
             globalVolume = FindVolumeByName("GlobalVolum");
-
-        redVolumeLights = FindObjectsOfType<RedVolumeLightFlicker>(true);
     }
 
     private Volume FindVolumeByName(string objectName)
@@ -353,18 +336,6 @@ public sealed class DangerAtmosphereController : MonoBehaviour
             baseMidtones = shadowsMidtonesHighlights.midtones.value;
             baseHighlights = shadowsMidtonesHighlights.highlights.value;
             shadowsMidtonesHighlights.active = false;
-        }
-    }
-
-    private void BroadcastAtmosphereState(bool active)
-    {
-        if (redVolumeLights == null)
-            return;
-
-        for (int i = 0; i < redVolumeLights.Length; i++)
-        {
-            if (redVolumeLights[i] != null)
-                redVolumeLights[i].SetEncounterActive(active);
         }
     }
 

@@ -334,9 +334,9 @@ public class CameraTrainFollow : MonoBehaviour
         if (characterCameraAnchor != null)
             return;
 
-        GameObject anchorObject = GameObject.Find("CharacterCamera");
-        if (anchorObject != null)
-            characterCameraAnchor = anchorObject.transform;
+        DoomsdayTrainSceneReferences references = DoomsdayTrainSceneReferences.Active;
+        if (references != null)
+            characterCameraAnchor = references.CharacterCameraAnchor;
     }
 
     void CaptureCharacterFocusPose(Transform target)
@@ -368,7 +368,11 @@ public class CameraTrainFollow : MonoBehaviour
         if (characterCameraAnchor == null)
             return;
 
-        CharacterSelection[] characters = FindObjectsOfType<CharacterSelection>();
+        DoomsdayTrainSceneReferences references = DoomsdayTrainSceneReferences.Active;
+        CharacterSelection[] characters = references != null ? references.Characters : null;
+        if (characters == null || characters.Length == 0)
+            return;
+
         CharacterSelection bestCharacter = null;
         float bestScore = float.PositiveInfinity;
 

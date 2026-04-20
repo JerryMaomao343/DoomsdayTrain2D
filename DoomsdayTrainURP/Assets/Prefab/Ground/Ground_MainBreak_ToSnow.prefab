@@ -799,8 +799,6 @@ MonoBehaviour:
   middleChunk: {fileID: 4527721490786184301}
   frontChunk: {fileID: 0}
   autoDiscoverChunks: 0
-  enableContentSwapping: 1
-  contentRootName: ChunkContent
 --- !u!1001 &275601795453214975
 PrefabInstance:
   m_ObjectHideFlags: 0

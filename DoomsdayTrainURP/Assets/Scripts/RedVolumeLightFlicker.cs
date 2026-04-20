@@ -20,7 +20,6 @@ public sealed class RedVolumeLightFlicker : MonoBehaviour
 
     private readonly List<Material> runtimeMaterials = new List<Material>();
 
-    private bool isEncounterActive;
     private float activationBlend;
     private float breathSpeed;
     private float breathAmplitude;
@@ -52,38 +51,25 @@ public sealed class RedVolumeLightFlicker : MonoBehaviour
         AutoResolveBeamRenderers();
         CacheRuntimeMaterials();
         InitializeRandomProfile();
-        activationBlend = 0f;
-        ApplyIntensity(0f, 0f);
+        activationBlend = 1f;
+        ApplyIntensity(EvaluateBreath(Time.unscaledTime), activationBlend);
     }
 
     private void Update()
     {
-        float targetBlend = isEncounterActive ? 1f : 0f;
-        activationBlend = Mathf.MoveTowards(activationBlend, targetBlend, activationBlendSpeed * Time.unscaledDeltaTime);
+        activationBlend = Mathf.MoveTowards(activationBlend, 1f, activationBlendSpeed * Time.unscaledDeltaTime);
         float breath = EvaluateBreath(Time.unscaledTime);
         ApplyIntensity(breath, activationBlend);
     }
 
-    [ContextMenu("Enable Encounter Flicker")]
-    public void EnableEncounterFlicker()
-    {
-        SetEncounterActive(true);
-    }
-
-    [ContextMenu("Disable Encounter Flicker")]
-    public void DisableEncounterFlicker()
-    {
-        SetEncounterActive(false);
-    }
-
     public void SetEncounterActive(bool active)
     {
-        isEncounterActive = active;
+        // Kept for backwards compatibility. Map lights are now model-owned and always visible.
     }
 
     private void AutoResolveBeamRenderers()
     {
-        if (beamRenderers != null && beamRenderers.Length > 0)
+        if (HasUsableBeamRendererReferences())
             return;
 
         List<Renderer> matches = new List<Renderer>();
@@ -101,9 +87,27 @@ public sealed class RedVolumeLightFlicker : MonoBehaviour
         beamRenderers = matches.ToArray();
     }
 
+    private bool HasUsableBeamRendererReferences()
+    {
+        if (beamRenderers == null || beamRenderers.Length == 0)
+            return false;
+
+        for (int i = 0; i < beamRenderers.Length; i++)
+        {
+            Renderer renderer = beamRenderers[i];
+            if (renderer != null && renderer.sharedMaterial != null)
+                return true;
+        }
+
+        return false;
+    }
+
     private void CacheRuntimeMaterials()
     {
         runtimeMaterials.Clear();
+
+        if (!HasUsableBeamRendererReferences())
+            AutoResolveBeamRenderers();
 
         if (beamRenderers == null)
             return;
@@ -147,9 +151,7 @@ public sealed class RedVolumeLightFlicker : MonoBehaviour
             return;
 
         float normalized = Mathf.Clamp01(normalizedPulse);
-        float encounterIntensity = isEncounterActive
-            ? Mathf.Lerp(encounterMinIntensity, encounterMaxIntensity, normalized)
-            : inactiveIntensity;
+        float encounterIntensity = Mathf.Lerp(encounterMinIntensity, encounterMaxIntensity, normalized);
         float targetIntensity = Mathf.Lerp(inactiveIntensity, encounterIntensity, blend);
 
         for (int i = 0; i < runtimeMaterials.Count; i++)

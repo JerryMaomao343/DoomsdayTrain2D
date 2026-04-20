@@ -99,38 +99,17 @@ public class TrainController : MonoBehaviour
 
     void Reset()
     {
-        if (groundScroller == null)
-            groundScroller = FindObjectOfType<GroundScroller>();
-
-        if (cameraFollow == null)
-            cameraFollow = FindObjectOfType<CameraTrainFollow>();
-
-        if (countdownUIParent == null)
-        {
-            Canvas canvas = FindObjectOfType<Canvas>();
-            if (canvas != null)
-                countdownUIParent = canvas.transform as RectTransform;
-        }
+        ApplySceneReferences();
     }
 
     void OnValidate()
     {
-        if (groundScroller == null)
-            groundScroller = FindObjectOfType<GroundScroller>();
-
-        if (cameraFollow == null)
-            cameraFollow = FindObjectOfType<CameraTrainFollow>();
-
-        if (countdownUIParent == null)
-        {
-            Canvas canvas = FindObjectOfType<Canvas>();
-            if (canvas != null)
-                countdownUIParent = canvas.transform as RectTransform;
-        }
+        ApplySceneReferences();
     }
 
     void Awake()
     {
+        ApplySceneReferences();
         Instance = this;
         CacheCars();
         CacheStateMachine();
@@ -142,8 +121,27 @@ public class TrainController : MonoBehaviour
 
     void Start()
     {
+        ApplySceneReferences();
         CacheCars();
         ApplyBrakeProgress(CurrentState == TrainCycleState.Moving ? 0f : 1f);
+    }
+
+    void ApplySceneReferences()
+    {
+        DoomsdayTrainSceneReferences references = DoomsdayTrainSceneReferences.Active;
+        if (references == null)
+            return;
+
+        if (groundScroller == null)
+            groundScroller = references.GroundScroller;
+
+        if (cameraFollow == null)
+            cameraFollow = references.CameraFollow;
+
+        if (countdownUIParent == null && references.MainCanvas != null)
+        {
+            countdownUIParent = references.MainCanvas.transform as RectTransform;
+        }
     }
 
     public void Brake()

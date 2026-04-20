@@ -13,7 +13,7 @@ public sealed class DebugEncounterEventController : MonoBehaviour
 
     [Header("Debug UI")]
     [SerializeField] private bool debugUiEnabled = true;
-    [SerializeField] private KeyCode toggleUiKey = KeyCode.BackQuote;
+    [SerializeField] private GameInputRouter inputRouter;
     [SerializeField] private Rect windowRect = new Rect(24f, 24f, 220f, 96f);
 
     [Header("Scene References")]
@@ -62,7 +62,7 @@ public sealed class DebugEncounterEventController : MonoBehaviour
 
     private void Update()
     {
-        if (debugUiEnabled && Input.GetKeyDown(toggleUiKey))
+        if (debugUiEnabled && inputRouter != null && inputRouter.WasDebugEncounterWindowTogglePressed())
             isWindowOpen = !isWindowOpen;
 
         AutoResolveReferences();
@@ -344,10 +344,17 @@ public sealed class DebugEncounterEventController : MonoBehaviour
 
     private void AutoResolveReferences()
     {
+        DoomsdayTrainSceneReferences references = DoomsdayTrainSceneReferences.Active;
+        if (references == null)
+            return;
+
+        if (inputRouter == null)
+            inputRouter = references.InputRouter;
+
         if (enemyDirector == null)
-            enemyDirector = FindObjectOfType<EnemyDirector>();
+            enemyDirector = references.EnemyDirector;
 
         if (dangerAtmosphereController == null)
-            dangerAtmosphereController = FindObjectOfType<DangerAtmosphereController>();
+            dangerAtmosphereController = references.DangerAtmosphereController;
     }
 }

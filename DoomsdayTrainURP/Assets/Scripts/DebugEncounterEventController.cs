@@ -20,6 +20,10 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     [SerializeField] private EnemyDirector enemyDirector;
     [SerializeField] private DangerAtmosphereController dangerAtmosphereController;
 
+    [Header("Encounter Audio")]
+    [SerializeField] private AudioClip encounterPromptClip;
+    [SerializeField] private AudioClip encounterAmbientClip;
+
     [Header("Train Reaction")]
     [SerializeField] private float autoBrakeDelay = 3f;
     [SerializeField] private bool autoTriggerEncounterWhileMoving = false;
@@ -305,14 +309,17 @@ public sealed class DebugEncounterEventController : MonoBehaviour
 
     private void SetEncounterAtmosphereActive(bool active)
     {
-        if (dangerAtmosphereController != null)
-            dangerAtmosphereController.SetSourceActive("encounter", active);
+        if (dangerAtmosphereController == null)
+            return;
+
+        dangerAtmosphereController.SetPostFxActive("encounter", active);
+        dangerAtmosphereController.SetAmbientClip("encounter", active ? encounterAmbientClip : null);
     }
 
     private void PlayEncounterPrompt()
     {
         if (dangerAtmosphereController != null)
-            dangerAtmosphereController.PlayPrompt();
+            dangerAtmosphereController.PlayPrompt(encounterPromptClip);
     }
 
     private void UpdateAutoEncounterTimer()

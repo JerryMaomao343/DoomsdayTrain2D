@@ -34,9 +34,17 @@ CBUFFER_START(UnityPerMaterial)
     half   _SnowCoverageStart;
     half   _SnowCoverageEnd;
     half4  _SnowTint;
+    half4  _SnowShadowColor;
     half   _SnowNoiseScale;
     half   _SnowBlendSoftness;
     half   _SnowTextureInfluence;
+    half   _SnowSparkleAmount;
+    half   _SnowSparkleDensity;
+    half   _SnowSparkleSpeed;
+    half   _SnowWindSpeed;
+    half   _SnowWindStrength;
+    half2  _SnowWindDir;
+    half   _SnowSmoothnessBoost;
 CBUFFER_END
 
 TEXTURE2D(_OcclusionMap);       SAMPLER(sampler_OcclusionMap);
@@ -64,11 +72,73 @@ inline half ComputeSnowMask(float2 uv)
     return smoothstep(threshold - softness, threshold + softness, noise);
 }
 
+inline half2 SnowHash22(half2 p)
+{
+    p = half2(dot(p, half2(127.1h, 311.7h)), dot(p, half2(269.5h, 183.3h)));
+    return frac(sin(p) * 43758.5453h);
+}
+
+inline half SnowValueNoise(half2 p)
+{
+    half2 i = floor(p);
+    half2 f = frac(p);
+    half2 u = f * f * (3.0h - 2.0h * f);
+    half a = SnowHash22(i).x;
+    half b = SnowHash22(i + half2(1.0h, 0.0h)).x;
+    half c = SnowHash22(i + half2(0.0h, 1.0h)).x;
+    half d = SnowHash22(i + half2(1.0h, 1.0h)).x;
+    return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+}
+
+// Animated sparkle: per-cell hash drives phase + position offset, time fades each speck in/out.
+inline half SnowSparkleField(half2 uv, half time, half density, half speed)
+{
+    half cellScale = max(density, 1.0h);
+    half2 cellUv = uv * cellScale;
+    half2 cell = floor(cellUv);
+    half2 frac01 = frac(cellUv);
+
+    half2 hash = SnowHash22(cell);
+    half phase = hash.x * 6.2831853h + time * speed;
+    half twinkle = saturate(sin(phase) * 0.5h + 0.5h);
+    twinkle = pow(twinkle, 8.0h);
+
+    // Tiny dot inside the cell at hashed offset
+    half2 dotPos = hash;
+    half d = distance(frac01, dotPos);
+    half dot = smoothstep(0.06h, 0.0h, d);
+
+    return dot * twinkle;
+}
+
 inline half3 ApplySnowToAlbedo(half3 baseColor, float2 uv, out half snowMask)
 {
     snowMask = ComputeSnowMask(uv);
+
     half baseLuma = dot(baseColor, half3(0.299h, 0.587h, 0.114h));
     half3 snowBase = lerp(_SnowTint.rgb, saturate(_SnowTint.rgb * (0.82h + baseLuma * 0.35h)), saturate(_SnowTextureInfluence));
+
+    // Low-frequency mottling: drift-like variation across the surface
+    half2 mottleUv = uv * max(_SnowNoiseScale, 0.01h) * 0.5h;
+    half mottle = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, mottleUv).r;
+    half mottleShade = lerp(0.88h, 1.05h, mottle);
+    snowBase *= mottleShade;
+
+    // Shadow tint in crevices (where mottle is dark) for cool translucent depth
+    snowBase = lerp(_SnowShadowColor.rgb, snowBase, saturate(mottle * 1.2h));
+
+    // Wind drift: slow scrolling value-noise streak that lightens snow in passing bands.
+    half2 windDir = normalize(half2(_SnowWindDir.x + 0.0001h, _SnowWindDir.y));
+    half2 windUv = uv * max(_SnowNoiseScale, 0.01h) * 1.4h - windDir * (_Time.y * max(_SnowWindSpeed, 0.0h));
+    half windNoise = SnowValueNoise(windUv);
+    half windBand = smoothstep(0.55h, 0.85h, windNoise) * saturate(_SnowWindStrength);
+    snowBase += windBand.xxx * 0.18h;
+
+    // Animated sparkle: tiny twinkling ice crystals
+    half2 sparkleUv = uv * max(_SnowNoiseScale, 0.01h);
+    half sparkle = SnowSparkleField(sparkleUv, _Time.y, max(_SnowSparkleDensity, 1.0h), max(_SnowSparkleSpeed, 0.0h)) * _SnowSparkleAmount;
+    snowBase += sparkle.xxx;
+
     return lerp(baseColor, snowBase, snowMask);
 }
 

@@ -66,7 +66,7 @@ public sealed class GroundBiomeDebugOverlay : MonoBehaviour
         }
 
         GUILayout.Space(8f);
-        GUILayout.Label("DangerAtmosphereActive: " + (dangerAtmosphereController != null && dangerAtmosphereController.IsActive));
+        GUILayout.Label("DangerAtmosphereActive: " + (dangerAtmosphereController != null && dangerAtmosphereController.IsPostFxActive));
 
         GUILayout.EndVertical();
         GUI.DragWindow(new Rect(0f, 0f, 10000f, 20f));

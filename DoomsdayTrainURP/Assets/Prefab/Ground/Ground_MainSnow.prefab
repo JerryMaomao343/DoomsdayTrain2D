@@ -161,8 +161,6 @@ MonoBehaviour:
   middleChunk: {fileID: 4527721490786184301}
   frontChunk: {fileID: 0}
   autoDiscoverChunks: 0
-  enableContentSwapping: 1
-  contentRootName: ChunkContent
 --- !u!1001 &1374831241863815380
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -453,7 +451,7 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
-      objectReference: {fileID: 2100000, guid: bb71c42e55dd0654793ea4bb4d181ed6, type: 2}
+      objectReference: {fileID: 2100000, guid: 6acc22dbbd0424949ba0f8f03f7c16b3, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

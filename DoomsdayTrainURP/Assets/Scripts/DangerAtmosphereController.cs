@@ -4,10 +4,6 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
-
 [DisallowMultipleComponent]
 public sealed class DangerAtmosphereController : MonoBehaviour
 {
@@ -18,20 +14,20 @@ public sealed class DangerAtmosphereController : MonoBehaviour
     [SerializeField] private float effectBlendSpeed = 2.2f;
 
     [Header("Audio")]
-    [SerializeField] private AudioClip enterDarkSpaceClip;
-    [SerializeField] private AudioClip horrorEnvironmentClip;
-    [SerializeField] private AudioSource enterDarkSpaceSource;
-    [SerializeField] private AudioSource horrorEnvironmentSource;
-    [SerializeField] private TrainObservationVolumeProxy horrorEnvironmentVolumeProxy;
-    [SerializeField] private float enterDarkSpaceVolume = 1f;
-    [SerializeField] private float horrorEnvironmentVolume = 1f;
-    [SerializeField] private float horrorEnvironmentFadeDuration = 0.9f;
+    [SerializeField] private AudioSource enterPromptSource;
+    [SerializeField] private AudioSource ambientSource;
+    [SerializeField] private TrainObservationVolumeProxy ambientVolumeProxy;
+    [SerializeField] private float promptVolume = 1f;
+    [SerializeField] private float ambientVolume = 1f;
+    [SerializeField] private float ambientFadeDuration = 0.9f;
 
-    private readonly HashSet<string> activeSources = new HashSet<string>();
+    private readonly HashSet<string> activePostFxSources = new HashSet<string>();
+    private readonly Dictionary<string, AudioClip> ambientSourceClips = new Dictionary<string, AudioClip>();
+    private string currentAmbientSourceId;
 
     private ChromaticAberration chromaticAberration;
     private ShadowsMidtonesHighlights shadowsMidtonesHighlights;
-    private Tween horrorEnvironmentFadeTween;
+    private Tween ambientFadeTween;
     private Color baseShadows;
     private Color baseMidtones;
     private Color baseHighlights;
@@ -39,7 +35,7 @@ public sealed class DangerAtmosphereController : MonoBehaviour
     private float atmosphereBlend;
     private bool isInitialized;
 
-    public bool IsActive => activeSources.Count > 0;
+    public bool IsPostFxActive => activePostFxSources.Count > 0;
 
     private void Reset()
     {
@@ -49,13 +45,10 @@ public sealed class DangerAtmosphereController : MonoBehaviour
     private void OnValidate()
     {
         effectBlendSpeed = Mathf.Max(0.01f, effectBlendSpeed);
-        enterDarkSpaceVolume = Mathf.Max(0f, enterDarkSpaceVolume);
-        horrorEnvironmentVolume = Mathf.Max(0f, horrorEnvironmentVolume);
-        horrorEnvironmentFadeDuration = Mathf.Max(0.01f, horrorEnvironmentFadeDuration);
+        promptVolume = Mathf.Max(0f, promptVolume);
+        ambientVolume = Mathf.Max(0f, ambientVolume);
+        ambientFadeDuration = Mathf.Max(0.01f, ambientFadeDuration);
         AutoResolveReferences();
-#if UNITY_EDITOR
-        AssignDefaultAudioClipsIfMissing();
-#endif
     }
 
     private void Awake()
@@ -67,45 +60,88 @@ public sealed class DangerAtmosphereController : MonoBehaviour
     {
         EnsureInitialized();
 
-        float targetBlend = IsActive ? 1f : 0f;
+        float targetBlend = IsPostFxActive ? 1f : 0f;
         atmosphereBlend = Mathf.MoveTowards(atmosphereBlend, targetBlend, effectBlendSpeed * Time.unscaledDeltaTime);
         ApplyPostFx(atmosphereBlend);
     }
 
     private void OnDisable()
     {
-        activeSources.Clear();
-        horrorEnvironmentFadeTween?.Kill();
-        SetHorrorEnvironmentImmediate(0f, false);
+        activePostFxSources.Clear();
+        ambientSourceClips.Clear();
+        currentAmbientSourceId = null;
+        ambientFadeTween?.Kill();
+        StopAmbientImmediate();
         atmosphereBlend = 0f;
         ApplyPostFx(0f);
     }
 
-    public void PlayPrompt()
+    public void PlayPrompt(AudioClip clip)
     {
+        if (clip == null)
+            return;
+
         EnsureInitialized();
 
-        if (enterDarkSpaceSource != null && enterDarkSpaceClip != null)
-            enterDarkSpaceSource.PlayOneShot(enterDarkSpaceClip, enterDarkSpaceVolume);
+        if (enterPromptSource != null)
+            enterPromptSource.PlayOneShot(clip, promptVolume);
     }
 
-    public void SetSourceActive(string sourceId, bool active)
+    public void SetAmbientClip(string sourceId, AudioClip clip)
     {
         if (string.IsNullOrWhiteSpace(sourceId))
             return;
 
         EnsureInitialized();
 
-        bool wasActive = IsActive;
-        bool changed = active ? activeSources.Add(sourceId) : activeSources.Remove(sourceId);
-        if (!changed)
+        if (clip == null)
+            ambientSourceClips.Remove(sourceId);
+        else
+            ambientSourceClips[sourceId] = clip;
+
+        ResolveCurrentAmbient(sourceId, clip);
+    }
+
+    public void SetPostFxActive(string sourceId, bool active)
+    {
+        if (string.IsNullOrWhiteSpace(sourceId))
             return;
 
-        bool isActiveNow = IsActive;
-        if (wasActive == isActiveNow)
-            return;
+        EnsureInitialized();
 
-        RefreshAtmosphereState(isActiveNow);
+        if (active)
+            activePostFxSources.Add(sourceId);
+        else
+            activePostFxSources.Remove(sourceId);
+    }
+
+    private void ResolveCurrentAmbient(string changedSourceId, AudioClip changedClip)
+    {
+        // Prefer the most recently set clip: the one being turned on wins;
+        // when cleared, fall back to any other active ambient, or stop.
+        if (changedClip != null)
+        {
+            currentAmbientSourceId = changedSourceId;
+            PlayAmbient(changedClip);
+            return;
+        }
+
+        if (changedSourceId == currentAmbientSourceId)
+        {
+            AudioClip fallback = null;
+            string fallbackId = null;
+            foreach (KeyValuePair<string, AudioClip> entry in ambientSourceClips)
+            {
+                fallback = entry.Value;
+                fallbackId = entry.Key;
+                break;
+            }
+            currentAmbientSourceId = fallbackId;
+            if (fallback != null)
+                PlayAmbient(fallback);
+            else
+                FadeOutAmbient();
+        }
     }
 
     private void EnsureInitialized()
@@ -118,83 +154,77 @@ public sealed class DangerAtmosphereController : MonoBehaviour
         EnsureAudioSources();
         atmosphereBlend = 0f;
         ApplyPostFx(0f);
-        SetHorrorEnvironmentImmediate(0f, false);
+        StopAmbientImmediate();
         isInitialized = true;
-    }
-
-    private void RefreshAtmosphereState(bool active)
-    {
-        AutoResolveReferences();
-
-        if (active)
-        {
-            PlayHorrorEnvironmentLoop();
-        }
-        else
-            FadeOutHorrorEnvironment();
     }
 
     private void EnsureAudioSources()
     {
-        EnsureEnterDarkSpaceSource();
-        EnsureHorrorEnvironmentSource();
+        EnsureEnterPromptSource();
+        EnsureAmbientSource();
     }
 
-    private void EnsureEnterDarkSpaceSource()
+    private void EnsureEnterPromptSource()
     {
-        if (enterDarkSpaceSource == null)
+        if (enterPromptSource == null)
         {
-            Transform existing = transform.Find("EnterDarkSpaceAudio");
+            Transform existing = transform.Find("BiomePromptAudio") ?? transform.Find("EnterDarkSpaceAudio");
             if (existing != null)
-                enterDarkSpaceSource = existing.GetComponent<AudioSource>();
+                enterPromptSource = existing.GetComponent<AudioSource>();
         }
 
-        if (enterDarkSpaceSource == null)
+        if (enterPromptSource == null)
         {
-            GameObject audioObject = new GameObject("EnterDarkSpaceAudio");
+            GameObject audioObject = new GameObject("BiomePromptAudio");
             audioObject.transform.SetParent(transform, false);
-            enterDarkSpaceSource = audioObject.AddComponent<AudioSource>();
+            enterPromptSource = audioObject.AddComponent<AudioSource>();
         }
 
-        ConfigurePromptSource(enterDarkSpaceSource, enterDarkSpaceClip, enterDarkSpaceVolume);
+        ConfigurePromptSource(enterPromptSource, promptVolume);
     }
 
-    private void EnsureHorrorEnvironmentSource()
+    private void EnsureAmbientSource()
     {
-        if (horrorEnvironmentSource == null)
+        if (ambientSource == null)
         {
-            Transform existing = FindHorrorEnvironmentTransform();
+            Transform existing = FindAmbientTransform();
             if (existing != null)
-                horrorEnvironmentSource = existing.GetComponent<AudioSource>();
+                ambientSource = existing.GetComponent<AudioSource>();
         }
 
-        if (horrorEnvironmentSource == null)
+        if (ambientSource == null)
         {
-            GameObject audioObject = new GameObject("HorrorEnvironmentAudio");
-            Transform parent = ResolveHorrorEnvironmentParent();
+            GameObject audioObject = new GameObject("BiomeAmbientAudio");
+            Transform parent = ResolveAmbientParent();
             audioObject.transform.SetParent(parent, false);
-            horrorEnvironmentSource = audioObject.AddComponent<AudioSource>();
+            ambientSource = audioObject.AddComponent<AudioSource>();
         }
 
-        ConfigureLoopingSource(horrorEnvironmentSource, horrorEnvironmentClip, horrorEnvironmentVolume);
-        if (horrorEnvironmentVolumeProxy == null)
-            horrorEnvironmentVolumeProxy = horrorEnvironmentSource.GetComponent<TrainObservationVolumeProxy>();
+        ConfigureLoopingSource(ambientSource, ambientVolume);
+        if (ambientVolumeProxy == null)
+            ambientVolumeProxy = ambientSource.GetComponent<TrainObservationVolumeProxy>();
 
         TrainObservationExteriorAudioEmitter exteriorEmitter =
-            horrorEnvironmentSource.GetComponent<TrainObservationExteriorAudioEmitter>();
+            ambientSource.GetComponent<TrainObservationExteriorAudioEmitter>();
         if (exteriorEmitter == null)
-            exteriorEmitter = horrorEnvironmentSource.gameObject.AddComponent<TrainObservationExteriorAudioEmitter>();
+            exteriorEmitter = ambientSource.gameObject.AddComponent<TrainObservationExteriorAudioEmitter>();
 
-        exteriorEmitter.Configure(horrorEnvironmentVolume, 0.1f, 900f);
+        exteriorEmitter.Configure(ambientVolume, 0.1f, 900f);
     }
 
-    private Transform FindHorrorEnvironmentTransform()
+    private Transform FindAmbientTransform()
     {
-        Transform parent = ResolveHorrorEnvironmentParent();
-        return parent != null ? parent.Find("HorrorEnvironmentAudio") : null;
+        Transform parent = ResolveAmbientParent();
+        if (parent == null)
+            return null;
+
+        Transform found = parent.Find("BiomeAmbientAudio");
+        if (found == null)
+            found = parent.Find("HorrorEnvironmentAudio");
+        return found;
     }
 
-    private Transform ResolveHorrorEnvironmentParent()
+    private Transform ResolveAmbientParent()
     {
         TrainController trainController = TrainController.Instance;
         if (trainController != null)
@@ -203,34 +233,13 @@ public sealed class DangerAtmosphereController : MonoBehaviour
         return transform;
     }
 
-    private void ConfigurePromptSource(AudioSource source, AudioClip clip, float volume)
+    private void ConfigurePromptSource(AudioSource source, float volume)
     {
         if (source == null)
             return;
 
         source.playOnAwake = false;
         source.loop = false;
-        source.clip = clip;
-        float observationMultiplier = 1f;
-        if (source == horrorEnvironmentSource && horrorEnvironmentVolumeProxy != null)
-            observationMultiplier = horrorEnvironmentVolumeProxy.ObservationMultiplier;
-
-        source.volume = Mathf.Max(0f, volume) * observationMultiplier;
-        source.spatialBlend = 0f;
-        source.rolloffMode = AudioRolloffMode.Linear;
-        source.minDistance = 1f;
-        source.maxDistance = 1f;
-        source.dopplerLevel = 0f;
-    }
-
-    private void ConfigureLoopingSource(AudioSource source, AudioClip clip, float volume)
-    {
-        if (source == null)
-            return;
-
-        source.playOnAwake = false;
-        source.loop = true;
-        source.clip = clip;
         source.volume = Mathf.Max(0f, volume);
         source.spatialBlend = 0f;
         source.rolloffMode = AudioRolloffMode.Linear;
@@ -239,60 +248,74 @@ public sealed class DangerAtmosphereController : MonoBehaviour
         source.dopplerLevel = 0f;
     }
 
-    private void PlayHorrorEnvironmentLoop()
+    private void ConfigureLoopingSource(AudioSource source, float volume)
+    {
+        if (source == null)
+            return;
+
+        source.playOnAwake = false;
+        source.loop = true;
+        source.volume = Mathf.Max(0f, volume);
+        source.spatialBlend = 0f;
+        source.rolloffMode = AudioRolloffMode.Linear;
+        source.minDistance = 1f;
+        source.maxDistance = 1f;
+        source.dopplerLevel = 0f;
+    }
+
+    private void PlayAmbient(AudioClip clip)
     {
         EnsureAudioSources();
 
-        if (horrorEnvironmentSource == null || horrorEnvironmentClip == null)
+        if (ambientSource == null || clip == null)
             return;
 
-        horrorEnvironmentSource.clip = horrorEnvironmentClip;
-        if (!horrorEnvironmentSource.isPlaying)
-            horrorEnvironmentSource.Play();
+        ambientFadeTween?.Kill();
 
-        horrorEnvironmentFadeTween?.Kill();
-        horrorEnvironmentSource.volume = 0f;
-        horrorEnvironmentFadeTween = horrorEnvironmentSource
-            .DOFade(horrorEnvironmentVolume * GetHorrorObservationMultiplier(), horrorEnvironmentFadeDuration)
+        if (ambientSource.clip != clip)
+        {
+            ambientSource.Stop();
+            ambientSource.clip = clip;
+        }
+
+        if (!ambientSource.isPlaying)
+            ambientSource.Play();
+
+        ambientSource.volume = 0f;
+        ambientFadeTween = ambientSource
+            .DOFade(ambientVolume * GetAmbientObservationMultiplier(), ambientFadeDuration)
             .SetUpdate(true);
     }
 
-    private void FadeOutHorrorEnvironment()
+    private void FadeOutAmbient()
     {
-        if (horrorEnvironmentSource == null)
+        if (ambientSource == null)
             return;
 
-        horrorEnvironmentFadeTween?.Kill();
-        horrorEnvironmentFadeTween = horrorEnvironmentSource
-            .DOFade(0f, horrorEnvironmentFadeDuration)
+        ambientFadeTween?.Kill();
+        ambientFadeTween = ambientSource
+            .DOFade(0f, ambientFadeDuration)
             .SetUpdate(true)
             .OnComplete(() =>
             {
-                if (horrorEnvironmentSource != null)
-                    horrorEnvironmentSource.Stop();
+                if (ambientSource != null)
+                    ambientSource.Stop();
             });
     }
 
-    private void SetHorrorEnvironmentImmediate(float volume, bool play)
+    private void StopAmbientImmediate()
     {
-        if (horrorEnvironmentSource == null)
+        if (ambientSource == null)
             return;
 
-        horrorEnvironmentSource.volume = Mathf.Max(0f, volume) * GetHorrorObservationMultiplier();
-        if (play)
-        {
-            if (!horrorEnvironmentSource.isPlaying && horrorEnvironmentClip != null)
-                horrorEnvironmentSource.Play();
-        }
-        else if (horrorEnvironmentSource.isPlaying)
-        {
-            horrorEnvironmentSource.Stop();
-        }
+        ambientSource.volume = 0f;
+        if (ambientSource.isPlaying)
+            ambientSource.Stop();
     }
 
-    private float GetHorrorObservationMultiplier()
+    private float GetAmbientObservationMultiplier()
     {
-        return horrorEnvironmentVolumeProxy != null ? horrorEnvironmentVolumeProxy.ObservationMultiplier : 1f;
+        return ambientVolumeProxy != null ? ambientVolumeProxy.ObservationMultiplier : 1f;
     }
 
     private void AutoResolveReferences()
@@ -363,15 +386,4 @@ public sealed class DangerAtmosphereController : MonoBehaviour
         blended.a = Mathf.Lerp(0f, target.a, normalizedWeight);
         return blended;
     }
-
-#if UNITY_EDITOR
-    private void AssignDefaultAudioClipsIfMissing()
-    {
-        if (enterDarkSpaceClip == null)
-            enterDarkSpaceClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/EnterDarkSpace.mp3");
-
-        if (horrorEnvironmentClip == null)
-            horrorEnvironmentClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/HorrorEnvironmentSound.mp3");
-    }
-#endif
 }

@@ -110,7 +110,7 @@ Material:
     - _Smoothness: 0.5
     - _SmoothnessTextureChannel: 0
     - _SnowBlendSoftness: 0.303
-    - _SnowCoverage: 0
+    - _SnowCoverage: 0.38
     - _SnowCoverageEnd: 1
     - _SnowCoverageStart: 0
     - _SnowNoiseScale: 1.35

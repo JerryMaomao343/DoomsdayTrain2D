@@ -16,6 +16,12 @@ public class GroundBiomeTravelController : MonoBehaviour
         public GameObject prefab;
     }
 
+    private struct PendingChunk
+    {
+        public GameObject prefab;
+        public GroundBiome effectiveBiome;
+    }
+
     [Header("References")]
     [SerializeField] private TrainController trainController;
     [SerializeField] private GroundScroller groundScroller;
@@ -31,21 +37,30 @@ public class GroundBiomeTravelController : MonoBehaviour
     [Header("State")]
     [SerializeField] private GroundBiome currentBiome = GroundBiome.Grass;
 
-    private readonly Queue<GameObject> pendingPrefabs = new Queue<GameObject>();
+    private readonly Queue<PendingChunk> pendingPrefabs = new Queue<PendingChunk>();
     private GroundBiome pendingDestination;
     private bool hasPendingDestination;
 
+    // Tracks the biome each chunk slot represents for effect-trigger purposes.
+    // Index 0 = last (behind train), 1 = middle (under train), 2 = front (ahead).
+    private readonly GroundBiome[] slotBiomes = new GroundBiome[3];
+
     public event Action OnTravelStateChanged;
+    public event Action OnEffectiveBiomeChanged;
 
     public GroundBiome ArrivedBiome => currentBiome;
     public GroundBiome CurrentBiome => currentBiome;
     public GroundBiome PendingDestination => hasPendingDestination ? pendingDestination : currentBiome;
+
+    // The biome whose effects should currently be active — driven by what is actually under the train.
+    public GroundBiome EffectiveBiome => slotBiomes[1];
+
     public bool IsTravelTransitionActive => pendingPrefabs.Count > 0;
     public bool HasPendingDestination => hasPendingDestination;
     public int QueuedChunkCount => pendingPrefabs.Count;
-    public GroundBiome LastRecycledChunkBiome => currentBiome;
-    public GroundBiome MiddleVisibleBiome => currentBiome;
-    public GroundBiome FrontQueuedBiome => hasPendingDestination ? pendingDestination : currentBiome;
+    public GroundBiome LastRecycledChunkBiome => slotBiomes[1];
+    public GroundBiome MiddleVisibleBiome => slotBiomes[1];
+    public GroundBiome FrontQueuedBiome => slotBiomes[2];
 
     void Reset()
     {
@@ -62,6 +77,8 @@ public class GroundBiomeTravelController : MonoBehaviour
     void Awake()
     {
         CacheReferences();
+        for (int i = 0; i < slotBiomes.Length; i++)
+            slotBiomes[i] = currentBiome;
     }
 
     void Start()
@@ -76,6 +93,10 @@ public class GroundBiomeTravelController : MonoBehaviour
         groundScroller.SetChunkPrefab(groundScroller.LastChunk, mainPrefab);
         groundScroller.SetChunkPrefab(groundScroller.MiddleChunk, mainPrefab);
         groundScroller.SetChunkPrefab(groundScroller.FrontChunk, mainPrefab);
+
+        for (int i = 0; i < slotBiomes.Length; i++)
+            slotBiomes[i] = currentBiome;
+        OnEffectiveBiomeChanged?.Invoke();
     }
 
     void OnEnable()
@@ -115,9 +136,11 @@ public class GroundBiomeTravelController : MonoBehaviour
             return false;
         }
 
+        // Both transition and destination chunks count as the destination biome for
+        // effect purposes — effects kick in once the transition chunk is under the train.
         pendingPrefabs.Clear();
-        pendingPrefabs.Enqueue(transitionPrefab);
-        pendingPrefabs.Enqueue(destinationPrefab);
+        pendingPrefabs.Enqueue(new PendingChunk { prefab = transitionPrefab, effectiveBiome = destination });
+        pendingPrefabs.Enqueue(new PendingChunk { prefab = destinationPrefab, effectiveBiome = destination });
 
         pendingDestination = destination;
         hasPendingDestination = true;
@@ -130,10 +153,18 @@ public class GroundBiomeTravelController : MonoBehaviour
         if (frontChunk == null)
             return;
 
+        // GroundScroller has already rotated the slots. Mirror that rotation in our biome tracking.
+        GroundBiome previousMiddle = slotBiomes[1];
+        slotBiomes[0] = slotBiomes[1];
+        slotBiomes[1] = slotBiomes[2];
+
         GameObject prefab;
+        GroundBiome newFrontBiome;
         if (pendingPrefabs.Count > 0)
         {
-            prefab = pendingPrefabs.Dequeue();
+            PendingChunk entry = pendingPrefabs.Dequeue();
+            prefab = entry.prefab;
+            newFrontBiome = entry.effectiveBiome;
 
             if (pendingPrefabs.Count == 0 && hasPendingDestination)
             {
@@ -145,10 +176,16 @@ public class GroundBiomeTravelController : MonoBehaviour
         else
         {
             prefab = GetMainPrefab(currentBiome);
+            newFrontBiome = currentBiome;
         }
+
+        slotBiomes[2] = newFrontBiome;
 
         if (prefab != null)
             groundScroller.SetChunkPrefab(frontChunk, prefab);
+
+        if (slotBiomes[1] != previousMiddle)
+            OnEffectiveBiomeChanged?.Invoke();
     }
 
     private GameObject GetMainPrefab(GroundBiome biome)

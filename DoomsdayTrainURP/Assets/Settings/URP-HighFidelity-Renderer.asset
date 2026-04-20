@@ -1,5 +1,32 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-9100100100100100100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aba3d4dad0d171419fa47fef5033361, type: 3}
+  m_Name: FrostLens
+  m_EditorClassIdentifier: 
+  m_Active: 1
+  settings:
+    frostNormal: {fileID: 2800000, guid: 488a0476f956d6e40a787df55bbe0bd9, type: 3}
+    intensity: 0
+    distortionStrength: 0.039
+    tiling: {x: 1, y: 1}
+    scrollSpeed: {x: 0.004, y: 0.003, z: -0.003, w: 0.005}
+    tintColor: {r: 0.78, g: 0.88, b: 1, a: 0.14117648}
+    edgeVignette: 0.415
+    edgeSoftness: 0.662
+    colorCoverage: 0.314
+    colorSoftness: 0.45
+    centerClarity: 0.55
+    brightness: 0.95
+    highlight: 0.4
 --- !u!114 &-6380867567030051371
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -94,6 +121,7 @@ MonoBehaviour:
   m_RendererFeatures:
   - {fileID: -1878332245247344467}
   - {fileID: -6380867567030051371}
+  - {fileID: -9100100100100100100}
   m_RendererFeatureMap: adc0de57c6d2eee5
   m_UseNativeRenderPass: 0
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}

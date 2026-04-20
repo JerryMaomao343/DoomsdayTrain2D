@@ -114,6 +114,8 @@ Material:
     - _SnowCoverageEnd: 1
     - _SnowCoverageStart: 1
     - _SnowNoiseScale: 1.35
+    - _SnowSmoothnessBoost: 0.35
+    - _SnowSparkleAmount: 0.18
     - _SnowTextureInfluence: 0.16
     - _SpecSize: 0.7
     - _SpecSmoothness: 32

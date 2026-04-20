@@ -170,29 +170,13 @@ public class GroundScroller : MonoBehaviour
         }
 
         GameObject content = Instantiate(prefab, chunk);
-        StripControllerComponents(content);
-
+        content.name = prefab.name;
         Transform contentTransform = content.transform;
         contentTransform.localPosition = Vector3.zero;
         contentTransform.localRotation = Quaternion.identity;
         contentTransform.localScale = Vector3.one;
 
-        chunk.name = prefab.name;
-
-        while (contentTransform.childCount > 0)
-        {
-            Transform child = contentTransform.GetChild(0);
-            child.SetParent(chunk, false);
-        }
-
-#if UNITY_EDITOR
-        if (!Application.isPlaying)
-            DestroyImmediate(content);
-        else
-            Destroy(content);
-#else
-        Destroy(content);
-#endif
+        StripControllerComponents(content);
     }
 
     static void StripControllerComponents(GameObject instance)
@@ -219,17 +203,6 @@ public class GroundScroller : MonoBehaviour
             else Destroy(travels[i]);
 #else
             Destroy(travels[i]);
-#endif
-        }
-
-        GroundBiomeAtmosphereController[] atmos = instance.GetComponentsInChildren<GroundBiomeAtmosphereController>(true);
-        for (int i = 0; i < atmos.Length; i++)
-        {
-#if UNITY_EDITOR
-            if (!Application.isPlaying) DestroyImmediate(atmos[i]);
-            else Destroy(atmos[i]);
-#else
-            Destroy(atmos[i]);
 #endif
         }
     }

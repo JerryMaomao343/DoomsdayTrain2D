@@ -422,6 +422,7 @@ GameObject:
   - component: {fileID: 268494552}
   - component: {fileID: 268494553}
   - component: {fileID: 268494554}
+  - component: {fileID: 268494555}
   m_Layer: 0
   m_Name: EventManager
   m_TagString: Untagged
@@ -603,6 +604,41 @@ MonoBehaviour:
   groundScroller: {fileID: 3211591483013458890}
   dangerAtmosphereController: {fileID: 1482980324}
   inputRouter: {fileID: 268494552}
+--- !u!114 &268494555
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 268494547}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00813aa3913d7ee468c6dca86a014cce, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  biomeTravelController: {fileID: 2395030428100792904}
+  dangerAtmosphereController: {fileID: 1482980324}
+  frostLensFadeInDuration: 3.5
+  frostLensFadeOutDuration: 4.5
+  profiles:
+  - biome: 0
+    frostLensIntensity: 0
+    enableDangerPostFx: 0
+    enterPromptClips: []
+    ambientClip: {fileID: 0}
+  - biome: 1
+    frostLensIntensity: 1
+    enableDangerPostFx: 0
+    enterPromptClips:
+    - {fileID: 8300000, guid: dd6f8d73695388349b90eb9d560b65c8, type: 3}
+    - {fileID: 8300000, guid: 4bd760d2a9e83864db3f112efc98b3f6, type: 3}
+    ambientClip: {fileID: 8300000, guid: a4dce3b521eabc441bee80dd2473884a, type: 3}
+  - biome: 2
+    frostLensIntensity: 0
+    enableDangerPostFx: 1
+    enterPromptClips:
+    - {fileID: 8300000, guid: 79d0becebb44a494f812bc0c910acb1b, type: 3}
+    ambientClip: {fileID: 8300000, guid: 7b8207850d22cda4e915aa5beaa98ac3, type: 3}
 --- !u!1 &308994712
 GameObject:
   m_ObjectHideFlags: 0
@@ -2667,15 +2703,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   globalVolume: {fileID: 866501475}
   effectBlendSpeed: 2.2
-  enterDarkSpaceClip: {fileID: 8300000, guid: 79d0becebb44a494f812bc0c910acb1b, type: 3}
-  horrorEnvironmentClip: {fileID: 8300000, guid: 7b8207850d22cda4e915aa5beaa98ac3,
-    type: 3}
-  enterDarkSpaceSource: {fileID: 0}
-  horrorEnvironmentSource: {fileID: 0}
-  horrorEnvironmentVolumeProxy: {fileID: 0}
-  enterDarkSpaceVolume: 1
-  horrorEnvironmentVolume: 1
-  horrorEnvironmentFadeDuration: 0.9
+  enterPromptSource: {fileID: 0}
+  ambientSource: {fileID: 0}
+  ambientVolumeProxy: {fileID: 0}
+  promptVolume: 1
+  ambientVolume: 1
+  ambientFadeDuration: 0.9
 --- !u!1 &1616059821
 GameObject:
   m_ObjectHideFlags: 0
@@ -3211,7 +3244,7 @@ MonoBehaviour:
     to: 1
     prefab: {fileID: 9198127294024266433, guid: eff8bd003ab536d4aa7851ed61d08973,
       type: 3}
-  currentBiome: 0
+  currentBiome: 1
 --- !u!4 &2529116596586171542
 Transform:
   m_ObjectHideFlags: 0
@@ -3667,9 +3700,8 @@ GameObject:
   - component: {fileID: 2529116596586171542}
   - component: {fileID: 3211591483013458890}
   - component: {fileID: 2395030428100792904}
-  - component: {fileID: 8862862314319983231}
   m_Layer: 0
-  m_Name: Ground_MainGrass
+  m_Name: ChunkSlot_Middle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3681,23 +3713,6 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 2387541226531023079}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &8862862314319983231
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7091718726499832378}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 99cbe6a02b6d3684698bb6690a8326ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  biomeTravelController: {fileID: 2395030428100792904}
-  dangerAtmosphereController: {fileID: 1482980324}
-  triggerBiome: 2
-  playPromptOnEnter: 0
-  sourceId: biome.break
 --- !u!1 &9198127294314530206
 GameObject:
   m_ObjectHideFlags: 0
@@ -3708,7 +3723,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4527721490369682226}
   m_Layer: 0
-  m_Name: Ground_MainGrass (1)
+  m_Name: ChunkSlot_Last
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3724,7 +3739,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4527721489925874893}
   m_Layer: 0
-  m_Name: Ground_MainGrass (2)
+  m_Name: ChunkSlot_Front
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

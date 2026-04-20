@@ -2,70 +2,70 @@ Shader "Custom/SnowCoverLit"
 {
     Properties
     {
-        _WorkflowMode("WorkflowMode", Float) = 1.0
         [MainTexture] _BaseMap("Albedo", 2D) = "white" {}
         [MainColor] _BaseColor("Color", Color) = (1,1,1,1)
 
-        _Cutoff("Alpha Cutoff", Range(0.0, 1.0)) = 0.5
-
         _Smoothness("Smoothness", Range(0.0, 1.0)) = 0.35
-        _SmoothnessTextureChannel("Smoothness texture channel", Float) = 0
-
         _Metallic("Metallic", Range(0.0, 1.0)) = 0.0
-        _MetallicGlossMap("Metallic", 2D) = "white" {}
 
-        _SpecColor("Specular", Color) = (0.2, 0.2, 0.2)
-        _SpecGlossMap("Specular", 2D) = "white" {}
-
-        [ToggleOff] _SpecularHighlights("Specular Highlights", Float) = 1.0
-        [ToggleOff] _EnvironmentReflections("Environment Reflections", Float) = 1.0
-
+        [Normal] _BumpMap("Normal Map", 2D) = "bump" {}
         _BumpScale("Normal Scale", Float) = 1.0
-        _BumpMap("Normal Map", 2D) = "bump" {}
-
-        _Parallax("Parallax", Range(0.005, 0.08)) = 0.005
-        _ParallaxMap("Height Map", 2D) = "black" {}
-
-        _OcclusionStrength("Occlusion Strength", Range(0.0, 1.0)) = 1.0
-        _OcclusionMap("Occlusion", 2D) = "white" {}
-
-        [HDR] _EmissionColor("Emission Color", Color) = (0,0,0)
-        _EmissionMap("Emission Map", 2D) = "white" {}
-
-        _DetailMask("Detail Mask", 2D) = "white" {}
-        _DetailAlbedoMapScale("Detail Albedo Scale", Range(0.0, 2.0)) = 1.0
-        _DetailAlbedoMap("Detail Albedo x2", 2D) = "linearGrey" {}
-        _DetailNormalMapScale("Detail Normal Scale", Range(0.0, 2.0)) = 1.0
-        [Normal] _DetailNormalMap("Detail Normal Map", 2D) = "bump" {}
 
         [Header(Snow Cover)]
         _SnowCoverage("Snow Coverage", Range(0.0, 1.0)) = 0.0
         _SnowCoverageStart("Snow Coverage Start", Range(0.0, 1.0)) = 0.0
         _SnowCoverageEnd("Snow Coverage End", Range(0.0, 1.0)) = 0.0
         _SnowTint("Snow Tint", Color) = (0.93, 0.96, 1.0, 1.0)
+        _SnowShadowColor("Snow Shadow Color", Color) = (0.62, 0.70, 0.85, 1.0)
         _SnowNoiseScale("Snow Noise Scale", Float) = 1.35
         _SnowBlendSoftness("Snow Blend Softness", Range(0.01, 0.5)) = 0.18
         _SnowTextureInfluence("Snow Texture Influence", Range(0.0, 1.0)) = 0.16
+        _SnowSparkleAmount("Snow Sparkle", Range(0.0, 0.5)) = 0.22
+        _SnowSparkleDensity("Snow Sparkle Density", Range(4.0, 256.0)) = 80.0
+        _SnowSparkleSpeed("Snow Sparkle Speed", Range(0.0, 8.0)) = 2.5
+        [Header(Snow Wind)]
+        _SnowWindSpeed("Wind Speed", Range(0.0, 2.0)) = 0.35
+        _SnowWindStrength("Wind Strength", Range(0.0, 1.0)) = 0.55
+        _SnowWindDir("Wind Direction (XY)", Vector) = (1, 0.35, 0, 0)
+        [HideInInspector] _SnowSmoothnessBoost("Snow Smoothness Boost", Range(0.0, 1.0)) = 0.0
+
+        [HideInInspector] _Cutoff("Alpha Cutoff", Range(0.0, 1.0)) = 0.5
+        [HideInInspector] _WorkflowMode("WorkflowMode", Float) = 1.0
+        [HideInInspector] _SmoothnessTextureChannel("Smoothness texture channel", Float) = 0
+        [HideInInspector] _MetallicGlossMap("Metallic", 2D) = "white" {}
+        [HideInInspector] _SpecColor("Specular", Color) = (0.2, 0.2, 0.2)
+        [HideInInspector] _SpecGlossMap("Specular", 2D) = "white" {}
+        [HideInInspector] _SpecularHighlights("Specular Highlights", Float) = 1.0
+        [HideInInspector] _EnvironmentReflections("Environment Reflections", Float) = 1.0
+        [HideInInspector] _Parallax("Parallax", Range(0.005, 0.08)) = 0.005
+        [HideInInspector] _ParallaxMap("Height Map", 2D) = "black" {}
+        [HideInInspector] _OcclusionStrength("Occlusion Strength", Range(0.0, 1.0)) = 1.0
+        [HideInInspector] _OcclusionMap("Occlusion", 2D) = "white" {}
+        [HideInInspector] _EmissionColor("Emission Color", Color) = (0,0,0)
+        [HideInInspector] _EmissionMap("Emission Map", 2D) = "white" {}
+        [HideInInspector] _DetailMask("Detail Mask", 2D) = "white" {}
+        [HideInInspector] _DetailAlbedoMapScale("Detail Albedo Scale", Range(0.0, 2.0)) = 1.0
+        [HideInInspector] _DetailAlbedoMap("Detail Albedo x2", 2D) = "linearGrey" {}
+        [HideInInspector] _DetailNormalMapScale("Detail Normal Scale", Range(0.0, 2.0)) = 1.0
+        [HideInInspector] _DetailNormalMap("Detail Normal Map", 2D) = "bump" {}
 
         [HideInInspector] _ClearCoatMask("_ClearCoatMask", Float) = 0.0
         [HideInInspector] _ClearCoatSmoothness("_ClearCoatSmoothness", Float) = 0.0
-
         [HideInInspector] _DetailAlbedoMap_ST("", Vector) = (1,1,0,0)
 
-        _Surface("__surface", Float) = 0.0
-        _Blend("__blend", Float) = 0.0
-        _Cull("__cull", Float) = 2.0
-        [ToggleUI] _AlphaClip("__clip", Float) = 0.0
-        _SrcBlend("__src", Float) = 1.0
-        _DstBlend("__dst", Float) = 0.0
-        _SrcBlendAlpha("__srcA", Float) = 1.0
-        _DstBlendAlpha("__dstA", Float) = 0.0
-        _ZWrite("__zw", Float) = 1.0
-        _BlendModePreserveSpecular("_BlendModePreserveSpecular", Float) = 1.0
-        _AlphaToMask("__alphaToMask", Float) = 0.0
-
-        [ToggleUI] _ReceiveShadows("Receive Shadows", Float) = 1.0
-        _QueueOffset("Queue offset", Float) = 0.0
+        [HideInInspector] _Surface("__surface", Float) = 0.0
+        [HideInInspector] _Blend("__blend", Float) = 0.0
+        [HideInInspector] _Cull("__cull", Float) = 2.0
+        [HideInInspector] _AlphaClip("__clip", Float) = 0.0
+        [HideInInspector] _SrcBlend("__src", Float) = 1.0
+        [HideInInspector] _DstBlend("__dst", Float) = 0.0
+        [HideInInspector] _SrcBlendAlpha("__srcA", Float) = 1.0
+        [HideInInspector] _DstBlendAlpha("__dstA", Float) = 0.0
+        [HideInInspector] _ZWrite("__zw", Float) = 1.0
+        [HideInInspector] _BlendModePreserveSpecular("_BlendModePreserveSpecular", Float) = 1.0
+        [HideInInspector] _AlphaToMask("__alphaToMask", Float) = 0.0
+        [HideInInspector] _ReceiveShadows("Receive Shadows", Float) = 1.0
+        [HideInInspector] _QueueOffset("Queue offset", Float) = 0.0
 
         [HideInInspector] _MainTex("BaseMap", 2D) = "white" {}
         [HideInInspector] _Color("Base Color", Color) = (1, 1, 1, 1)

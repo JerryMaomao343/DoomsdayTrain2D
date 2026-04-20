@@ -15,6 +15,11 @@ public class TrainCarShake : MonoBehaviour
     public float bumpIntervalMin = 1.5f;
     public float bumpIntervalMax = 4f;
 
+    [Header("=== 视觉中心（本地坐标偏移） ===")]
+    public Vector3 centerOffset = Vector3.zero;
+
+    public Vector3 Center => transform.TransformPoint(centerOffset);
+
     // 刹车进度: 0=正常行驶, 1=完全停车
     public float BrakeProgress { get; set; }
 

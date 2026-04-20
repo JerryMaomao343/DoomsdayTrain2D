@@ -29,6 +29,7 @@ public class TrainController : MonoBehaviour
 
     private readonly List<TrainCarShake> carShakes = new List<TrainCarShake>();
     private readonly List<TrainCarObserver> carObservers = new List<TrainCarObserver>();
+    private readonly List<TrainCarStats> carStats = new List<TrainCarStats>();
 
     private int currentCarIndex;
     private float brakeProgress;
@@ -84,7 +85,7 @@ public class TrainController : MonoBehaviour
         get
         {
             EnsureCarsCached();
-            return carShakes.Count > 0 ? carShakes[0].transform.position : transform.position;
+            return carShakes.Count > 0 ? carShakes[0].Center : transform.position;
         }
     }
 
@@ -93,7 +94,7 @@ public class TrainController : MonoBehaviour
         get
         {
             EnsureCarsCached();
-            return carShakes.Count > 0 ? carShakes[carShakes.Count - 1].transform.position : transform.position;
+            return carShakes.Count > 0 ? carShakes[carShakes.Count - 1].Center : transform.position;
         }
     }
 
@@ -116,7 +117,7 @@ public class TrainController : MonoBehaviour
         ValidateConfiguration();
 
         if (carShakes.Count > 0 && cameraFollow != null)
-            cameraFollow.SetFocus(carShakes[0].transform.position);
+            cameraFollow.SetFocus(carShakes[0].Center);
     }
 
     void Start()
@@ -300,12 +301,12 @@ public class TrainController : MonoBehaviour
 
         for (int i = 0; i < carShakes.Count; i++)
         {
-            float distance = Vector3.Distance(from, carShakes[i].transform.position);
+            float distance = Vector3.Distance(from, carShakes[i].Center);
             if (distance >= bestDistance)
                 continue;
 
             bestDistance = distance;
-            nearestPosition = carShakes[i].transform.position;
+            nearestPosition = carShakes[i].Center;
         }
 
         return nearestPosition;
@@ -334,7 +335,7 @@ public class TrainController : MonoBehaviour
             carObservers[currentCarIndex].SetOpaque();
 
         currentCarIndex = index;
-        Vector3 focusPosition = carShakes[index].transform.position;
+        Vector3 focusPosition = carShakes[index].Center;
         if (cameraFollow != null)
             cameraFollow.MoveTo(focusPosition, cameraSwitchDuration);
 
@@ -409,7 +410,7 @@ public class TrainController : MonoBehaviour
         carObservers[currentCarIndex].SetTransparent();
 
         panValue = direction > 0 ? -carPanLength : carPanLength;
-        Vector3 focusPosition = carShakes[currentCarIndex].transform.position;
+        Vector3 focusPosition = carShakes[currentCarIndex].Center;
         if (cameraFollow != null)
         {
             cameraFollow.MoveObserveTo(focusPosition, transform.forward * panValue, cameraSwitchDuration);
@@ -440,6 +441,7 @@ public class TrainController : MonoBehaviour
     {
         carShakes.Clear();
         carObservers.Clear();
+        carStats.Clear();
 
         foreach (Transform child in transform)
         {
@@ -457,7 +459,28 @@ public class TrainController : MonoBehaviour
             }
 
             carObservers.Add(observer);
+
+            TrainCarStats stats = child.GetComponent<TrainCarStats>();
+            if (stats == null)
+                stats = child.gameObject.AddComponent<TrainCarStats>();
+            carStats.Add(stats);
         }
+    }
+
+    public Transform GetCarRoot(int index)
+    {
+        EnsureCarsCached();
+        if (index < 0 || index >= carShakes.Count)
+            return null;
+        return carShakes[index].transform;
+    }
+
+    public TrainCarStats GetCarStats(int index)
+    {
+        EnsureCarsCached();
+        if (index < 0 || index >= carStats.Count)
+            return null;
+        return carStats[index];
     }
 
     void EnsureCarsCached()

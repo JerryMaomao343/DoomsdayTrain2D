@@ -767,6 +767,7 @@ MonoBehaviour:
   bumpDuration: 0.25
   bumpIntervalMin: 1.5
   bumpIntervalMax: 4
+  centerOffset: {x: 0, y: 0, z: 0}
 --- !u!114 &2152546446283736937
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -614,8 +614,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 00813aa3913d7ee468c6dca86a014cce, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   biomeTravelController: {fileID: 2395030428100792904}
   dangerAtmosphereController: {fileID: 1482980324}
   frostLensFadeInDuration: 3.5
@@ -1022,7 +1022,7 @@ MonoBehaviour:
   countdownUIPrefab: {fileID: 5582560157400062497, guid: 1891b3f4e443ae94abeacad24e538f90,
     type: 3}
   cameraSwitchDuration: 0.8
-  carPanLength: 8
+  carPanLength: 7
   brakeDuration: 4
   resumeDuration: 10
   countdownTime: 6
@@ -2078,19 +2078,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3108884422377214248, guid: 67bdbdbb52b1b2a44adabae43deeaefb,
+        type: 3}
+      propertyPath: centerOffset.z
+      value: -10
+      objectReference: {fileID: 0}
     - target: {fileID: 5341131848604061355, guid: 67bdbdbb52b1b2a44adabae43deeaefb,
         type: 3}
       propertyPath: m_Name
       value: TrainBox 2
       objectReference: {fileID: 0}
-    - target: {fileID: 8961041359559272376, guid: 67bdbdbb52b1b2a44adabae43deeaefb,
-        type: 3}
-      propertyPath: m_Material
-      value: 
-      objectReference: {fileID: 139856796}
     m_RemovedComponents: []
-    m_RemovedGameObjects:
-    - {fileID: 1148245280211737055, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
+    m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 67bdbdbb52b1b2a44adabae43deeaefb, type: 3}
@@ -2478,6 +2477,8 @@ MonoBehaviour:
     type: 3}
   mapPanelPrefab: {fileID: 3451277236619987245, guid: fb1e4020af64b6a4fb1f9af1ef361c29,
     type: 3}
+  trainInfoBubblePrefab: {fileID: 0}
+  trainInfoBubbleRoot: {fileID: 0}
   pilotPanelOffset: {x: -70, y: 0}
   trainPanelOffset: {x: 70, y: 0}
   expandDuration: 0.35
@@ -2669,6 +2670,8 @@ MonoBehaviour:
     height: 120
   enemyDirector: {fileID: 90536241}
   dangerAtmosphereController: {fileID: 1482980324}
+  encounterPromptClip: {fileID: 0}
+  encounterAmbientClip: {fileID: 0}
   autoBrakeDelay: 3
   autoTriggerEncounterWhileMoving: 0
   autoEncounterInterval: 10

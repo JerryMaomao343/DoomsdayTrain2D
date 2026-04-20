@@ -7,11 +7,13 @@ public class TrainPanelView : MonoBehaviour
     [SerializeField] private Button editButton;
     [SerializeField] private Button overviewButton;
     [SerializeField] private Button crewButton;
+    [SerializeField] private Button dataButton;
 
     public Button ViewButton => viewButton;
     public Button EditButton => editButton;
     public Button OverviewButton => overviewButton;
     public Button CrewButton => crewButton;
+    public Button DataButton => dataButton;
 
     void Awake()
     {
@@ -34,6 +36,7 @@ public class TrainPanelView : MonoBehaviour
         editButton = FindButton(editButton, "EditBtn");
         overviewButton = FindButton(overviewButton, "OverviewBtn");
         crewButton = FindButton(crewButton, "CrewBtn");
+        dataButton = FindButton(dataButton, "DataBtn");
     }
 
     Button FindButton(Button existingButton, string childName)

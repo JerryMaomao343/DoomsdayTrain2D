@@ -113,10 +113,14 @@ Material:
     - _SnowCoverage: 1
     - _SnowCoverageEnd: 1
     - _SnowCoverageStart: 1
-    - _SnowNoiseScale: 1.35
+    - _SnowNoiseScale: 0.94
     - _SnowSmoothnessBoost: 0.35
     - _SnowSparkleAmount: 0.18
+    - _SnowSparkleDensity: 80
+    - _SnowSparkleSpeed: 2.5
     - _SnowTextureInfluence: 0.16
+    - _SnowWindSpeed: 0.35
+    - _SnowWindStrength: 0.55
     - _SpecSize: 0.7
     - _SpecSmoothness: 32
     - _SpecularHighlights: 1
@@ -134,5 +138,6 @@ Material:
     - _ShadowColor: {r: 0.4, g: 0.3, b: 0.5, a: 1}
     - _SnowShadowColor: {r: 0.78, g: 0.84, b: 0.92, a: 1}
     - _SnowTint: {r: 0.93, g: 0.96, b: 1, a: 1}
+    - _SnowWindDir: {r: 1, g: 0.35, b: 0, a: 0}
     - _SpecColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []

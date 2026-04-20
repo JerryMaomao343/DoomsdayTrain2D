@@ -18,6 +18,10 @@ public class UIManager : MonoBehaviour
     [SerializeField] private GameObject trainPanelPrefab;
     [SerializeField] private GameObject characterPanelPrefab;
     [SerializeField] private GameObject mapPanelPrefab;
+    [SerializeField] private GameObject trainInfoBubblePrefab;
+
+    [Header("Train Info Bubbles")]
+    [SerializeField] private RectTransform trainInfoBubbleRoot;
 
     [Header("Panel Offsets")]
     [SerializeField] private Vector2 pilotPanelOffset;
@@ -62,6 +66,9 @@ public class UIManager : MonoBehaviour
     private GameObject backdrop;
     private Canvas ownerCanvas;
     [SerializeField] private GameInputRouter inputRouter;
+
+    private readonly System.Collections.Generic.List<UITrainInfoView> activeDataBubbles = new System.Collections.Generic.List<UITrainInfoView>();
+    private bool dataBubblesVisible;
 
     public bool HasBlockingMenuOpen => pilotOpen || trainOpen || mapOpen;
     public bool HasCharacterPanelOpen => characterOpen;
@@ -113,6 +120,8 @@ public class UIManager : MonoBehaviour
 #if UNITY_EDITOR
         if (mapPanelPrefab == null)
             mapPanelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/UI/UIMapPanel.prefab");
+        if (trainInfoBubblePrefab == null)
+            trainInfoBubblePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/UI/UITrainInfo.prefab");
 #endif
 
         pilotButtonCanvasGroup = EnsureCanvasGroup(pilotButton, pilotButtonCanvasGroup);
@@ -247,6 +256,76 @@ public class UIManager : MonoBehaviour
         BindButton(trainPanelView.EditButton, null, UISfxCue.DefaultAction);
         BindButton(trainPanelView.OverviewButton, null, UISfxCue.DefaultAction);
         BindButton(trainPanelView.CrewButton, null, UISfxCue.DefaultAction);
+        BindButton(trainPanelView.DataButton, ToggleDataBubbles, UISfxCue.DefaultAction);
+    }
+
+    void ToggleDataBubbles()
+    {
+        if (dataBubblesVisible)
+            HideDataBubbles();
+        else
+            ShowDataBubbles();
+    }
+
+    void ShowDataBubbles()
+    {
+        if (trainInfoBubblePrefab == null)
+        {
+            Debug.LogError("UIManager.trainInfoBubblePrefab is not assigned.", this);
+            return;
+        }
+        TrainController train = TrainController.Instance;
+        if (train == null) return;
+
+        RectTransform parent = trainInfoBubbleRoot != null ? trainInfoBubbleRoot : (ownerCanvas != null ? ownerCanvas.transform as RectTransform : transform as RectTransform);
+        Camera worldCamera = train.GetCamera() != null ? train.GetCamera().GetRenderCamera() : Camera.main;
+
+        ClearDataBubbles();
+
+        int count = train.CarCount;
+        for (int i = 0; i < count; i++)
+        {
+            Transform anchor = train.GetCarRoot(i);
+            TrainCarStats stats = train.GetCarStats(i);
+            if (anchor == null || stats == null) continue;
+
+            GameObject bubbleObj = Instantiate(trainInfoBubblePrefab, parent, false);
+            bubbleObj.name = $"{trainInfoBubblePrefab.name}_{i}";
+            UITrainInfoView view = bubbleObj.GetComponent<UITrainInfoView>();
+            if (view == null)
+                view = bubbleObj.AddComponent<UITrainInfoView>();
+
+            view.Bind(stats, anchor, ownerCanvas, worldCamera);
+            view.PlayOpen();
+            activeDataBubbles.Add(view);
+        }
+
+        dataBubblesVisible = true;
+    }
+
+    void HideDataBubbles()
+    {
+        dataBubblesVisible = false;
+        for (int i = activeDataBubbles.Count - 1; i >= 0; i--)
+        {
+            UITrainInfoView view = activeDataBubbles[i];
+            if (view == null) continue;
+            view.PlayClose(() =>
+            {
+                if (view != null) Destroy(view.gameObject);
+            });
+        }
+        activeDataBubbles.Clear();
+    }
+
+    void ClearDataBubbles()
+    {
+        for (int i = 0; i < activeDataBubbles.Count; i++)
+        {
+            if (activeDataBubbles[i] != null)
+                Destroy(activeDataBubbles[i].gameObject);
+        }
+        activeDataBubbles.Clear();
     }
 
     void BindButton(Button button, UnityAction action, UISfxCue cue)

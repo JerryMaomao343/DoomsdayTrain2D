@@ -13,6 +13,9 @@ public class UIManager : MonoBehaviour
     [SerializeField] private Button pilotButton;
     [SerializeField] private Button trainButton;
 
+    [Header("Bottom UI")]
+    [SerializeField] private RectTransform uiCenterPanelRoot;
+
     [Header("Panel Prefabs")]
     [SerializeField] private GameObject pilotPanelPrefab;
     [SerializeField] private GameObject trainPanelPrefab;
@@ -71,8 +74,7 @@ public class UIManager : MonoBehaviour
     private Canvas ownerCanvas;
     [SerializeField] private GameInputRouter inputRouter;
 
-    private readonly System.Collections.Generic.List<UITrainInfoView> activeDataBubbles = new System.Collections.Generic.List<UITrainInfoView>();
-    private bool dataBubblesVisible;
+    private TrainInfoBubbleController dataBubblesController;
 
     public bool HasBlockingMenuOpen => pilotOpen || trainOpen || mapOpen;
     public bool HasCharacterPanelOpen => characterOpen;
@@ -87,6 +89,7 @@ public class UIManager : MonoBehaviour
     {
         CacheReferences();
         CreateBackdrop();
+        EnsureDataBubblesController();
         BindButton(pilotButton, OnPilotBtnClick, UISfxCue.PanelToggle);
         BindButton(trainButton, OnTrainBtnClick, UISfxCue.PanelToggle);
 
@@ -104,6 +107,24 @@ public class UIManager : MonoBehaviour
     {
         if (uiAudioRouter == null)
             uiAudioRouter = GetComponent<UIAudioRouter>();
+
+        if (uiCenterPanelRoot == null)
+        {
+            Transform statusPanel = transform.Find("UICenterPanel");
+            if (statusPanel == null)
+                statusPanel = transform.Find("UIMain/UICenterPanel");
+            if (statusPanel == null)
+                statusPanel = transform.Find("Bottom/UIMain/UICenterPanel");
+            if (statusPanel == null)
+                statusPanel = transform.Find("UIStatusPanel");
+            if (statusPanel == null)
+                statusPanel = transform.Find("UIMain/UIStatusPanel");
+            if (statusPanel == null)
+                statusPanel = transform.Find("Bottom/UIMain/UIStatusPanel");
+
+            if (statusPanel != null)
+                uiCenterPanelRoot = statusPanel as RectTransform;
+        }
 
         if (ownerCanvas == null)
             ownerCanvas = GetComponentInParent<Canvas>();
@@ -170,12 +191,34 @@ public class UIManager : MonoBehaviour
         if (panelRect == null)
             return null;
 
-        RectTransform buttonRoot = button.transform as RectTransform;
         panelRect.pivot = new Vector2(isLeftAligned ? 0f : 1f, 0.5f);
-        panelRect.anchoredPosition = buttonRoot.anchoredPosition + offset;
+        PositionPanelRelativeToButton(panelRect, button, offset);
         panelRect.localScale = Vector3.zero;
         panelObject.SetActive(false);
         return panelRect;
+    }
+
+    void PositionPanelRelativeToButton(RectTransform panelRect, Button button, Vector2 offset)
+    {
+        if (panelRect == null || button == null)
+            return;
+
+        RectTransform buttonRect = button.transform as RectTransform;
+        RectTransform parentRect = panelRect.parent as RectTransform;
+        if (buttonRect == null || parentRect == null)
+            return;
+
+        Canvas.ForceUpdateCanvases();
+
+        Vector3 buttonWorldCenter = buttonRect.TransformPoint(buttonRect.rect.center);
+        Vector2 localPoint;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(
+            parentRect,
+            RectTransformUtility.WorldToScreenPoint(null, buttonWorldCenter),
+            null,
+            out localPoint);
+
+        panelRect.anchoredPosition = localPoint + offset;
     }
 
     RectTransform InstantiateCharacterPanel(GameObject prefab)
@@ -266,10 +309,22 @@ public class UIManager : MonoBehaviour
         BindButton(trainPanelView.DataButton, HandleDataButton, UISfxCue.DefaultAction);
     }
 
+    void EnsureDataBubblesController()
+    {
+        if (dataBubblesController != null)
+            return;
+
+        dataBubblesController = GetComponent<TrainInfoBubbleController>();
+        if (dataBubblesController == null)
+            dataBubblesController = gameObject.AddComponent<TrainInfoBubbleController>();
+
+        dataBubblesController.Configure(trainInfoBubblePrefab, trainInfoBubbleRoot, ownerCanvas);
+    }
+
     void HandleViewButton()
     {
-        if (dataBubblesVisible)
-            HideDataBubbles();
+        if (dataBubblesController != null && dataBubblesController.IsVisible)
+            dataBubblesController.Hide();
         TrainController.Instance?.ToggleObservation();
     }
 
@@ -278,93 +333,8 @@ public class UIManager : MonoBehaviour
         TrainController train = TrainController.Instance;
         if (train != null && train.IsObserving)
             train.ToggleObservation();
-        ToggleDataBubbles();
-    }
-
-    void ToggleDataBubbles()
-    {
-        if (dataBubblesVisible)
-            HideDataBubbles();
-        else
-            ShowDataBubbles();
-    }
-
-    void ShowDataBubbles()
-    {
-        if (trainInfoBubblePrefab == null)
-        {
-            Debug.LogError("UIManager.trainInfoBubblePrefab is not assigned.", this);
-            return;
-        }
-        TrainController train = TrainController.Instance;
-        if (train == null) return;
-
-        RectTransform parent = trainInfoBubbleRoot != null ? trainInfoBubbleRoot : (ownerCanvas != null ? ownerCanvas.transform as RectTransform : transform as RectTransform);
-        Camera worldCamera = train.GetCamera() != null ? train.GetCamera().GetRenderCamera() : Camera.main;
-
-        ClearDataBubbles();
-
-        int count = train.CarCount;
-        for (int i = 0; i < count; i++)
-        {
-            Transform anchor = train.GetCarRoot(i);
-            TrainCarStats stats = train.GetCarStats(i);
-            if (anchor == null || stats == null) continue;
-
-            GameObject bubbleObj = Instantiate(trainInfoBubblePrefab, parent, false);
-            bubbleObj.name = $"{trainInfoBubblePrefab.name}_{i}";
-            UITrainInfoView view = bubbleObj.GetComponent<UITrainInfoView>();
-            if (view == null)
-                view = bubbleObj.AddComponent<UITrainInfoView>();
-
-            view.Bind(stats, anchor, ownerCanvas, worldCamera, i);
-            view.SetActiveCar(i == train.CurrentCarIndex);
-            view.PlayOpen();
-            activeDataBubbles.Add(view);
-        }
-
-        dataBubblesVisible = true;
-        if (train != null)
-        {
-            train.OnCurrentCarChanged -= HandleCurrentCarChanged;
-            train.OnCurrentCarChanged += HandleCurrentCarChanged;
-        }
-    }
-
-    void HandleCurrentCarChanged(int index)
-    {
-        for (int i = 0; i < activeDataBubbles.Count; i++)
-        {
-            if (activeDataBubbles[i] != null)
-                activeDataBubbles[i].SetActiveCar(i == index);
-        }
-    }
-
-    void HideDataBubbles()
-    {
-        dataBubblesVisible = false;
-        if (TrainController.Instance != null)
-            TrainController.Instance.OnCurrentCarChanged -= HandleCurrentCarChanged;
-        for (int i = activeDataBubbles.Count - 1; i >= 0; i--)
-        {
-            UITrainInfoView view = activeDataBubbles[i];
-            if (view == null) continue;
-            view.PlayClose(() =>
-            {
-                if (view != null) Destroy(view.gameObject);
-            });
-        }
-        activeDataBubbles.Clear();
-    }
-
-    void ClearDataBubbles()
-    {
-        for (int i = 0; i < activeDataBubbles.Count; i++)
-        {
-            if (activeDataBubbles[i] != null)
-                Destroy(activeDataBubbles[i].gameObject);
-        }
-        activeDataBubbles.Clear();
+        EnsureDataBubblesController();
+        dataBubblesController?.Toggle();
     }
 
     void BindButton(Button button, UnityAction action, UISfxCue cue)
@@ -388,6 +358,8 @@ public class UIManager : MonoBehaviour
 
         if (mapOpen)
             CloseMapPanel();
+
+        RestoreBottomUiState();
 
         CharacterSelection.DeselectCurrent();
         HideCharacterPanel(false);
@@ -632,6 +604,24 @@ public class UIManager : MonoBehaviour
         characterTween = sequence;
     }
 
+    void ShowStatusPanel()
+    {
+        if (uiCenterPanelRoot != null)
+            uiCenterPanelRoot.gameObject.SetActive(true);
+    }
+
+    void HideStatusPanel()
+    {
+        if (uiCenterPanelRoot != null)
+            uiCenterPanelRoot.gameObject.SetActive(false);
+    }
+
+    void RestoreBottomUiState()
+    {
+        if (!pilotOpen && !trainOpen && !mapOpen)
+            ShowStatusPanel();
+    }
+
     void OnPilotBtnClick()
     {
         if (characterOpen)
@@ -699,6 +689,7 @@ public class UIManager : MonoBehaviour
         mapOpen = true;
         RefreshRootButtonsVisibility();
         ShowBackdrop();
+        HideStatusPanel();
         mapPanelRoot.gameObject.SetActive(true);
         mapPanelRoot.SetAsLastSibling();
         mapPanelView.Initialize(biomeTravelController, CloseMapPanel, uiAudioRouter);
@@ -714,6 +705,7 @@ public class UIManager : MonoBehaviour
         mapPanelView.PlayClose(() =>
         {
             RefreshRootButtonsVisibility();
+            RestoreBottomUiState();
             HideBackdrop();
         });
     }
@@ -732,8 +724,10 @@ public class UIManager : MonoBehaviour
         isOpen = true;
         RefreshRootButtonsVisibility();
         ShowBackdrop();
+        HideStatusPanel();
         panel.gameObject.SetActive(true);
         panel.SetAsLastSibling();
+        PositionPanelRelativeToButton(panel, button, button == pilotButton ? pilotPanelOffset : trainPanelOffset);
         panel.localScale = Vector3.zero;
         tween?.Kill();
         tween = panel.DOScale(Vector3.one, expandDuration)
@@ -757,6 +751,7 @@ public class UIManager : MonoBehaviour
                 if (!mapOpen)
                 {
                     RefreshRootButtonsVisibility();
+                    RestoreBottomUiState();
                     HideBackdrop();
                 }
             });

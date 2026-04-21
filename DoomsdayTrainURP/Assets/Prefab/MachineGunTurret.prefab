@@ -28,7 +28,7 @@ Transform:
   m_GameObject: {fileID: 977356478962705670}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.03955676, z: -0, w: 0.99921733}
-  m_LocalPosition: {x: -1.76, y: 3.08, z: 24.25}
+  m_LocalPosition: {x: 0.20264006, y: 3.08, z: -0.46500206}
   m_LocalScale: {x: 2.470595, y: 2.470595, z: 2.470595}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -134,7 +134,7 @@ Transform:
   m_GameObject: {fileID: 3217335106314188367}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -1.81264, y: 2.3954997, z: 24.245}
+  m_LocalPosition: {x: 0.15, y: 2.3954997, z: -0.47}
   m_LocalScale: {x: 2.9684713, y: 0.6918183, z: 2.9684713}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -335,6 +335,7 @@ GameObject:
   - component: {fileID: 5938624784012345678}
   - component: {fileID: 7046855454410859941}
   - component: {fileID: -6547414231492810636}
+  - component: {fileID: 5935731755974985620}
   m_Layer: 0
   m_Name: MachineGunTurret
   m_TagString: Untagged
@@ -352,7 +353,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.14, y: 0, z: -0.31}
-  m_LocalScale: {x: 0.84974, y: 0.84974, z: 0.84974}
+  m_LocalScale: {x: 0.7640339, y: 0.7640339, z: 0.7640339}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5090157659126575028}
@@ -624,6 +625,19 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &5935731755974985620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3766575033803897279}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbd5b8247c5d4bb479e8a42561c18fc9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  observationMultiplier: 1
 --- !u!1 &6944584409123351517
 GameObject:
   m_ObjectHideFlags: 0

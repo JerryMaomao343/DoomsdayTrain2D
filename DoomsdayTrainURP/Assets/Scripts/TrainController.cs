@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 
-public class TrainController : MonoBehaviour
+public class TrainController : MonoSingleton<TrainController>
 {
-    public static TrainController Instance { get; private set; }
 
     [Header("References")]
     [SerializeField] private GroundScroller groundScroller;
@@ -116,10 +115,9 @@ public class TrainController : MonoBehaviour
         ApplySceneReferences();
     }
 
-    void Awake()
+    protected override void OnSingletonAwake()
     {
         ApplySceneReferences();
-        Instance = this;
         CacheCars();
         CacheStateMachine();
         ValidateConfiguration();
@@ -553,15 +551,12 @@ public class TrainController : MonoBehaviour
         CacheCars();
     }
 
-    void OnDestroy()
+    protected override void OnSingletonDestroy()
     {
         brakeTween?.Kill();
         enemyCleanupTween?.Kill();
 
         if (countdownUI != null)
             countdownUI.Completed -= HandleCountdownCompleted;
-
-        if (Instance == this)
-            Instance = null;
     }
 }

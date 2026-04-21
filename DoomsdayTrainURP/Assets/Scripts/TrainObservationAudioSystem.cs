@@ -257,7 +257,7 @@ public sealed class TrainObservationAudioSystem : MonoBehaviour
             trainController = GetComponent<TrainController>();
 
         if (trainController == null)
-            trainController = FindObjectOfType<TrainController>();
+            trainController = TrainController.Instance;
     }
 
     private void RefreshTrackedSources(bool force)

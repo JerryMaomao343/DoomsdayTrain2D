@@ -61,6 +61,22 @@ public sealed class DoomsdayTrainSceneReferences : MonoBehaviour
             Active = null;
     }
 
+    public static T Resolve<T>(T existing, System.Func<DoomsdayTrainSceneReferences, T> selector) where T : UnityEngine.Object
+    {
+        if (existing != null)
+            return existing;
+
+        DoomsdayTrainSceneReferences active = Active;
+        if (active != null && selector != null)
+        {
+            T fromRefs = selector(active);
+            if (fromRefs != null)
+                return fromRefs;
+        }
+
+        return FindObjectOfType<T>();
+    }
+
     public bool TryGetCharacterRoot(string objectName, out Transform root)
     {
         root = null;

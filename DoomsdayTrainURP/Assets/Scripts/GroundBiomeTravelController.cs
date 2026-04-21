@@ -229,14 +229,11 @@ public class GroundBiomeTravelController : MonoBehaviour
         if (trainController == null)
             trainController = TrainController.Instance;
 
-        if (trainController == null)
-            trainController = FindObjectOfType<TrainController>();
-
         if (groundScroller == null && trainController != null)
             groundScroller = trainController.GroundScroller;
 
         if (groundScroller == null)
-            groundScroller = FindObjectOfType<GroundScroller>();
+            groundScroller = DoomsdayTrainSceneReferences.Resolve(groundScroller, r => r.GroundScroller);
     }
 
     private void AssignDefaultPrefabs()

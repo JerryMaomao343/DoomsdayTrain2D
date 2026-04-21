@@ -1,24 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EnemyRegistry : MonoBehaviour
+public class EnemyRegistry : MonoSingleton<EnemyRegistry>
 {
-    private static EnemyRegistry instance;
-
     [SerializeField] private bool dontDestroyOnLoad;
 
     private readonly List<Enemy> enemies = new List<Enemy>();
-
-    public static EnemyRegistry Instance
-    {
-        get
-        {
-            if (instance == null)
-                instance = FindObjectOfType<EnemyRegistry>();
-
-            return instance;
-        }
-    }
 
     public int Count
     {
@@ -29,18 +16,16 @@ public class EnemyRegistry : MonoBehaviour
         }
     }
 
-    void Awake()
+    protected override void OnSingletonAwake()
     {
-        if (instance != null && instance != this)
-        {
-            Debug.LogWarning("Multiple EnemyRegistry instances detected. Destroying duplicate.", this);
-            Destroy(this);
-            return;
-        }
-
-        instance = this;
         if (dontDestroyOnLoad)
             DontDestroyOnLoad(gameObject);
+    }
+
+    protected override void OnDuplicateDetected()
+    {
+        Debug.LogWarning("Multiple EnemyRegistry instances detected. Destroying duplicate.", this);
+        Destroy(this);
     }
 
     public void Register(Enemy enemy)
@@ -98,12 +83,6 @@ public class EnemyRegistry : MonoBehaviour
             if (snapshot[i] != null)
                 snapshot[i].ReturnToPool();
         }
-    }
-
-    void OnDestroy()
-    {
-        if (instance == this)
-            instance = null;
     }
 
     void PruneNullEntries()

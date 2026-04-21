@@ -77,7 +77,7 @@ public abstract class TurretBase : MonoBehaviour
 
     protected Transform GetFirePoint(int shotIndex = 0)
     {
-        return rig != null ? rig.GetFirePoint(shotIndex) : null;
+        return rig != null ? rig.GetEffectPoint() ?? rig.GetFirePoint(shotIndex) : null;
     }
 
     protected Vector3 GetAimDirection(Vector3 targetPosition)

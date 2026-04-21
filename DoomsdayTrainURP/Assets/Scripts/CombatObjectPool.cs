@@ -3,7 +3,7 @@ using UnityEngine;
 
 [DefaultExecutionOrder(-1000)]
 [DisallowMultipleComponent]
-public sealed class CombatObjectPool : MonoBehaviour
+public sealed class CombatObjectPool : MonoSingleton<CombatObjectPool>
 {
     private sealed class PoolBucket
     {
@@ -12,27 +12,13 @@ public sealed class CombatObjectPool : MonoBehaviour
         public readonly Queue<PooledCombatInstance> AvailableInstances = new Queue<PooledCombatInstance>();
     }
 
-    private static CombatObjectPool instance;
     private readonly Dictionary<int, PoolBucket> buckets = new Dictionary<int, PoolBucket>();
 
-    public static CombatObjectPool Instance => GetOrCreateInstance();
+    public static new CombatObjectPool Instance => FindOrCreate("CombatObjectPool");
 
-    private void Awake()
+    protected override void OnSingletonAwake()
     {
-        if (instance != null && instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-
-        instance = this;
         DontDestroyOnLoad(gameObject);
-    }
-
-    private void OnDestroy()
-    {
-        if (instance == this)
-            instance = null;
     }
 
     public static GameObject Spawn(GameObject prefab, Vector3 position, Quaternion rotation, Transform parent = null)
@@ -54,20 +40,6 @@ public sealed class CombatObjectPool : MonoBehaviour
             return;
 
         Instance.PrewarmInternal(prefab, count);
-    }
-
-    private static CombatObjectPool GetOrCreateInstance()
-    {
-        if (instance != null)
-            return instance;
-
-        instance = FindObjectOfType<CombatObjectPool>();
-        if (instance != null)
-            return instance;
-
-        GameObject poolObject = new GameObject("CombatObjectPool");
-        instance = poolObject.AddComponent<CombatObjectPool>();
-        return instance;
     }
 
     private GameObject SpawnInternal(GameObject prefab, Vector3 position, Quaternion rotation, Transform parent)

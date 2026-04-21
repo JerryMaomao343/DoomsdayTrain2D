@@ -129,7 +129,7 @@ public sealed class PooledOneShotAudioEmitter : MonoBehaviour, ICombatPoolCallba
         if (registerAsExterior)
         {
             if (observationAudioSystem == null)
-                observationAudioSystem = FindObjectOfType<TrainObservationAudioSystem>();
+                observationAudioSystem = DoomsdayTrainSceneReferences.Resolve<TrainObservationAudioSystem>(null, null);
 
             if (exteriorEmitter != null)
                 exteriorEmitter.Configure(volume, observedVolumeMultiplier, observedLowPassCutoff);

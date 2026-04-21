@@ -148,13 +148,13 @@ public class TrainAudioController : MonoBehaviour
             trainController = GetComponent<TrainController>();
 
         if (trainController == null)
-            trainController = FindObjectOfType<TrainController>();
+            trainController = TrainController.Instance;
 
         if (groundScroller == null && trainController != null)
             groundScroller = trainController.GroundScroller;
 
         if (groundScroller == null)
-            groundScroller = FindObjectOfType<GroundScroller>();
+            groundScroller = DoomsdayTrainSceneReferences.Resolve(groundScroller, r => r.GroundScroller);
     }
 
     void CacheObservationProxies()

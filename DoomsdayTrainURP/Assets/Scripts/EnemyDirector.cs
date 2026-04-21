@@ -199,13 +199,13 @@ public class EnemyDirector : MonoBehaviour
             enemyRegistry = GetComponent<EnemyRegistry>();
 
         if (encounterController == null)
-            encounterController = FindObjectOfType<DebugEncounterEventController>();
+            encounterController = DoomsdayTrainSceneReferences.Resolve(encounterController, r => null);
 
         if (trainController == null)
-            trainController = FindObjectOfType<TrainController>();
+            trainController = TrainController.Instance;
 
         if (groundScroller == null)
-            groundScroller = FindObjectOfType<GroundScroller>();
+            groundScroller = DoomsdayTrainSceneReferences.Resolve(groundScroller, r => r.GroundScroller);
 
         if (enemyRegistry == null)
             enemyRegistry = EnemyRegistry.Instance;

@@ -180,9 +180,9 @@ public sealed class BiomeTransitionDirector : MonoBehaviour
         }
 
         if (biomeTravelController == null)
-            biomeTravelController = FindObjectOfType<GroundBiomeTravelController>();
+            biomeTravelController = DoomsdayTrainSceneReferences.Resolve(biomeTravelController, r => r.BiomeTravelController);
         if (dangerAtmosphereController == null)
-            dangerAtmosphereController = FindObjectOfType<DangerAtmosphereController>();
+            dangerAtmosphereController = DoomsdayTrainSceneReferences.Resolve(dangerAtmosphereController, r => r.DangerAtmosphereController);
     }
 
     private void EnsureDefaultProfiles()

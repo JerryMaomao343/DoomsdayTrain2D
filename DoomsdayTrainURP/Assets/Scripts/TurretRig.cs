@@ -121,9 +121,14 @@ public class TurretRig : MonoBehaviour
         return firePoints[shotIndex];
     }
 
+    public Transform GetEffectPoint()
+    {
+        return FindEffectPoint(pitchRoot) ?? FindEffectPoint(yawRoot) ?? GetFirePoint();
+    }
+
     public Vector3 GetFireDirection(Vector3 targetPosition, bool usePitch)
     {
-        Transform firePoint = GetFirePoint();
+        Transform firePoint = GetEffectPoint();
         Vector3 sourcePosition = firePoint != null ? firePoint.position : GetAimOriginPosition();
         return GetDirectionToTarget(targetPosition, usePitch, sourcePosition);
     }

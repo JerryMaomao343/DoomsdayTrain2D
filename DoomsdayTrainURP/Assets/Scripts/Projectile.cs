@@ -53,7 +53,7 @@ public class Projectile : MonoBehaviour, ICombatPoolCallbacks
         maxRange = range;
         startPosition = transform.position;
         ownerRoot = owner;
-        ownerColliders = ownerRoot != null ? ownerRoot.GetComponentsInChildren<Collider>(true) : null;
+        ownerColliders = ownerRoot != null ? ownerRoot.root.GetComponentsInChildren<Collider>(true) : null;
         hasImpacted = false;
         damagedTargets.Clear();
         ResetTrailState();
@@ -128,7 +128,7 @@ public class Projectile : MonoBehaviour, ICombatPoolCallbacks
 
     bool TryHitAlongPath(float step)
     {
-        int hitCount = Physics.RaycastNonAlloc(transform.position, direction, raycastHits, step, ~0, QueryTriggerInteraction.Collide);
+        int hitCount = Physics.RaycastNonAlloc(transform.position, direction, raycastHits, step, ~0, QueryTriggerInteraction.Ignore);
         if (hitCount <= 0)
             return false;
 
@@ -248,7 +248,14 @@ public class Projectile : MonoBehaviour, ICombatPoolCallbacks
         if (other.transform == transform || other.transform.IsChildOf(transform))
             return true;
 
-        if (ownerRoot != null && other.transform.IsChildOf(ownerRoot))
+        if (ownerRoot != null)
+        {
+            Transform ownerHierarchyRoot = ownerRoot.root;
+            if (other.transform == ownerHierarchyRoot || other.transform.IsChildOf(ownerHierarchyRoot))
+                return true;
+        }
+
+        if (other.isTrigger && FindDamageable(other) == null)
             return true;
 
         return false;

@@ -963,7 +963,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 176}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &5484543875030664894
 MonoBehaviour:
@@ -1116,8 +1116,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -30}
-  m_SizeDelta: {x: -40, y: -100}
+  m_AnchoredPosition: {x: 0, y: -8.349304}
+  m_SizeDelta: {x: -40, y: -220.6213}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &833873569921831726
 CanvasRenderer:
@@ -3672,7 +3672,7 @@ PrefabInstance:
     - target: {fileID: 6432150352673722955, guid: 36ed43aeb6c4d0042bf75f8cf5a2296d,
         type: 3}
       propertyPath: m_AnchorMax.x
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6432150352673722955, guid: 36ed43aeb6c4d0042bf75f8cf5a2296d,
         type: 3}
@@ -3692,7 +3692,7 @@ PrefabInstance:
     - target: {fileID: 6432150352673722955, guid: 36ed43aeb6c4d0042bf75f8cf5a2296d,
         type: 3}
       propertyPath: m_SizeDelta.x
-      value: 0
+      value: 636.9678
       objectReference: {fileID: 0}
     - target: {fileID: 6432150352673722955, guid: 36ed43aeb6c4d0042bf75f8cf5a2296d,
         type: 3}
@@ -3737,12 +3737,12 @@ PrefabInstance:
     - target: {fileID: 6432150352673722955, guid: 36ed43aeb6c4d0042bf75f8cf5a2296d,
         type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 0
+      value: 326.4839
       objectReference: {fileID: 0}
     - target: {fileID: 6432150352673722955, guid: 36ed43aeb6c4d0042bf75f8cf5a2296d,
         type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 0
+      value: -8
       objectReference: {fileID: 0}
     - target: {fileID: 6432150352673722955, guid: 36ed43aeb6c4d0042bf75f8cf5a2296d,
         type: 3}

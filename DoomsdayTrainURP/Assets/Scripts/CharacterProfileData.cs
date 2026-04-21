@@ -35,7 +35,10 @@ public class CharacterProfileData : ScriptableObject
     [SerializeField] private Sprite moodIcon;
 
     [Header("Needs")]
-    [SerializeField] private List<CharacterNeedData> needs = new List<CharacterNeedData>();
+    [SerializeField] private List<CharacterNeedData> needs = new();
+
+    [Header("Behavior")]
+    [SerializeField] private CharacterBehaviorQueueDefinition defaultBehaviorQueue;
 
     public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? "未命名" : displayName;
     public string Career => string.IsNullOrWhiteSpace(career) ? "未配置" : career;
@@ -52,6 +55,7 @@ public class CharacterProfileData : ScriptableObject
     public string MoodName => string.IsNullOrWhiteSpace(moodName) ? "平静" : moodName;
     public Sprite MoodIcon => moodIcon;
     public IReadOnlyList<CharacterNeedData> Needs => needs;
+    public CharacterBehaviorQueueDefinition DefaultBehaviorQueue => defaultBehaviorQueue;
 
     public float ExperienceRatio => CalculateRatio(CurrentExp, ExpToNextLevel);
     public float EnergyRatio => CalculateRatio(CurrentEnergy, MaxEnergy);

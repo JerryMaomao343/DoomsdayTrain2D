@@ -42,11 +42,9 @@ GameObject:
   m_Component:
   - component: {fileID: 4625331542853064113}
   - component: {fileID: 6134681910769592987}
-  - component: {fileID: 4042338046047820771}
   - component: {fileID: 1722314564032547314}
-  - component: {fileID: 1630535528594486802}
   - component: {fileID: 952246658314609428}
-  - component: {fileID: 3228112786326642938}
+  - component: {fileID: 2431482317175376635}
   m_Layer: 0
   m_Name: Character_Liam
   m_TagString: Untagged
@@ -92,28 +90,6 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
---- !u!114 &4042338046047820771
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7553600333046437097}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 494def05e461344408108aad80c7be18, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  destinationThreshold: 0.5
-  waitMin: 1
-  waitMax: 3
-  navMeshSnapRadius: 4
-  navMeshRetryDelay: 0.5
-  meshTransform: {fileID: 8164337950832859801}
-  characterAnimator: {fileID: 1271145772792198671}
-  moveSpeedParameter: MoveSpeed
-  movementThreshold: 0.05
-  animationDampTime: 0.1
 --- !u!114 &1722314564032547314
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -129,50 +105,6 @@ MonoBehaviour:
   outlineMaterial: {fileID: 2100000, guid: fb9f10a2d3abcd741aaeaa9eaed6d228, type: 2}
   profileData: {fileID: 11400000, guid: 850de8b7a74a0c842ac75b754d90a57d, type: 2}
   cameraFocusOffset: {x: 0, y: 1.45, z: 0}
---- !u!114 &1630535528594486802
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7553600333046437097}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7fa9dc0d70b675c45ac85408da8163df, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  agent: {fileID: 6134681910769592987}
-  characterAnimator: {fileID: 1271145772792198671}
-  trainFloor: {fileID: 0}
-  sitPoint: {fileID: 0}
-  situpsPoint: {fileID: 0}
-  walkKey: 282
-  situpsKey: 283
-  idleKey: 284
-  sitKey: 285
-  debugInputEnabled: 1
-  initialState: 0
-  destinationThreshold: 0.35
-  actionPointArrivalThreshold: 0.08
-  actionPointStoppingDistance: 0.05
-  navMeshSampleRadius: 2
-  floorPadding: 0.35
-  randomPointAttempts: 20
-  idleStateName: Idle
-  walkStateName: Walk
-  moveSpeedParameter: MoveSpeed
-  crossFadeDuration: 0.15
-  walkStartCrossFadeDuration: 0.02
-  standToSitStateName: Stand to Sit
-  sittingStateName: Sitting
-  sitToStandStateName: Sit to Stand
-  standToSitDuration: 2.23
-  sitToStandDuration: 2.27
-  idleToSitupsStateName: Idle to Situps
-  situpsStateName: Situps
-  situpsToIdleStateName: Situps to Idle
-  idleToSitupsDuration: 3.87
-  situpsToIdleDuration: 4.4
 --- !u!136 &952246658314609428
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -196,7 +128,7 @@ CapsuleCollider:
   m_Height: 1.8
   m_Direction: 1
   m_Center: {x: 0, y: 0.9, z: 0}
---- !u!114 &3228112786326642938
+--- !u!114 &2431482317175376635
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -205,18 +137,31 @@ MonoBehaviour:
   m_GameObject: {fileID: 7553600333046437097}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ac84514d15e3adf4ba369b8bfe84d056, type: 3}
+  m_Script: {fileID: 11500000, guid: 0fd317f79b114f942a0e2ff3e99e8b05, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  characterAnimator: {fileID: 1271145772792198671}
   agent: {fileID: 6134681910769592987}
-  behavioursToDisable:
-  - {fileID: 4042338046047820771}
-  - {fileID: 1630535528594486802}
-  loopStateName: Gaming
-  crossFadeDuration: 0.1
-  disableRootMotion: 1
-  disableAgent: 1
+  characterAnimator: {fileID: 1271145772792198671}
+  trainFloor: {fileID: 0}
+  destinationThreshold: 0.35
+  actionPointArrivalThreshold: 0.08
+  actionPointStoppingDistance: 0.05
+  navMeshSampleRadius: 3
+  floorPadding: 0.35
+  randomPointAttempts: 20
+  idleStateName: Idle
+  walkStateName: Walk
+  moveSpeedParameter: MoveSpeed
+  crossFadeDuration: 0.15
+  walkCrossFadeDuration: 0.05
+  situpsPoint: {fileID: 0}
+  idleToSitupsStateName: Idle to Situps
+  situpsStateName: Situps
+  situpsToIdleStateName: Situps to Idle
+  idleToSitupsDuration: 3.87
+  situpsToIdleDuration: 4.4
+  talkingStateName: FemaleTalking
+  alternateTalkingStateName: FemaleTalking2
 --- !u!1001 &853392124023144123
 PrefabInstance:
   m_ObjectHideFlags: 0

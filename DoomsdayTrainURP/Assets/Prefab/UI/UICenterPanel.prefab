@@ -311,6 +311,7 @@ GameObject:
   - component: {fileID: 1727277359245702384}
   - component: {fileID: 4906733853059424831}
   - component: {fileID: 7924695040028592349}
+  - component: {fileID: 4592565526240932283}
   m_Layer: 5
   m_Name: UICenterPanel
   m_TagString: Untagged
@@ -378,6 +379,28 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 8
+--- !u!114 &4592565526240932283
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2229583833134599616}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a334168cd03d72949b87c224fc128e28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  bindings:
+  - resource: {fileID: 11400000, guid: da59ce77119a3aa438fc6f6c3bbb11b4, type: 2}
+    innerBar: {fileID: 631743319407603390}
+    valueText: {fileID: 1619221632696431162}
+  - resource: {fileID: 11400000, guid: 34e20004b8286374ba17b28a001d2bbc, type: 2}
+    innerBar: {fileID: 7474140046547495710}
+    valueText: {fileID: 3905599622972337239}
+  - resource: {fileID: 11400000, guid: 9c643bb298e97cc419674dc31680a29c, type: 2}
+    innerBar: {fileID: 7499452771267037669}
+    valueText: {fileID: 8189571222842811432}
 --- !u!1 &2812260760866946455
 GameObject:
   m_ObjectHideFlags: 0

@@ -2,6 +2,7 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using TMPro;
 
 #if UNITY_EDITOR
 using UnityEditor;
@@ -45,8 +46,9 @@ public class UIManager : MonoBehaviour
     [SerializeField] private GroundBiomeTravelController biomeTravelController;
 
     [Header("Character Tabs Placeholder Data")]
-    [SerializeField] private System.Collections.Generic.List<JobDefinition> placeholderJobs = new System.Collections.Generic.List<JobDefinition>();
     [SerializeField] private System.Collections.Generic.List<SkillDefinition> placeholderSkills = new System.Collections.Generic.List<SkillDefinition>();
+
+    private readonly System.Collections.Generic.List<CharacterJobOption> runtimeJobs = new System.Collections.Generic.List<CharacterJobOption>();
 
     private RectTransform pilotPanelRoot;
     private RectTransform trainPanelRoot;
@@ -125,6 +127,9 @@ public class UIManager : MonoBehaviour
             if (statusPanel != null)
                 uiCenterPanelRoot = statusPanel as RectTransform;
         }
+
+        if (uiCenterPanelRoot != null && uiCenterPanelRoot.GetComponent<UICenterPanelView>() == null)
+            uiCenterPanelRoot.gameObject.AddComponent<UICenterPanelView>();
 
         if (ownerCanvas == null)
             ownerCanvas = GetComponentInParent<Canvas>();
@@ -233,6 +238,8 @@ public class UIManager : MonoBehaviour
 
         characterPanelView.OnJobExecuted -= HandleCharacterJobExecuted;
         characterPanelView.OnJobExecuted += HandleCharacterJobExecuted;
+        characterPanelView.OnTabChanged -= HandleCharacterInfoTabChanged;
+        characterPanelView.OnTabChanged += HandleCharacterInfoTabChanged;
 
         RectTransform panelRect = panelObject.GetComponent<RectTransform>();
         if (panelRect == null)
@@ -470,7 +477,8 @@ public class UIManager : MonoBehaviour
         characterPanelView?.Bind(character.ProfileData);
         if (characterPanelView != null)
         {
-            characterPanelView.SetJobs(placeholderJobs);
+            RebuildRuntimeJobs();
+            characterPanelView.SetJobs(runtimeJobs, IsJobAvailable);
             characterPanelView.SetSkills(placeholderSkills);
             characterPanelView.ShowTab(UICharacterInfoView.Tab.Info);
         }
@@ -558,9 +566,98 @@ public class UIManager : MonoBehaviour
         return viewport;
     }
 
-    void HandleCharacterJobExecuted(JobDefinition job, UIJobItemView item)
+    void HandleCharacterJobExecuted(CharacterJobOption job, UIJobItemView item)
     {
-        Debug.Log($"[UIManager] Job executed: {(job != null ? job.DisplayName : "null")}");
+        if (job == null)
+            return;
+
+        EquipmentDefinition required = job.RequiredEquipment;
+        if (required == null)
+        {
+            Debug.Log($"[UIManager] Job executed (no equipment bound): {job.DisplayName}");
+            return;
+        }
+
+        Equipment equipment = EquipmentRegistry.FindFirstAvailable(required);
+        if (equipment == null)
+        {
+            Debug.LogWarning($"[UIManager] No available equipment for job '{job.DisplayName}' ({required.DisplayName}).");
+            return;
+        }
+
+        CharacterSelection selected = CharacterSelection.CurrentSelected;
+        ICharacterWorkController worker = ResolveWorkController(selected);
+        if (worker == null)
+        {
+            Debug.LogWarning($"[UIManager] No work controller on selected character for job '{job.DisplayName}'.");
+            return;
+        }
+
+        if (!worker.AssignWork(equipment))
+        {
+            string equipmentName = equipment != null ? equipment.name : required.DisplayName;
+            Debug.LogWarning($"[UIManager] Failed to assign worker '{selected.name}' to equipment '{equipmentName}' for job '{job.DisplayName}'.");
+            RebuildRuntimeJobs();
+            characterPanelView?.SetJobs(runtimeJobs, IsJobAvailable);
+            return;
+        }
+
+        item?.SetOccupied();
+    }
+
+    void HandleCharacterInfoTabChanged(UICharacterInfoView.Tab tab)
+    {
+        if (tab != UICharacterInfoView.Tab.Job || characterPanelView == null)
+            return;
+
+        RebuildRuntimeJobs();
+        characterPanelView.SetJobs(runtimeJobs, IsJobAvailable);
+    }
+
+    bool IsJobAvailable(CharacterJobOption job)
+    {
+        if (job == null || job.RequiredEquipment == null)
+            return true;
+
+        return EquipmentRegistry.FindFirstAvailable(job.RequiredEquipment) != null;
+    }
+
+    void RebuildRuntimeJobs()
+    {
+        runtimeJobs.Clear();
+
+        System.Collections.Generic.IReadOnlyList<EquipmentDefinition> definitions = EquipmentRegistry.GetAvailableDefinitions();
+        if (definitions.Count == 0)
+            definitions = EquipmentRegistry.GetAvailableDefinitionsInScene();
+
+        for (int i = 0; i < definitions.Count; i++)
+        {
+            EquipmentDefinition definition = definitions[i];
+            if (definition == null)
+                continue;
+
+            runtimeJobs.Add(new CharacterJobOption(definition));
+        }
+    }
+
+    static ICharacterWorkController ResolveWorkController(CharacterSelection selected)
+    {
+        if (selected == null)
+            return null;
+
+        CharacterActionController actionController = selected.GetComponentInChildren<CharacterActionController>(true);
+        if (actionController != null)
+            return actionController;
+
+        MonoBehaviour[] components = selected.GetComponentsInChildren<MonoBehaviour>(true);
+        for (int i = 0; i < components.Length; i++)
+        {
+            ICharacterWorkController controller = components[i] as ICharacterWorkController;
+            if (controller != null)
+                return controller;
+        }
+
+        return null;
     }
 
     public void HideCharacterPanel(bool playSound = true)

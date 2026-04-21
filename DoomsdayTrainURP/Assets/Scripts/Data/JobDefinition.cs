@@ -8,10 +8,12 @@ public class JobDefinition : ScriptableObject
     [SerializeField] private Sprite outputIcon;
     [SerializeField] private string outputLabel;
     [SerializeField, TextArea] private string description;
+    [SerializeField] private EquipmentDefinition requiredEquipment;
 
-    public string DisplayName => displayName;
+    public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? "新工作" : displayName;
     public Sprite Icon => icon;
     public Sprite OutputIcon => outputIcon;
     public string OutputLabel => outputLabel;
     public string Description => description;
+    public EquipmentDefinition RequiredEquipment => requiredEquipment;
 }

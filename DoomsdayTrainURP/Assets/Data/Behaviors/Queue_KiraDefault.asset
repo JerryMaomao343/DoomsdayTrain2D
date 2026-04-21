@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2aa1d36a49df1aa4bb33fa2dd6fa075f, type: 3}
+  m_Name: Queue_KiraDefault
+  m_EditorClassIdentifier: 
+  actions:
+  - {fileID: 11400000, guid: 1fb00da8e32b19c4984ca48ff09b9ef6, type: 2}
+  - {fileID: 11400000, guid: 6e38fd968ef33834bbee56cbf8ff24c8, type: 2}
+  - {fileID: 11400000, guid: dbd194aef81bd204c83f1fb4fdef63e8, type: 2}
+  loop: 1

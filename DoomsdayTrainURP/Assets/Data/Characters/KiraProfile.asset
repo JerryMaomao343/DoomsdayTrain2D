@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 077afabf627e7144c9eac0c08bd439c6, type: 3}
   m_Name: KiraProfile
   m_EditorClassIdentifier: 
-  displayName: 白若术
-  career: 药剂师
+  displayName: "\u767D\u82E5\u672F"
+  career: "\u836F\u5242\u5E08"
   level: 6
   currentExp: 58
   expToNextLevel: 100
@@ -24,10 +24,12 @@ MonoBehaviour:
   maxEnergy: 100
   currentHunger: 64
   maxHunger: 100
-  moodName: 专注
+  moodName: "\u4E13\u6CE8"
   moodIcon: {fileID: 0}
   needs:
-  - label: 补充药材
+  - label: "\u8865\u5145\u836F\u6750"
     completed: 0
-  - label: 整理医药箱
+  - label: "\u6574\u7406\u533B\u836F\u7BB1"
     completed: 1
+  defaultBehaviorQueue: {fileID: 11400000, guid: 1ff83e46c1fbf79499e98f80b61fb0b8,
+    type: 2}

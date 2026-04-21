@@ -89,12 +89,13 @@ public class UICharacterInfoView : MonoBehaviour
     [SerializeField] private Image infoTabMask;
     [SerializeField] private Image jobTabMask;
     [SerializeField] private Image skillTabMask;
-    [SerializeField] private Color tabActiveColor = new Color(0.55f, 0.55f, 0.55f, 1f);
+    [SerializeField] private Color tabActiveColor = new(0.55f, 0.55f, 0.55f, 1f);
     [SerializeField] private Color tabInactiveColor = Color.white;
     [SerializeField] private UIJobListView jobListView;
     [SerializeField] private UIJobListView skillListView;
 
-    public event Action<JobDefinition, UIJobItemView> OnJobExecuted;
+    public event Action<CharacterJobOption, UIJobItemView> OnJobExecuted;
+    public event Action<Tab> OnTabChanged;
 
     private Tab currentTab = Tab.Info;
     private Sprite defaultMoodIcon;
@@ -214,8 +215,19 @@ public class UICharacterInfoView : MonoBehaviour
         if (jobTabButton == null) jobTabButton = FindButton("UIButtonSlot/WorkBtnMask/Btn") ?? FindButton("UIButtonSlot/WorkBtnMask");
         if (skillTabButton == null) skillTabButton = FindButton("UIButtonSlot/SkillBtnMask/Btn") ?? FindButton("UIButtonSlot/SkillBtnMask");
 
-        if (jobListView == null && jobPanel != null) jobListView = jobPanel.GetComponentInChildren<UIJobListView>(true);
-        if (skillListView == null && skillPanel != null) skillListView = skillPanel.GetComponentInChildren<UIJobListView>(true);
+        if (jobPanel != null)
+        {
+            UIJobListView resolvedJobList = jobPanel.GetComponentInChildren<UIJobListView>(true);
+            if (resolvedJobList != null)
+                jobListView = resolvedJobList;
+        }
+
+        if (skillPanel != null)
+        {
+            UIJobListView resolvedSkillList = skillPanel.GetComponentInChildren<UIJobListView>(true);
+            if (resolvedSkillList != null)
+                skillListView = resolvedSkillList;
+        }
 
         if (needSlots == null || needSlots.Length != 2)
             needSlots = new NeedSlotBinding[2];
@@ -280,11 +292,13 @@ public class UICharacterInfoView : MonoBehaviour
             infoTabButton.onClick.RemoveListener(HandleInfoTabClicked);
             infoTabButton.onClick.AddListener(HandleInfoTabClicked);
         }
+
         if (jobTabButton != null)
         {
             jobTabButton.onClick.RemoveListener(HandleJobTabClicked);
             jobTabButton.onClick.AddListener(HandleJobTabClicked);
         }
+
         if (skillTabButton != null)
         {
             skillTabButton.onClick.RemoveListener(HandleSkillTabClicked);
@@ -306,31 +320,37 @@ public class UICharacterInfoView : MonoBehaviour
         ApplyMaskColor(infoTabMask, tab == Tab.Info);
         ApplyMaskColor(jobTabMask, tab == Tab.Job);
         ApplyMaskColor(skillTabMask, tab == Tab.Skill);
+        OnTabChanged?.Invoke(tab);
     }
 
     public Tab CurrentTab => currentTab;
 
     void ApplyMaskColor(Image mask, bool active)
     {
-        if (mask == null) return;
+        if (mask == null)
+            return;
+
         mask.color = active ? tabActiveColor : tabInactiveColor;
     }
 
-    public void SetJobs(IReadOnlyList<JobDefinition> jobs)
+    public void SetJobs(IReadOnlyList<CharacterJobOption> jobs, Func<CharacterJobOption, bool> isAvailable = null)
     {
-        if (jobListView == null) return;
-        jobListView.PopulateJobs(jobs, HandleJobExecuted);
+        if (jobListView == null)
+            return;
+
+        jobListView.PopulateRuntimeJobs(jobs, HandleJobExecuted, isAvailable);
     }
 
     public void SetSkills(IReadOnlyList<SkillDefinition> skills)
     {
-        if (skillListView == null) return;
+        if (skillListView == null)
+            return;
+
         skillListView.PopulateSkills(skills);
     }
 
-    void HandleJobExecuted(JobDefinition job, UIJobItemView item)
+    void HandleJobExecuted(CharacterJobOption job, UIJobItemView item)
     {
-        if (item != null) item.SetExecuted();
         OnJobExecuted?.Invoke(job, item);
     }
 

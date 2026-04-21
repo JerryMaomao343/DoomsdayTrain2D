@@ -7,11 +7,12 @@ public enum KiraCharacterState
     Idle,
     Walk,
     Situps,
-    Sit
+    Sit,
+    Working
 }
 
 [RequireComponent(typeof(NavMeshAgent))]
-public class CharacterKiraController : MonoBehaviour
+public class CharacterKiraController : MonoBehaviour, ICharacterWorker, ICharacterWorkController
 {
     private enum KiraPoseStage
     {
@@ -23,7 +24,9 @@ public class CharacterKiraController : MonoBehaviour
         MovingToSitups,
         SitupsEntry,
         SitupsLoop,
-        SitupsExit
+        SitupsExit,
+        MovingToWork,
+        Working
     }
 
     [Header("References")]
@@ -76,6 +79,7 @@ public class CharacterKiraController : MonoBehaviour
     private float savedAgentStoppingDistance;
     private bool hasSavedAgentStoppingDistance;
     private Coroutine sequenceRoutine;
+    private Equipment activeEquipment;
 
     public KiraCharacterState CurrentState => currentState;
 
@@ -128,6 +132,12 @@ public class CharacterKiraController : MonoBehaviour
                 else
                     SetMoveSpeed(0f);
                 break;
+            case KiraCharacterState.Working:
+                if (poseStage == KiraPoseStage.MovingToWork)
+                    UpdateMoveToWorkPoint();
+                else
+                    SetMoveSpeed(0f);
+                break;
             case KiraCharacterState.Idle:
                 SetMoveSpeed(0f);
                 break;
@@ -160,8 +170,117 @@ public class CharacterKiraController : MonoBehaviour
 
     public void ForceIdleImmediate()
     {
+        ReleaseActiveEquipment();
         currentState = KiraCharacterState.Idle;
         EnterIdleImmediate();
+    }
+
+    public bool AssignWork(Equipment equipment)
+    {
+        if (equipment == null || equipment.WorkPoint == null)
+            return false;
+
+        if (!equipment.TryAssign(this))
+            return false;
+
+        activeEquipment = equipment;
+        currentState = KiraCharacterState.Working;
+
+        if (NeedsExitSequence())
+        {
+            StartWorkExitThenMove();
+            return true;
+        }
+
+        BeginMoveToWork();
+        return true;
+    }
+
+    Transform ICharacterWorker.Transform => transform;
+
+    void ICharacterWorker.OnWorkCompleted(Equipment equipment)
+    {
+        if (activeEquipment == equipment)
+            activeEquipment = null;
+
+        if (currentState == KiraCharacterState.Working)
+        {
+            currentState = (KiraCharacterState)(-1);
+            SetState(KiraCharacterState.Idle);
+        }
+    }
+
+    void BeginMoveToWork()
+    {
+        if (activeEquipment == null ||
+            !TryBeginMoveToPoint(activeEquipment.WorkPoint, KiraPoseStage.MovingToWork,
+                "CharacterKiraController could not find a reachable WorkPoint on the NavMesh."))
+            return;
+
+        PlayState(walkStateName, walkStartCrossFadeDuration);
+    }
+
+    void StartWorkExitThenMove()
+    {
+        StopSequence();
+        sequenceRoutine = StartCoroutine(WorkExitRoutine());
+    }
+
+    System.Collections.IEnumerator WorkExitRoutine()
+    {
+        StopAgent();
+        SetMoveSpeed(0f);
+
+        if (IsSitupsStage())
+        {
+            SnapToActionPointPose();
+            poseStage = KiraPoseStage.SitupsExit;
+            yield return PlayTimedState(situpsToIdleStateName, situpsToIdleDuration);
+        }
+        else if (IsChairStage())
+        {
+            SnapToActionPointPose();
+            poseStage = KiraPoseStage.ChairSitToStand;
+            yield return PlayTimedState(sitToStandStateName, sitToStandDuration);
+        }
+
+        poseStage = KiraPoseStage.Standing;
+        activeActionPoint = null;
+        ForceAgentToNearestNavMesh(transform.position);
+        sequenceRoutine = null;
+
+        BeginMoveToWork();
+    }
+
+    void UpdateMoveToWorkPoint()
+    {
+        if (agent == null || !agent.isActiveAndEnabled)
+            return;
+
+        if (!agent.isOnNavMesh && !EnsureAgentOnNavMesh(transform.position))
+            return;
+
+        ApplyAgentMotion();
+        SetMoveSpeed(GetNormalizedAgentSpeed());
+
+        if (!HasArrivedAtDestination())
+            return;
+
+        CompleteWorkArrival();
+    }
+
+    void CompleteWorkArrival()
+    {
+        RestoreAgentStoppingDistance();
+        StopAgent();
+        SnapToActionPointPose();
+        SetMoveSpeed(0f);
+
+        poseStage = KiraPoseStage.Working;
+        PlayState(idleStateName);
+
+        if (activeEquipment != null)
+            activeEquipment.NotifyWorkerArrived();
     }
 
     void HandleDebugInput()
@@ -607,9 +726,19 @@ public class CharacterKiraController : MonoBehaviour
         if (!string.IsNullOrEmpty(warning))
             Debug.LogWarning(warning, this);
 
+        ReleaseActiveEquipment();
         RestoreAgentStoppingDistance();
         currentState = KiraCharacterState.Idle;
         EnterIdleImmediate();
+    }
+
+    void ReleaseActiveEquipment()
+    {
+        if (activeEquipment == null)
+            return;
+
+        activeEquipment.ForceRelease();
+        activeEquipment = null;
     }
 
     void SaveAgentStoppingDistance()

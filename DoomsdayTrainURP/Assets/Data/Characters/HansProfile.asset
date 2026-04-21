@@ -31,3 +31,5 @@ MonoBehaviour:
     completed: 0
   - label: "\u5DE5\u4F5C\u53F0"
     completed: 1
+  defaultBehaviorQueue: {fileID: 11400000, guid: e3a57b4e0dc0204468fa5dcb0ff9fb1d,
+    type: 2}

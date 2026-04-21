@@ -1,4 +1,5 @@
 using System;
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,14 +13,21 @@ public class UIJobItemView : MonoBehaviour
     [SerializeField] private Image outputIconImage;
     [SerializeField] private TMP_Text outputLabelText;
     [SerializeField] private GameObject disabledOverlay;
+    [SerializeField] private RectTransform visualRoot;
 
     [Header("Style")]
     [SerializeField] private Color executedTextColor = new Color(0.55f, 0.55f, 0.55f, 1f);
     [SerializeField] private Color defaultTextColor = Color.white;
+    [SerializeField] private float occupiedAlpha = 0.45f;
+    [SerializeField] private float clickScale = 0.94f;
+    [SerializeField] private float clickDuration = 0.08f;
 
     private Action onClickAction;
     private bool isExecuted;
     private bool isInteractive;
+    private bool clickInProgress;
+    private CanvasGroup canvasGroup;
+    private Tween clickTween;
 
     void Reset() { AutoBind(); }
     void OnValidate() { AutoBind(); }
@@ -28,6 +36,7 @@ public class UIJobItemView : MonoBehaviour
     void AutoBind()
     {
         if (button == null) button = GetComponent<Button>();
+        if (visualRoot == null) visualRoot = transform as RectTransform;
         if (nameText == null) nameText = FindComponent<TMP_Text>("JobNameText") ?? GetComponentInChildren<TMP_Text>(true);
         if (iconImage == null) iconImage = FindComponent<Image>("IconImage");
         if (outputIconImage == null) outputIconImage = FindComponent<Image>("OutputIconImage");
@@ -37,6 +46,7 @@ public class UIJobItemView : MonoBehaviour
             Transform overlayT = transform.Find("DisabledOverlay");
             if (overlayT != null) disabledOverlay = overlayT.gameObject;
         }
+        if (canvasGroup == null) canvasGroup = GetComponent<CanvasGroup>();
     }
 
     T FindComponent<T>(string childName) where T : Component
@@ -54,6 +64,7 @@ public class UIJobItemView : MonoBehaviour
 
         isExecuted = false;
         isInteractive = true;
+        clickInProgress = false;
         onClickAction = onExecute;
 
         if (button != null)
@@ -63,6 +74,31 @@ public class UIJobItemView : MonoBehaviour
             button.onClick.AddListener(HandleClick);
         }
 
+        SetAlpha(1f);
+        SetOverlayActive(false);
+        SetTextColor(defaultTextColor);
+    }
+
+    public void BindRuntimeJob(CharacterJobOption option, Action onExecute)
+    {
+        ApplyCommon(option != null ? option.DisplayName : "未命名工作",
+                    option != null ? option.Icon : null,
+                    option != null ? option.OutputIcon : null,
+                    option != null ? option.OutputLabel : null);
+
+        isExecuted = false;
+        isInteractive = true;
+        clickInProgress = false;
+        onClickAction = onExecute;
+
+        if (button != null)
+        {
+            button.interactable = true;
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(HandleClick);
+        }
+
+        SetAlpha(1f);
         SetOverlayActive(false);
         SetTextColor(defaultTextColor);
     }
@@ -76,6 +112,7 @@ public class UIJobItemView : MonoBehaviour
 
         isExecuted = false;
         isInteractive = false;
+        clickInProgress = false;
         onClickAction = null;
 
         if (button != null)
@@ -84,6 +121,7 @@ public class UIJobItemView : MonoBehaviour
             button.onClick.RemoveAllListeners();
         }
 
+        SetAlpha(1f);
         SetOverlayActive(false);
         SetTextColor(defaultTextColor);
     }
@@ -91,6 +129,7 @@ public class UIJobItemView : MonoBehaviour
     public void SetExecuted()
     {
         isExecuted = true;
+        clickInProgress = false;
         if (button != null)
         {
             button.interactable = false;
@@ -98,6 +137,25 @@ public class UIJobItemView : MonoBehaviour
         }
         SetOverlayActive(true);
         SetTextColor(executedTextColor);
+        SetAlpha(occupiedAlpha);
+    }
+
+    public void SetOccupied()
+    {
+        isExecuted = true;
+        isInteractive = false;
+        clickInProgress = false;
+        onClickAction = null;
+
+        if (button != null)
+        {
+            button.interactable = false;
+            button.onClick.RemoveAllListeners();
+        }
+
+        SetOverlayActive(true);
+        SetTextColor(executedTextColor);
+        SetAlpha(occupiedAlpha);
     }
 
     public bool IsExecuted => isExecuted;
@@ -128,8 +186,19 @@ public class UIJobItemView : MonoBehaviour
 
     void HandleClick()
     {
-        if (isExecuted || !isInteractive) return;
-        onClickAction?.Invoke();
+        if (isExecuted || !isInteractive || clickInProgress) return;
+
+        clickInProgress = true;
+        clickTween?.Kill();
+        Transform target = visualRoot != null ? visualRoot : transform;
+        clickTween = DOTween.Sequence()
+            .Append(target.DOScale(Vector3.one * clickScale, clickDuration).SetEase(Ease.OutQuad))
+            .Append(target.DOScale(Vector3.one, clickDuration).SetEase(Ease.OutBack))
+            .OnComplete(() =>
+            {
+                clickInProgress = false;
+                onClickAction?.Invoke();
+            });
     }
 
     void SetOverlayActive(bool active)
@@ -140,5 +209,18 @@ public class UIJobItemView : MonoBehaviour
     void SetTextColor(Color color)
     {
         if (nameText != null) nameText.color = color;
+    }
+
+    void SetAlpha(float alpha)
+    {
+        if (canvasGroup == null)
+            canvasGroup = gameObject.AddComponent<CanvasGroup>();
+
+        canvasGroup.alpha = alpha;
+    }
+
+    void OnDestroy()
+    {
+        clickTween?.Kill();
     }
 }

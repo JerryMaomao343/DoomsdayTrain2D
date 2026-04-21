@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class UICharacterInfoView : MonoBehaviour
 {
+    public enum Tab { Info, Job, Skill }
+
     [Serializable]
     class NeedSlotBinding
     {
@@ -76,11 +79,31 @@ public class UICharacterInfoView : MonoBehaviour
     [SerializeField] private Image hungerFillImage;
     [SerializeField] private Image moodIconImage;
 
+    [Header("Tabs")]
+    [SerializeField] private RectTransform infoPanel;
+    [SerializeField] private RectTransform jobPanel;
+    [SerializeField] private RectTransform skillPanel;
+    [SerializeField] private Button infoTabButton;
+    [SerializeField] private Button jobTabButton;
+    [SerializeField] private Button skillTabButton;
+    [SerializeField] private Image infoTabMask;
+    [SerializeField] private Image jobTabMask;
+    [SerializeField] private Image skillTabMask;
+    [SerializeField] private Color tabActiveColor = new Color(0.55f, 0.55f, 0.55f, 1f);
+    [SerializeField] private Color tabInactiveColor = Color.white;
+    [SerializeField] private UIJobListView jobListView;
+    [SerializeField] private UIJobListView skillListView;
+
+    public event Action<JobDefinition, UIJobItemView> OnJobExecuted;
+
+    private Tab currentTab = Tab.Info;
     private Sprite defaultMoodIcon;
 
     void Awake()
     {
         AutoBind();
+        WireTabButtons();
+        ShowTab(Tab.Info);
     }
 
     void Reset()
@@ -179,6 +202,21 @@ public class UICharacterInfoView : MonoBehaviour
         hungerFillImage = hungerFillImage != null ? hungerFillImage : FindImage("UIAttributePanel/FoodBar/LevelInner");
         moodIconImage = moodIconImage != null ? moodIconImage : FindImage("UIAttributePanel/MoodIcon");
 
+        if (infoPanel == null) infoPanel = FindRect("InfoPanel");
+        if (jobPanel == null) jobPanel = FindRect("JobPanel");
+        if (skillPanel == null) skillPanel = FindRect("SkillPanel");
+
+        if (infoTabMask == null) infoTabMask = FindImage("UIButtonSlot/InfoBtnMask");
+        if (jobTabMask == null) jobTabMask = FindImage("UIButtonSlot/WorkBtnMask");
+        if (skillTabMask == null) skillTabMask = FindImage("UIButtonSlot/SkillBtnMask");
+
+        if (infoTabButton == null) infoTabButton = FindButton("UIButtonSlot/InfoBtnMask/Btn") ?? FindButton("UIButtonSlot/InfoBtnMask");
+        if (jobTabButton == null) jobTabButton = FindButton("UIButtonSlot/WorkBtnMask/Btn") ?? FindButton("UIButtonSlot/WorkBtnMask");
+        if (skillTabButton == null) skillTabButton = FindButton("UIButtonSlot/SkillBtnMask/Btn") ?? FindButton("UIButtonSlot/SkillBtnMask");
+
+        if (jobListView == null && jobPanel != null) jobListView = jobPanel.GetComponentInChildren<UIJobListView>(true);
+        if (skillListView == null && skillPanel != null) skillListView = skillPanel.GetComponentInChildren<UIJobListView>(true);
+
         if (needSlots == null || needSlots.Length != 2)
             needSlots = new NeedSlotBinding[2];
 
@@ -227,6 +265,73 @@ public class UICharacterInfoView : MonoBehaviour
     {
         Transform target = transform.Find(path);
         return target as RectTransform;
+    }
+
+    Button FindButton(string path)
+    {
+        Transform target = transform.Find(path);
+        return target != null ? target.GetComponent<Button>() : null;
+    }
+
+    void WireTabButtons()
+    {
+        if (infoTabButton != null)
+        {
+            infoTabButton.onClick.RemoveListener(HandleInfoTabClicked);
+            infoTabButton.onClick.AddListener(HandleInfoTabClicked);
+        }
+        if (jobTabButton != null)
+        {
+            jobTabButton.onClick.RemoveListener(HandleJobTabClicked);
+            jobTabButton.onClick.AddListener(HandleJobTabClicked);
+        }
+        if (skillTabButton != null)
+        {
+            skillTabButton.onClick.RemoveListener(HandleSkillTabClicked);
+            skillTabButton.onClick.AddListener(HandleSkillTabClicked);
+        }
+    }
+
+    void HandleInfoTabClicked() => ShowTab(Tab.Info);
+    void HandleJobTabClicked() => ShowTab(Tab.Job);
+    void HandleSkillTabClicked() => ShowTab(Tab.Skill);
+
+    public void ShowTab(Tab tab)
+    {
+        currentTab = tab;
+        if (infoPanel != null) infoPanel.gameObject.SetActive(tab == Tab.Info);
+        if (jobPanel != null) jobPanel.gameObject.SetActive(tab == Tab.Job);
+        if (skillPanel != null) skillPanel.gameObject.SetActive(tab == Tab.Skill);
+
+        ApplyMaskColor(infoTabMask, tab == Tab.Info);
+        ApplyMaskColor(jobTabMask, tab == Tab.Job);
+        ApplyMaskColor(skillTabMask, tab == Tab.Skill);
+    }
+
+    public Tab CurrentTab => currentTab;
+
+    void ApplyMaskColor(Image mask, bool active)
+    {
+        if (mask == null) return;
+        mask.color = active ? tabActiveColor : tabInactiveColor;
+    }
+
+    public void SetJobs(IReadOnlyList<JobDefinition> jobs)
+    {
+        if (jobListView == null) return;
+        jobListView.PopulateJobs(jobs, HandleJobExecuted);
+    }
+
+    public void SetSkills(IReadOnlyList<SkillDefinition> skills)
+    {
+        if (skillListView == null) return;
+        skillListView.PopulateSkills(skills);
+    }
+
+    void HandleJobExecuted(JobDefinition job, UIJobItemView item)
+    {
+        if (item != null) item.SetExecuted();
+        OnJobExecuted?.Invoke(job, item);
     }
 
     static void SetText(TMP_Text textComponent, string value)

@@ -29,6 +29,12 @@ public sealed class CombatObjectPool : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
+    private void OnDestroy()
+    {
+        if (instance == this)
+            instance = null;
+    }
+
     public static GameObject Spawn(GameObject prefab, Vector3 position, Quaternion rotation, Transform parent = null)
     {
         return Instance.SpawnInternal(prefab, position, rotation, parent);

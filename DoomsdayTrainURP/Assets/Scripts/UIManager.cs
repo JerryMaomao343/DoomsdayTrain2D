@@ -41,6 +41,10 @@ public class UIManager : MonoBehaviour
     [Header("Travel")]
     [SerializeField] private GroundBiomeTravelController biomeTravelController;
 
+    [Header("Character Tabs Placeholder Data")]
+    [SerializeField] private System.Collections.Generic.List<JobDefinition> placeholderJobs = new System.Collections.Generic.List<JobDefinition>();
+    [SerializeField] private System.Collections.Generic.List<SkillDefinition> placeholderSkills = new System.Collections.Generic.List<SkillDefinition>();
+
     private RectTransform pilotPanelRoot;
     private RectTransform trainPanelRoot;
     private RectTransform characterPanelRoot;
@@ -184,6 +188,9 @@ public class UIManager : MonoBehaviour
         if (characterPanelView == null)
             characterPanelView = panelObject.AddComponent<UICharacterInfoView>();
 
+        characterPanelView.OnJobExecuted -= HandleCharacterJobExecuted;
+        characterPanelView.OnJobExecuted += HandleCharacterJobExecuted;
+
         RectTransform panelRect = panelObject.GetComponent<RectTransform>();
         if (panelRect == null)
             return null;
@@ -252,11 +259,26 @@ public class UIManager : MonoBehaviour
         if (trainPanelView == null)
             return;
 
-        BindButton(trainPanelView.ViewButton, () => TrainController.Instance?.ToggleObservation(), UISfxCue.DefaultAction);
+        BindButton(trainPanelView.ViewButton, HandleViewButton, UISfxCue.DefaultAction);
         BindButton(trainPanelView.EditButton, null, UISfxCue.DefaultAction);
         BindButton(trainPanelView.OverviewButton, null, UISfxCue.DefaultAction);
         BindButton(trainPanelView.CrewButton, null, UISfxCue.DefaultAction);
-        BindButton(trainPanelView.DataButton, ToggleDataBubbles, UISfxCue.DefaultAction);
+        BindButton(trainPanelView.DataButton, HandleDataButton, UISfxCue.DefaultAction);
+    }
+
+    void HandleViewButton()
+    {
+        if (dataBubblesVisible)
+            HideDataBubbles();
+        TrainController.Instance?.ToggleObservation();
+    }
+
+    void HandleDataButton()
+    {
+        TrainController train = TrainController.Instance;
+        if (train != null && train.IsObserving)
+            train.ToggleObservation();
+        ToggleDataBubbles();
     }
 
     void ToggleDataBubbles()
@@ -295,17 +317,34 @@ public class UIManager : MonoBehaviour
             if (view == null)
                 view = bubbleObj.AddComponent<UITrainInfoView>();
 
-            view.Bind(stats, anchor, ownerCanvas, worldCamera);
+            view.Bind(stats, anchor, ownerCanvas, worldCamera, i);
+            view.SetActiveCar(i == train.CurrentCarIndex);
             view.PlayOpen();
             activeDataBubbles.Add(view);
         }
 
         dataBubblesVisible = true;
+        if (train != null)
+        {
+            train.OnCurrentCarChanged -= HandleCurrentCarChanged;
+            train.OnCurrentCarChanged += HandleCurrentCarChanged;
+        }
+    }
+
+    void HandleCurrentCarChanged(int index)
+    {
+        for (int i = 0; i < activeDataBubbles.Count; i++)
+        {
+            if (activeDataBubbles[i] != null)
+                activeDataBubbles[i].SetActiveCar(i == index);
+        }
     }
 
     void HideDataBubbles()
     {
         dataBubblesVisible = false;
+        if (TrainController.Instance != null)
+            TrainController.Instance.OnCurrentCarChanged -= HandleCurrentCarChanged;
         for (int i = activeDataBubbles.Count - 1; i >= 0; i--)
         {
             UITrainInfoView view = activeDataBubbles[i];
@@ -457,6 +496,12 @@ public class UIManager : MonoBehaviour
             return;
 
         characterPanelView?.Bind(character.ProfileData);
+        if (characterPanelView != null)
+        {
+            characterPanelView.SetJobs(placeholderJobs);
+            characterPanelView.SetSkills(placeholderSkills);
+            characterPanelView.ShowTab(UICharacterInfoView.Tab.Info);
+        }
         Vector2 playerViewport = GetCharacterPlayerViewport();
 
         if (pilotOpen)
@@ -539,6 +584,11 @@ public class UIManager : MonoBehaviour
             characterPanelRoot.gameObject.SetActive(false);
 
         return viewport;
+    }
+
+    void HandleCharacterJobExecuted(JobDefinition job, UIJobItemView item)
+    {
+        Debug.Log($"[UIManager] Job executed: {(job != null ? job.DisplayName : "null")}");
     }
 
     public void HideCharacterPanel(bool playSound = true)

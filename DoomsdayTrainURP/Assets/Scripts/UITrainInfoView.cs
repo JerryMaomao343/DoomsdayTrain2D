@@ -18,6 +18,8 @@ public class UITrainInfoView : MonoBehaviour
     [Header("Animation")]
     [SerializeField] private float openDuration = 0.28f;
     [SerializeField] private float closeDuration = 0.18f;
+    [SerializeField] private float inactiveAlpha = 0.5f;
+    [SerializeField] private float alphaFadeDuration = 0.2f;
 
     [Header("Gradients")]
     [SerializeField] private Gradient temperatureGradient;
@@ -31,9 +33,13 @@ public class UITrainInfoView : MonoBehaviour
     private TrainCarShake worldAnchorShake;
     private TrainCarStats stats;
     private Tween fadeTween;
+    private Tween activeAlphaTween;
     private CanvasGroup canvasGroup;
     private Camera worldCamera;
     private bool initialized;
+    private int carIndex = -1;
+    private bool isActiveCar = true;
+    private float currentTargetAlpha = 1f;
 
     public Vector3 WorldAnchorOffset
     {
@@ -91,11 +97,12 @@ public class UITrainInfoView : MonoBehaviour
     void OnDestroy()
     {
         fadeTween?.Kill();
+        activeAlphaTween?.Kill();
         if (stats != null)
             stats.OnStatsChanged -= RefreshAll;
     }
 
-    public void Bind(TrainCarStats carStats, Transform anchor, Canvas canvas, Camera camera)
+    public void Bind(TrainCarStats carStats, Transform anchor, Canvas canvas, Camera camera, int index = -1)
     {
         if (rectTransform == null)
             rectTransform = GetComponent<RectTransform>();
@@ -108,6 +115,7 @@ public class UITrainInfoView : MonoBehaviour
         stats = carStats;
         worldAnchor = anchor;
         worldAnchorShake = anchor != null ? anchor.GetComponent<TrainCarShake>() : null;
+        carIndex = index;
         parentCanvas = canvas;
         parentCanvasRect = canvas != null ? canvas.transform as RectTransform : null;
         worldCamera = camera;
@@ -131,13 +139,36 @@ public class UITrainInfoView : MonoBehaviour
     public void PlayOpen()
     {
         fadeTween?.Kill();
+        activeAlphaTween?.Kill();
         if (rectTransform == null)
             rectTransform = GetComponent<RectTransform>();
         EnsureCanvasGroup();
         rectTransform.localScale = Vector3.one;
         canvasGroup.alpha = 0f;
         gameObject.SetActive(true);
-        fadeTween = canvasGroup.DOFade(1f, openDuration).SetEase(Ease.OutSine).SetUpdate(true);
+        float target = ComputeTargetAlpha();
+        currentTargetAlpha = target;
+        fadeTween = canvasGroup.DOFade(target, openDuration).SetEase(Ease.OutSine).SetUpdate(true);
+    }
+
+    public void SetActiveCar(bool active)
+    {
+        if (isActiveCar == active) return;
+        isActiveCar = active;
+        ApplyActiveAlpha();
+    }
+
+    float ComputeTargetAlpha() => isActiveCar ? 1f : inactiveAlpha;
+
+    void ApplyActiveAlpha()
+    {
+        if (canvasGroup == null) return;
+        if (fadeTween != null && fadeTween.IsActive()) return;
+        float target = ComputeTargetAlpha();
+        if (Mathf.Approximately(currentTargetAlpha, target)) return;
+        currentTargetAlpha = target;
+        activeAlphaTween?.Kill();
+        activeAlphaTween = canvasGroup.DOFade(target, alphaFadeDuration).SetEase(Ease.OutSine).SetUpdate(true);
     }
 
     public void PlayClose(Action onComplete)

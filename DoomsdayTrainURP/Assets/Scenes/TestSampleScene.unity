@@ -2078,11 +2078,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 3108884422377214248, guid: 67bdbdbb52b1b2a44adabae43deeaefb,
-        type: 3}
-      propertyPath: centerOffset.z
-      value: -10
-      objectReference: {fileID: 0}
     - target: {fileID: 5341131848604061355, guid: 67bdbdbb52b1b2a44adabae43deeaefb,
         type: 3}
       propertyPath: m_Name

@@ -65,7 +65,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u64CD\u7EB5"
+  m_text: "\u64CD\u7EB5\n"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 4f6a457904315c049bb3823aa4b06f7f, type: 2}
   m_sharedMaterial: {fileID: 7971676907770620155, guid: 4f6a457904315c049bb3823aa4b06f7f,

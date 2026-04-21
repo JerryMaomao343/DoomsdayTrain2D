@@ -18,7 +18,18 @@ public class TrainCarShake : MonoBehaviour
     [Header("=== 视觉中心（本地坐标偏移） ===")]
     public Vector3 centerOffset = Vector3.zero;
 
+    [Header("=== 观察模式平移范围（沿列车 forward） ===")]
+    [Tooltip("向前可平移距离(>0)。<0 则使用 TrainController 的 carPanLength。")]
+    public float panForward = -1f;
+    [Tooltip("向后可平移距离(>0)。<0 则使用 TrainController 的 carPanLength。")]
+    public float panBackward = -1f;
+    public bool drawObserveGizmo = true;
+    public Color observeGizmoColor = new Color(0.2f, 1f, 0.4f, 0.6f);
+
     public Vector3 Center => transform.TransformPoint(centerOffset);
+
+    public float ResolvedPanForward(float fallback) => panForward < 0f ? fallback : panForward;
+    public float ResolvedPanBackward(float fallback) => panBackward < 0f ? fallback : panBackward;
 
     // 刹车进度: 0=正常行驶, 1=完全停车
     public float BrakeProgress { get; set; }
@@ -124,5 +135,38 @@ public class TrainCarShake : MonoBehaviour
     void OnDestroy()
     {
         transform.DOKill();
+    }
+
+    void OnDrawGizmos()
+    {
+        if (!drawObserveGizmo) return;
+
+        Transform parent = transform.parent != null ? transform.parent : transform;
+        Vector3 forward = parent.forward;
+        Vector3 right = parent.right;
+        Vector3 up = parent.up;
+
+        float fallback = 0f;
+        TrainController train = GetComponentInParent<TrainController>();
+        if (train != null) fallback = train.CarPanLength;
+
+        float fwd = ResolvedPanForward(fallback);
+        float bwd = ResolvedPanBackward(fallback);
+
+        Vector3 center = Application.isPlaying ? Center : transform.TransformPoint(centerOffset);
+
+        Gizmos.color = observeGizmoColor;
+        Vector3 a = center + forward * fwd;
+        Vector3 b = center - forward * bwd;
+        Gizmos.DrawLine(a, b);
+
+        float tick = 0.5f;
+        Gizmos.DrawLine(a - right * tick, a + right * tick);
+        Gizmos.DrawLine(a - up * tick, a + up * tick);
+        Gizmos.DrawLine(b - right * tick, b + right * tick);
+        Gizmos.DrawLine(b - up * tick, b + up * tick);
+
+        Gizmos.color = new Color(observeGizmoColor.r, observeGizmoColor.g, observeGizmoColor.b, 0.25f);
+        Gizmos.DrawSphere(center, 0.15f);
     }
 }

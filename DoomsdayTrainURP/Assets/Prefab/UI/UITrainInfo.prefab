@@ -175,6 +175,8 @@ MonoBehaviour:
   worldAnchorOffset: {x: 0, y: 3, z: 0}
   openDuration: 0.28
   closeDuration: 0.18
+  inactiveAlpha: 0.5
+  alphaFadeDuration: 0.2
   temperatureGradient:
     serializedVersion: 2
     key0: {r: 1, g: 0.45385426, b: 0, a: 1}
@@ -490,6 +492,12 @@ PrefabInstance:
       propertyPath: m_Name
       value: HealthBar
       objectReference: {fileID: 0}
+    - target: {fileID: 7765283142857562055, guid: a5668cf7f99e8d84da23d471acad7156,
+        type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 0b84e934fe9a5af48920932dc184f186,
+        type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -626,6 +634,12 @@ PrefabInstance:
       propertyPath: m_Name
       value: StabilityBar
       objectReference: {fileID: 0}
+    - target: {fileID: 7765283142857562055, guid: a5668cf7f99e8d84da23d471acad7156,
+        type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 01bc805ad07c6c74b80e717aaea06db6,
+        type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -762,6 +776,12 @@ PrefabInstance:
       propertyPath: m_Name
       value: TemperatureBar
       objectReference: {fileID: 0}
+    - target: {fileID: 7765283142857562055, guid: a5668cf7f99e8d84da23d471acad7156,
+        type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: 62408c7b93add1e40a670d93b58d4eb5,
+        type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

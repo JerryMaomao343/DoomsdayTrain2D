@@ -19,6 +19,8 @@ public class TrainController : MonoBehaviour
     [Header("Observe Mode")]
     [SerializeField] private float carPanLength = 20f;
 
+    public float CarPanLength => carPanLength;
+
     [Header("Train")]
     [SerializeField] private float brakeDuration = 2.5f;
     [SerializeField] private float resumeDuration = 10f;
@@ -42,6 +44,7 @@ public class TrainController : MonoBehaviour
 
     public event Action<TrainCycleState, TrainCycleState> OnStateChanged;
     public event Action OnEnemyCleanupRequested;
+    public event Action<int> OnCurrentCarChanged;
 
     public int CurrentCarIndex => currentCarIndex;
     public int CarCount
@@ -74,10 +77,15 @@ public class TrainController : MonoBehaviour
     {
         get
         {
-            if (Mathf.Abs(panValue) < carPanLength - 0.001f)
-                return 0;
-
-            return panValue > 0f ? 1 : -1;
+            float fwd = carPanLength, bwd = carPanLength;
+            if (currentCarIndex >= 0 && currentCarIndex < carShakes.Count)
+            {
+                fwd = carShakes[currentCarIndex].ResolvedPanForward(carPanLength);
+                bwd = carShakes[currentCarIndex].ResolvedPanBackward(carPanLength);
+            }
+            if (panValue >= fwd - 0.001f) return 1;
+            if (panValue <= -bwd + 0.001f) return -1;
+            return 0;
         }
     }
     public Vector3 FirstCarPosition
@@ -348,6 +356,8 @@ public class TrainController : MonoBehaviour
 
         if (wasObserving)
             carObservers[currentCarIndex].SetTransparent();
+
+        OnCurrentCarChanged?.Invoke(currentCarIndex);
     }
 
     public void ToggleObservation()
@@ -385,8 +395,18 @@ public class TrainController : MonoBehaviour
         if (!isObserving || cameraFollow == null || IsCharacterFocusActive)
             return false;
 
+        float fwdLimit = carPanLength;
+        float bwdLimit = carPanLength;
+        EnsureCarsCached();
+        if (currentCarIndex >= 0 && currentCarIndex < carShakes.Count)
+        {
+            TrainCarShake shake = carShakes[currentCarIndex];
+            fwdLimit = shake.ResolvedPanForward(carPanLength);
+            bwdLimit = shake.ResolvedPanBackward(carPanLength);
+        }
+
         float prev = panValue;
-        panValue = Mathf.Clamp(panValue + delta, -carPanLength, carPanLength);
+        panValue = Mathf.Clamp(panValue + delta, -bwdLimit, fwdLimit);
 
         Vector3 worldOffset = transform.forward * panValue;
         cameraFollow.SetPanOffset(worldOffset);
@@ -415,6 +435,8 @@ public class TrainController : MonoBehaviour
         {
             cameraFollow.MoveObserveTo(focusPosition, transform.forward * panValue, cameraSwitchDuration);
         }
+
+        OnCurrentCarChanged?.Invoke(currentCarIndex);
     }
 
     public void FocusOnCharacter(CharacterSelection character, Vector2? viewportPosition = null)

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class TrainCameraInput : MonoBehaviour
 {
@@ -139,6 +140,12 @@ public class TrainCameraInput : MonoBehaviour
         float dragDistance = Vector2.Distance((Vector2)Input.mousePosition, touchStartPos);
         if (dragDistance < clickThreshold)
         {
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            {
+                dragZone = DragZone.None;
+                return;
+            }
+
             CameraTrainFollow cameraFollow = trainController.GetCamera();
             Camera renderCamera = cameraFollow != null ? cameraFollow.GetRenderCamera() : null;
             if (renderCamera == null)

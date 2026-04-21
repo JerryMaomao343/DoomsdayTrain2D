@@ -39,6 +39,12 @@ public class DialogueBubbleSystem : MonoBehaviour
         CacheCanvasRect();
     }
 
+    void OnDestroy()
+    {
+        if (instance == this)
+            instance = null;
+    }
+
     void OnValidate()
     {
         AutoConfigureDefaults();

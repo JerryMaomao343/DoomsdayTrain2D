@@ -509,6 +509,16 @@ PrefabInstance:
       propertyPath: m_Name
       value: MachineGunTurret (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 5938624784012345678, guid: 65624af4cf31f0a45a28d0ebd285a618,
+        type: 3}
+      propertyPath: fireVolumeProxy
+      value: 
+      objectReference: {fileID: 2410287282925220412}
+    - target: {fileID: 5938624784012345678, guid: 65624af4cf31f0a45a28d0ebd285a618,
+        type: 3}
+      propertyPath: reloadVolumeProxy
+      value: 
+      objectReference: {fileID: 2410287282925220412}
     - target: {fileID: 6291196401796598770, guid: 65624af4cf31f0a45a28d0ebd285a618,
         type: 3}
       propertyPath: m_LocalScale.x
@@ -621,6 +631,16 @@ PrefabInstance:
       propertyPath: m_Name
       value: MachineGunTurret
       objectReference: {fileID: 0}
+    - target: {fileID: 5938624784012345678, guid: 65624af4cf31f0a45a28d0ebd285a618,
+        type: 3}
+      propertyPath: fireVolumeProxy
+      value: 
+      objectReference: {fileID: 103767972937505998}
+    - target: {fileID: 5938624784012345678, guid: 65624af4cf31f0a45a28d0ebd285a618,
+        type: 3}
+      propertyPath: reloadVolumeProxy
+      value: 
+      objectReference: {fileID: 103767972937505998}
     - target: {fileID: 6291196401796598770, guid: 65624af4cf31f0a45a28d0ebd285a618,
         type: 3}
       propertyPath: m_LocalScale.x
@@ -832,6 +852,16 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: -1.8199997
       objectReference: {fileID: 0}
+    - target: {fileID: 6883201479045512386, guid: 6f00c36a6fa9d914eb773178ce9c17fa,
+        type: 3}
+      propertyPath: fireVolumeProxy
+      value: 
+      objectReference: {fileID: 9122851406536344241}
+    - target: {fileID: 6883201479045512386, guid: 6f00c36a6fa9d914eb773178ce9c17fa,
+        type: 3}
+      propertyPath: reloadVolumeProxy
+      value: 
+      objectReference: {fileID: 9122851406536344241}
     - target: {fileID: 7116176994893340435, guid: 6f00c36a6fa9d914eb773178ce9c17fa,
         type: 3}
       propertyPath: m_LocalScale.x

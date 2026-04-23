@@ -1,0 +1,25 @@
+{
+    "name": "DoomsdayTrain.ThirdParty.DOTweenPro.Editor",
+    "rootNamespace": "",
+    "references": [
+        "DoomsdayTrain.ThirdParty.DOTweenModules",
+        "DoomsdayTrain.ThirdParty.DOTweenPro",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [
+        "DOTween.dll",
+        "DOTweenEditor.dll",
+        "DOTweenPro.dll",
+        "DOTweenProEditor.dll"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

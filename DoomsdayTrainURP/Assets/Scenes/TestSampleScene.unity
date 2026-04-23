@@ -536,8 +536,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   biomeTravelController: {fileID: 2395030428100792904}
   dangerAtmosphereController: {fileID: 1482980324}
-  frostLensFadeInDuration: 3.5
-  frostLensFadeOutDuration: 4.5
+  frostLensFadeInDuration: 1
+  frostLensFadeOutDuration: 1
   profiles:
   - biome: 0
     frostLensIntensity: 0
@@ -810,7 +810,7 @@ Light:
   m_Type: 1
   m_Shape: 0
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 0.26
+  m_Intensity: 0.29
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1690,7 +1690,7 @@ Transform:
   m_GameObject: {fileID: 963194225}
   serializedVersion: 2
   m_LocalRotation: {x: 0.16974764, y: -0.39433944, z: 0.07436885, w: 0.90008414}
-  m_LocalPosition: {x: 36.12, y: 16.69, z: -24.16}
+  m_LocalPosition: {x: 36.51, y: 15.33, z: -24.52}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2055,7 +2055,7 @@ Transform:
   m_GameObject: {fileID: 1427664628}
   serializedVersion: 2
   m_LocalRotation: {x: 0.16974764, y: -0.39433944, z: 0.07436885, w: 0.90008414}
-  m_LocalPosition: {x: 36.12, y: 16.69, z: -24.16}
+  m_LocalPosition: {x: 36.51, y: 15.33, z: -24.52}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2173,6 +2173,7 @@ GameObject:
   - component: {fileID: 1481579549}
   - component: {fileID: 1481579548}
   - component: {fileID: 1481579550}
+  - component: {fileID: 1481579551}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -2329,8 +2330,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   uiAudioSource: {fileID: 1481579549}
-  panelClip: {fileID: 8300000, guid: 3d025e5a1581c0d4f9bc8acd20ba5bc3, type: 3}
-  buttonClip: {fileID: 8300000, guid: 79c2c01080d0f2f4880d8812a18536f5, type: 3}
+  panelClip: {fileID: 8300000, guid: 787cd4d43cb95584ca302d2535be2c67, type: 3}
+  buttonClip: {fileID: 8300000, guid: 787cd4d43cb95584ca302d2535be2c67, type: 3}
+  bubbleClickClip: {fileID: 8300000, guid: 8d7f9609019e5f34a81760a472377fee, type: 3}
+  resourcePopClip: {fileID: 8300000, guid: 3d025e5a1581c0d4f9bc8acd20ba5bc3, type: 3}
 --- !u!82 &1481579549
 AudioSource:
   m_ObjectHideFlags: 0
@@ -2440,6 +2443,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   observationMultiplier: 1
+--- !u!114 &1481579551
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1481579541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b5c9afe379eb684db59d2c4f7fe5cde, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  targetCanvas: {fileID: 1481579544}
+  collectionRoot: {fileID: 0}
+  centerPanelView: {fileID: 0}
+  defaultBubblePrefab: {fileID: 697422657359424698, guid: 4e614070b4eb3f74590cfbe4870d9eb0,
+    type: 3}
+  defaultPopPrefab: {fileID: 2128555750343015679, guid: 1b1a51508b8576843820700d859fc954,
+    type: 3}
+  collectionBubblePointName: CollectionBubblePoint
+  bubbleWorldOffset: {x: 0, y: 1.6, z: 0}
 --- !u!1 &1482980321
 GameObject:
   m_ObjectHideFlags: 0
@@ -2831,21 +2855,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: UICenterPanel
       objectReference: {fileID: 0}
-    - target: {fileID: 7924695040028592349, guid: 3577678df565d1441be13e39486e119b,
-        type: 3}
-      propertyPath: m_Color.b
-      value: 0.5471698
-      objectReference: {fileID: 0}
-    - target: {fileID: 7924695040028592349, guid: 3577678df565d1441be13e39486e119b,
-        type: 3}
-      propertyPath: m_Color.g
-      value: 0.5471698
-      objectReference: {fileID: 0}
-    - target: {fileID: 7924695040028592349, guid: 3577678df565d1441be13e39486e119b,
-        type: 3}
-      propertyPath: m_Color.r
-      value: 0.5471698
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2914,36 +2923,11 @@ PrefabInstance:
       propertyPath: m_Material
       value: 
       objectReference: {fileID: 1397682398}
-    - target: {fileID: 6255330752631792376, guid: 65f61a33edba61e46b2c7f28994b6694,
-        type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0.6077304
-      objectReference: {fileID: 0}
-    - target: {fileID: 6255330752631792376, guid: 65f61a33edba61e46b2c7f28994b6694,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 2.0600314
-      objectReference: {fileID: 0}
-    - target: {fileID: 6255330752631792376, guid: 65f61a33edba61e46b2c7f28994b6694,
-        type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -0.5590308
-      objectReference: {fileID: 0}
     - target: {fileID: 6398033595164278420, guid: 65f61a33edba61e46b2c7f28994b6694,
         type: 3}
       propertyPath: m_Material
       value: 
       objectReference: {fileID: 1677458134}
-    - target: {fileID: 8253493050357610496, guid: 65f61a33edba61e46b2c7f28994b6694,
-        type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -1.0597303
-      objectReference: {fileID: 0}
-    - target: {fileID: 8253493050357610496, guid: 65f61a33edba61e46b2c7f28994b6694,
-        type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 4.5080304
-      objectReference: {fileID: 0}
     - target: {fileID: 8818404420583176046, guid: 65f61a33edba61e46b2c7f28994b6694,
         type: 3}
       propertyPath: m_Name
@@ -3034,7 +3018,7 @@ MonoBehaviour:
     to: 1
     prefab: {fileID: 9198127294024266433, guid: eff8bd003ab536d4aa7851ed61d08973,
       type: 3}
-  currentBiome: 1
+  currentBiome: 0
 --- !u!4 &2529116596586171542
 Transform:
   m_ObjectHideFlags: 0

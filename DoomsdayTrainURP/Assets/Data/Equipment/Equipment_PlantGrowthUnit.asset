@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Equipment_PlantGrowthUnit
   m_EditorClassIdentifier: 
   displayName: "\u690D\u7269\u683D\u57F9"
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: f8b1c6395410cd04388cf0939527c220, type: 3}
   powerCostPerCycle: 1
   powerGenerationPerCycle: 0
   workDurationSeconds: 10
@@ -21,3 +21,6 @@ MonoBehaviour:
   - resource: {fileID: 11400000, guid: da59ce77119a3aa438fc6f6c3bbb11b4, type: 2}
     amount: 10
   workerCapacity: 1
+  requiresManualCollection: 1
+  collectionBubblePrefab: {fileID: 697422657359424698, guid: 4e614070b4eb3f74590cfbe4870d9eb0, type: 3}
+  collectionPopPrefab: {fileID: 2128555750343015679, guid: 1b1a51508b8576843820700d859fc954, type: 3}

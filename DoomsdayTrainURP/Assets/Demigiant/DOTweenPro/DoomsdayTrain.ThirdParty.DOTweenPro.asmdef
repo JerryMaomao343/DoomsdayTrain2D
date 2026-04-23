@@ -1,0 +1,20 @@
+{
+    "name": "DoomsdayTrain.ThirdParty.DOTweenPro",
+    "rootNamespace": "",
+    "references": [
+        "DoomsdayTrain.ThirdParty.DOTweenModules",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [
+        "DOTween.dll",
+        "DOTweenPro.dll"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

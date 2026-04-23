@@ -101,11 +101,7 @@ Shader "Hidden/DoomsdayTrain/FrostLens"
                 float2 refractedUv = saturate(uv + distortion);
                 half4 refracted = SAMPLE_TEXTURE2D(_BlitTexture, sampler_LinearClamp, refractedUv);
 
-                // Chromatic split for icy fringing
-                float2 caOffset = normal * (_DistortionStrength * 0.35 * distortStrength);
-                half rCh = SAMPLE_TEXTURE2D(_BlitTexture, sampler_LinearClamp, saturate(refractedUv + caOffset)).r;
-                half bCh = SAMPLE_TEXTURE2D(_BlitTexture, sampler_LinearClamp, saturate(refractedUv - caOffset)).b;
-                half3 ice = half3(rCh, refracted.g, bCh) * _Brightness;
+                half3 ice = refracted.rgb * _Brightness;
 
                 // Translucent tint + specular highlight from normal.y, gated by color mask
                 float highlight = saturate(pow(saturate(0.5 + normal.y * 0.9), 4.0)) * _Highlight;

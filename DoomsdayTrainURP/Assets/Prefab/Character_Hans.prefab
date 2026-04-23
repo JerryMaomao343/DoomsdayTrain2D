@@ -143,6 +143,8 @@ MonoBehaviour:
   agent: {fileID: 1122708108394343153}
   characterAnimator: {fileID: 1957655822493461779}
   trainFloor: {fileID: 0}
+  characterSelection: {fileID: 6246336720156841505}
+  meshTransform: {fileID: 4308292716844022654}
   destinationThreshold: 0.35
   actionPointArrivalThreshold: 0.08
   actionPointStoppingDistance: 0.05
@@ -162,6 +164,8 @@ MonoBehaviour:
   situpsToIdleDuration: 4.4
   talkingStateName: MaleTalking
   alternateTalkingStateName: MaleTalking
+  defaultBehaviorQueue: {fileID: 11400000, guid: e3a57b4e0dc0204468fa5dcb0ff9fb1d,
+    type: 2}
 --- !u!1001 &8537415351942071056
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -173,32 +177,32 @@ PrefabInstance:
     - target: {fileID: -8679921383154817045, guid: 9a7b544af07b1764e9dcf042e9ddb47b,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.95581
+      value: 1.0663495
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9a7b544af07b1764e9dcf042e9ddb47b,
         type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.95581
+      value: 1.0663495
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9a7b544af07b1764e9dcf042e9ddb47b,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.95581
+      value: 1.0663495
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9a7b544af07b1764e9dcf042e9ddb47b,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.0018415117
+      value: 0.00076219
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9a7b544af07b1764e9dcf042e9ddb47b,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.11324301
+      value: 0.083
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9a7b544af07b1764e9dcf042e9ddb47b,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.005223771
+      value: 0.003897
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 9a7b544af07b1764e9dcf042e9ddb47b,
         type: 3}

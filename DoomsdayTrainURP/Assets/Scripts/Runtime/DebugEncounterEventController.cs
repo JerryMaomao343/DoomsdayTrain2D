@@ -14,11 +14,12 @@ public sealed class DebugEncounterEventController : MonoBehaviour
     [Header("Debug UI")]
     [SerializeField] private bool debugUiEnabled = true;
     [SerializeField] private GameInputRouter inputRouter;
-    [SerializeField] private Rect windowRect = new Rect(24f, 24f, 220f, 96f);
+    [SerializeField] private Rect windowRect = new Rect(24f, 24f, 220f, 148f);
 
     [Header("Scene References")]
     [SerializeField] private EnemyDirector enemyDirector;
     [SerializeField] private DangerAtmosphereController dangerAtmosphereController;
+    [SerializeField] private ZombieMaleDebugSpawner zombieMaleDebugSpawner;
 
     [Header("Encounter Audio")]
     [SerializeField] private AudioClip encounterPromptClip;
@@ -106,6 +107,9 @@ public sealed class DebugEncounterEventController : MonoBehaviour
             else
                 TriggerEncounter();
         }
+
+        if (GUILayout.Button("Zombie Climb", GUILayout.Height(32f)))
+            zombieMaleDebugSpawner?.SpawnZombieWave();
 
         GUILayout.EndVertical();
         GUI.DragWindow(new Rect(0f, 0f, 10000f, 20f));
@@ -363,5 +367,8 @@ public sealed class DebugEncounterEventController : MonoBehaviour
 
         if (dangerAtmosphereController == null)
             dangerAtmosphereController = references.DangerAtmosphereController;
+
+        if (zombieMaleDebugSpawner == null)
+            zombieMaleDebugSpawner = GetComponent<ZombieMaleDebugSpawner>();
     }
 }

@@ -3,18 +3,14 @@ using UnityEngine.UI;
 
 namespace DoomsdayTrain2D.Runtime
 {
+    [DisallowMultipleComponent]
     public sealed class MapPanelView2D : MonoBehaviour
     {
         [SerializeField] private Button closeButton;
-        [SerializeField] private Button[] locationButtons;
+        [SerializeField] private Button[] locationButtons = new Button[3];
 
         public Button CloseButton => closeButton;
         public Button[] LocationButtons => locationButtons;
-
-        private void Awake()
-        {
-            AutoBind();
-        }
 
         private void Reset()
         {
@@ -35,64 +31,34 @@ namespace DoomsdayTrain2D.Runtime
 
             for (int i = 0; i < locationButtons.Length; i++)
             {
-                if (locationButtons[i] != null)
+                Button button = locationButtons[i];
+                if (button == null)
                 {
-                    locationButtons[i].interactable = interactable;
-                    locationButtons[i].onClick.RemoveAllListeners();
+                    continue;
                 }
+
+                button.interactable = interactable;
+                button.onClick.RemoveAllListeners();
             }
         }
 
         private void AutoBind()
         {
-            closeButton = FindButton(closeButton, "ExitBtn");
-            locationButtons = new[]
-            {
-                FindButton(null, "Location1"),
-                FindButton(null, "Location2"),
-                FindButton(null, "Location3")
-            };
+            closeButton ??= transform.Find("ExitBtn")?.GetComponent<Button>();
+
+            EnsureLocationButtonSlot(0, "Location1");
+            EnsureLocationButtonSlot(1, "Location2");
+            EnsureLocationButtonSlot(2, "Location3");
         }
 
-        private Button FindButton(Button existingButton, string childName)
+        private void EnsureLocationButtonSlot(int index, string childName)
         {
-            if (existingButton != null)
+            if (locationButtons == null || index < 0 || index >= locationButtons.Length || locationButtons[index] != null)
             {
-                return existingButton;
+                return;
             }
 
-            Transform child = FindChildRecursive(transform, childName);
-            if (child == null)
-            {
-                return null;
-            }
-
-            return child.GetComponent<Button>();
-        }
-
-        private static Transform FindChildRecursive(Transform root, string childName)
-        {
-            if (root == null)
-            {
-                return null;
-            }
-
-            for (int i = 0; i < root.childCount; i++)
-            {
-                Transform child = root.GetChild(i);
-                if (child.name.Equals(childName, System.StringComparison.OrdinalIgnoreCase))
-                {
-                    return child;
-                }
-
-                Transform nested = FindChildRecursive(child, childName);
-                if (nested != null)
-                {
-                    return nested;
-                }
-            }
-
-            return null;
+            locationButtons[index] = transform.Find(childName)?.GetComponent<Button>();
         }
     }
 }

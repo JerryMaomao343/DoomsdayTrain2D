@@ -11,7 +11,7 @@ TagManager:
   - 
   - Water
   - UI
-  - InnerLight
+  - Ground
   - 
   - __unused_probe__
   - 
@@ -38,8 +38,14 @@ TagManager:
   - 
   - 
   m_SortingLayers:
-  - name: InnerLight
+  - name: Ground
     uniqueID: 316482911
+    locked: 0
+  - name: TrainInterior
+    uniqueID: 316482912
+    locked: 0
+  - name: TrainExterior
+    uniqueID: 316482913
     locked: 0
   - name: Default
     uniqueID: 0

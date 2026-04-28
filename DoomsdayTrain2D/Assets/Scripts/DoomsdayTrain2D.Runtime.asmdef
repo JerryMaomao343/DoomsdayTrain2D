@@ -1,7 +1,9 @@
 {
   "name": "DoomsdayTrain2D.Runtime",
   "rootNamespace": "DoomsdayTrain2D",
-  "references": [],
+  "references": [
+    "Unity.TextMeshPro"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

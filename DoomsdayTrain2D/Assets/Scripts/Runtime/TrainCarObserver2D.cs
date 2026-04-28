@@ -5,12 +5,14 @@ using UnityEngine;
 namespace DoomsdayTrain2D.Runtime
 {
     [DisallowMultipleComponent]
+    [RequireComponent(typeof(SpriteFadeGroup2D))]
     public sealed class TrainCarObserver2D : MonoBehaviour
     {
         private static readonly string[] DefaultHideTargetNames = { "Top", "Left", "Front" };
 
         [SerializeField] private Transform[] hideTargets = Array.Empty<Transform>();
         [SerializeField] private Transform[] extraHideTargets = Array.Empty<Transform>();
+        [SerializeField] private SpriteFadeGroup2D fadeGroup;
 
         private readonly List<Transform> resolvedTargets = new();
         private readonly List<bool> originalActiveStates = new();
@@ -19,18 +21,18 @@ namespace DoomsdayTrain2D.Runtime
 
         private void Reset()
         {
-            AutoBindHideTargets();
+            AutoBind();
         }
 
         private void OnValidate()
         {
-            AutoBindHideTargets();
+            AutoBind();
         }
 
         private void Awake()
         {
-            ResolveTargets();
-            CacheActiveStates();
+            AutoBind();
+            RebuildResolvedTargets();
         }
 
         public void ToggleTransparency()
@@ -47,48 +49,32 @@ namespace DoomsdayTrain2D.Runtime
 
         public void SetTransparent()
         {
-            ResolveTargets();
-            if (resolvedTargets.Count == 0)
+            RebuildResolvedTargets();
+            if (resolvedTargets.Count == 0 || fadeGroup == null)
             {
                 return;
             }
 
-            if (originalActiveStates.Count != resolvedTargets.Count)
-            {
-                CacheActiveStates();
-            }
-
             IsTransparent = true;
-            for (int i = 0; i < resolvedTargets.Count; i++)
-            {
-                Transform target = resolvedTargets[i];
-                if (target != null)
-                {
-                    target.gameObject.SetActive(false);
-                }
-            }
+            fadeGroup.FadeOutTargets(resolvedTargets);
         }
 
         public void SetOpaque()
         {
-            ResolveTargets();
-            for (int i = 0; i < resolvedTargets.Count; i++)
+            RebuildResolvedTargets();
+            if (resolvedTargets.Count == 0 || fadeGroup == null)
             {
-                Transform target = resolvedTargets[i];
-                if (target == null)
-                {
-                    continue;
-                }
-
-                bool shouldBeActive = i < originalActiveStates.Count && originalActiveStates[i];
-                target.gameObject.SetActive(shouldBeActive);
+                IsTransparent = false;
+                return;
             }
 
+            fadeGroup.FadeInTargets(resolvedTargets, originalActiveStates);
             IsTransparent = false;
         }
 
-        private void AutoBindHideTargets()
+        private void AutoBind()
         {
+            fadeGroup ??= GetComponent<SpriteFadeGroup2D>();
             if (hideTargets != null && hideTargets.Length > 0)
             {
                 return;
@@ -107,13 +93,19 @@ namespace DoomsdayTrain2D.Runtime
             hideTargets = matches.ToArray();
         }
 
-        private void ResolveTargets()
+        private void RebuildResolvedTargets()
         {
-            AutoBindHideTargets();
-
             resolvedTargets.Clear();
+            originalActiveStates.Clear();
+
             AddTargets(hideTargets);
             AddTargets(extraHideTargets);
+
+            for (int i = 0; i < resolvedTargets.Count; i++)
+            {
+                Transform target = resolvedTargets[i];
+                originalActiveStates.Add(target != null && target.gameObject.activeSelf);
+            }
         }
 
         private void AddTargets(Transform[] targets)
@@ -130,16 +122,6 @@ namespace DoomsdayTrain2D.Runtime
                 {
                     resolvedTargets.Add(target);
                 }
-            }
-        }
-
-        private void CacheActiveStates()
-        {
-            originalActiveStates.Clear();
-            for (int i = 0; i < resolvedTargets.Count; i++)
-            {
-                Transform target = resolvedTargets[i];
-                originalActiveStates.Add(target != null && target.gameObject.activeSelf);
             }
         }
     }

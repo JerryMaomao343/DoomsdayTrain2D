@@ -10,6 +10,9 @@ GameObject:
   m_Component:
   - component: {fileID: 8090958650629490250}
   - component: {fileID: 1553629901787103555}
+  - component: {fileID: 8418232074302391063}
+  - component: {fileID: 3370621760446957327}
+  - component: {fileID: 1699143291068332172}
   m_Layer: 0
   m_Name: Train
   m_TagString: Untagged
@@ -46,20 +49,80 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a15b556a2fc45f2895b4569064617e4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  groundScroller: {fileID: 0}
-  shakeController: {fileID: 0}
-  observeCamera: {fileID: 0}
+  runtimeRefs: {fileID: 8418232074302391063}
   observedCarriage: {fileID: 1922005447019337612}
-  observeOffset: {x: 0.35, y: 1.15, z: 0}
-  observeDuration: 0.35
-  observeOrthographicSize: 4.25
+--- !u!114 &8418232074302391063
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2030488421305507552}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62d9151fe3d89e4479a092c14b6285ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  groundScroller: {fileID: 0}
+  shakeController: {fileID: 1699143291068332172}
+  cameraController: {fileID: 3370621760446957327}
+  observeCamera: {fileID: 0}
+  defaultObservedCarriage: {fileID: 1922005447019337612}
   overviewBoundsSpace: {fileID: 8090958650629490250}
+--- !u!114 &3370621760446957327
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2030488421305507552}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56d96fd95d86edd46ad0ab2df8670791, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  observeOffset: {x: 0.35, y: 1.15, z: 0}
+  observeDuration: 0.6
+  observeOrthographicSize: 7
+  observePanWidth: 6
+  observePanLength: 7
+  observeDragSensitivity: 500
+  observePanSmoothTime: 0.15
+  observeBoundsGizmoColor: {r: 1, g: 0.2, b: 0.2, a: 0.9}
   overviewPanWidth: 18
   overviewPanLengthPadding: 0
-  overviewDragSensitivity: 50
+  overviewDragSensitivity: 500
+  overviewPanSmoothTime: 0.15
   overviewIsometricAxisA: {x: 2, y: 1}
   overviewIsometricAxisB: {x: -2, y: 1}
   overviewBoundsGizmoColor: {r: 1, g: 0.2, b: 0.2, a: 0.9}
+  panRubberBandStrength: 1
+--- !u!114 &1699143291068332172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2030488421305507552}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aec72f5db69844543a1a28a6983db249, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  autoCollectCarriages: 1
+  carriageRoots:
+  - {fileID: 1922005447019337612}
+  - {fileID: 7136323794542392006}
+  positionAmplitude: {x: 0.025, y: 0.015}
+  rotationAmplitude: 0.45
+  noiseSpeed: 2.4
+  amplitudeFalloffPerCarriage: 0.08
+  phaseOffsetPerCarriage: 11.73
+  bumpPositionStrength: {x: 0.03, y: 0.02}
+  bumpRotationStrength: 0.75
+  bumpDuration: 0.35
+  bumpIntervalMin: 0.9
+  bumpIntervalMax: 1.8
 --- !u!1001 &687276323303514769
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -68,14 +131,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8090958650629490250}
     m_Modifications:
-    - target: {fileID: 3120188867469875625, guid: b5e53bafd9ef936479f569181bfa7316, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -0.86
-      objectReference: {fileID: 0}
-    - target: {fileID: 3120188867469875625, guid: b5e53bafd9ef936479f569181bfa7316, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -4.55
-      objectReference: {fileID: 0}
     - target: {fileID: 7396719908204118882, guid: b5e53bafd9ef936479f569181bfa7316, type: 3}
       propertyPath: m_Name
       value: TrainCarriage_Base
@@ -138,6 +193,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8090958650629490250}
     m_Modifications:
+    - target: {fileID: 1484264981943463000, guid: 5282d850e3f25ee40b90c7190864ce2c, type: 3}
+      propertyPath: m_SortingLayer
+      value: -2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1484264981943463000, guid: 5282d850e3f25ee40b90c7190864ce2c, type: 3}
+      propertyPath: m_SortingLayerID
+      value: 316482912
+      objectReference: {fileID: 0}
     - target: {fileID: 5130325527710664034, guid: 5282d850e3f25ee40b90c7190864ce2c, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -181,6 +244,18 @@ PrefabInstance:
     - target: {fileID: 5409980874799584855, guid: 5282d850e3f25ee40b90c7190864ce2c, type: 3}
       propertyPath: m_Name
       value: TrainCarriage
+      objectReference: {fileID: 0}
+    - target: {fileID: 6144757031704523801, guid: 5282d850e3f25ee40b90c7190864ce2c, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8801868072512991522, guid: 5282d850e3f25ee40b90c7190864ce2c, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8993329119161252536, guid: 5282d850e3f25ee40b90c7190864ce2c, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace DoomsdayTrain2D.Runtime
 {
@@ -262,77 +261,6 @@ namespace DoomsdayTrain2D.Runtime
 
             state.root.DOKill();
             state.bumpActive = false;
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Bootstrap()
-        {
-            TrainCarShakeController2D existing = UnityEngine.Object.FindObjectOfType<TrainCarShakeController2D>(true);
-            if (existing != null)
-            {
-                if (existing.autoCollectCarriages && existing.carriageRoots.Length == 0)
-                {
-                    existing.RefreshCarriages();
-                }
-
-                return;
-            }
-
-            GameObject trainRoot = FindTrainRoot(SceneManager.GetActiveScene());
-            if (trainRoot == null)
-            {
-                return;
-            }
-
-            TrainCarShakeController2D controller = trainRoot.GetComponent<TrainCarShakeController2D>();
-            if (controller == null)
-            {
-                controller = trainRoot.AddComponent<TrainCarShakeController2D>();
-            }
-
-            controller.RefreshCarriages();
-        }
-
-        private static GameObject FindTrainRoot(Scene scene)
-        {
-            if (!scene.IsValid())
-            {
-                return null;
-            }
-
-            GameObject[] roots = scene.GetRootGameObjects();
-            for (int i = 0; i < roots.Length; i++)
-            {
-                GameObject root = roots[i];
-                if (root == null)
-                {
-                    continue;
-                }
-
-                if (string.Equals(root.name, "Train", StringComparison.Ordinal))
-                {
-                    return root;
-                }
-            }
-
-            for (int i = 0; i < roots.Length; i++)
-            {
-                GameObject root = roots[i];
-                if (root == null)
-                {
-                    continue;
-                }
-
-                for (int j = 0; j < root.transform.childCount; j++)
-                {
-                    if (root.transform.GetChild(j).name.IndexOf("TrainCarriage", StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        return root;
-                    }
-                }
-            }
-
-            return null;
         }
 
         private void OnDestroy()

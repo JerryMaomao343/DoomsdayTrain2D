@@ -42,6 +42,7 @@ namespace DoomsdayTrain2D.Runtime
         }
 
         public float MotionBlend => motionBlend;
+        public IReadOnlyList<Transform> CarriageRoots => carriageRoots;
 
         private void Reset()
         {

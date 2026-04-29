@@ -61,7 +61,11 @@ namespace DoomsdayTrain2D.Runtime
 
         public void SetOpaque()
         {
-            RebuildResolvedTargets();
+            if (resolvedTargets.Count == 0)
+            {
+                RebuildResolvedTargets();
+            }
+
             if (resolvedTargets.Count == 0 || fadeGroup == null)
             {
                 IsTransparent = false;

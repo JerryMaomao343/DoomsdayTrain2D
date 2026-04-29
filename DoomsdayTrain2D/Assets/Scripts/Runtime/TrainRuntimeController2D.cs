@@ -38,11 +38,22 @@ namespace DoomsdayTrain2D.Runtime
             cameraController?.RefreshBounds();
         }
 
+        private void Start()
+        {
+            RuntimeAudioSystem2D.SetRailwayMoving(IsMoving);
+        }
+
+        private void OnDisable()
+        {
+            RuntimeAudioSystem2D.SetRailwayMoving(false);
+        }
+
         public void Brake()
         {
             CacheReferences();
             groundScroller?.Pause();
             shakeController?.SetMotionBlend(0f);
+            RuntimeAudioSystem2D.SetRailwayMoving(false);
         }
 
         public void Resume()
@@ -50,6 +61,7 @@ namespace DoomsdayTrain2D.Runtime
             CacheReferences();
             groundScroller?.Resume();
             shakeController?.SetMotionBlend(1f);
+            RuntimeAudioSystem2D.SetRailwayMoving(IsMoving);
         }
 
         public void ToggleObservation()

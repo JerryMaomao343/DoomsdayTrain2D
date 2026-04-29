@@ -2,7 +2,9 @@
   "name": "DoomsdayTrain2D.Runtime",
   "rootNamespace": "DoomsdayTrain2D",
   "references": [
-    "Unity.TextMeshPro"
+    "Unity.TextMeshPro",
+    "spine-csharp",
+    "spine-unity"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

@@ -1,0 +1,161 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d3c1ecb55b0422aa606fe021b008885, type: 3}
+  m_Name: TM_Blaster
+  m_EditorClassIdentifier: 
+  spritePreviewLocalPosition: {x: 0, y: 0}
+  spritePreviewScale: {x: 1, y: 1}
+  frames:
+  - sprite: {fileID: -847233966, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 150
+    muzzleLocalPosition: {x: -0.8453431, y: 0.6426633}
+    fireAngle: 151.93555
+  - sprite: {fileID: -598975941, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 140
+    muzzleLocalPosition: {x: -0.6604626, y: 0.71301854}
+    fireAngle: 142.93768
+  - sprite: {fileID: 106556927, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 130
+    muzzleLocalPosition: {x: -0.4715074, y: 0.7223207}
+    fireAngle: 130.66803
+  - sprite: {fileID: 264640043, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 120
+    muzzleLocalPosition: {x: -0.2922053, y: 0.77720493}
+    fireAngle: 116.85262
+  - sprite: {fileID: -1832682867, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 110
+    muzzleLocalPosition: {x: -0.10918307, y: 0.7874103}
+    fireAngle: 99.58784
+  - sprite: {fileID: 1573307184, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 100
+    muzzleLocalPosition: {x: 0.0651412, y: 0.7791708}
+    fireAngle: 84.70953
+  - sprite: {fileID: -342685564, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 90
+    muzzleLocalPosition: {x: 0.24691486, y: 0.7636624}
+    fireAngle: 69.53155
+  - sprite: {fileID: -977163438, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 80
+    muzzleLocalPosition: {x: 0.43072724, y: 0.7102445}
+    fireAngle: 51.09269
+  - sprite: {fileID: -740906504, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 70
+    muzzleLocalPosition: {x: 0.5942843, y: 0.6559742}
+    fireAngle: 34.401123
+  - sprite: {fileID: 2059996616, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 60
+    muzzleLocalPosition: {x: 0.7078414, y: 0.6013308}
+    fireAngle: 26.451292
+  - sprite: {fileID: 417366799, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 50
+    muzzleLocalPosition: {x: 0.8092449, y: 0.5310634}
+    fireAngle: 18.243742
+  - sprite: {fileID: -1417232440, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 40
+    muzzleLocalPosition: {x: 0.90785074, y: 0.4205833}
+    fireAngle: 11.151699
+  - sprite: {fileID: -1084192299, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 30
+    muzzleLocalPosition: {x: 0.9557686, y: 0.36098772}
+    fireAngle: 5.7915196
+  - sprite: {fileID: -1894901256, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 20
+    muzzleLocalPosition: {x: 0.9569819, y: 0.26721436}
+    fireAngle: 0.7610679
+  - sprite: {fileID: -1127199231, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 10
+    muzzleLocalPosition: {x: 0.9578006, y: 0.1890443}
+    fireAngle: 0.7135821
+  - sprite: {fileID: 1435747766, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 0
+    muzzleLocalPosition: {x: 0.95071435, y: 0.099407494}
+    fireAngle: 356.03845
+  - sprite: {fileID: 597599507, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 350
+    muzzleLocalPosition: {x: 0.9215028, y: -0.009136856}
+    fireAngle: 349.99997
+  - sprite: {fileID: -718423881, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 340
+    muzzleLocalPosition: {x: 0.80946946, y: -0.09540576}
+    fireAngle: 340
+  - sprite: {fileID: 1015562884, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 330
+    muzzleLocalPosition: {x: 0.715266, y: -0.17006844}
+    fireAngle: 330.80103
+  - sprite: {fileID: 790353790, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 320
+    muzzleLocalPosition: {x: 0.57429147, y: -0.21782964}
+    fireAngle: 316.28668
+  - sprite: {fileID: 614324811, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 310
+    muzzleLocalPosition: {x: 0.4230051, y: -0.2538101}
+    fireAngle: 306.7801
+  - sprite: {fileID: -1341595730, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 300
+    muzzleLocalPosition: {x: 0.24150363, y: -0.303007}
+    fireAngle: 293.753
+  - sprite: {fileID: -32489929, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 290
+    muzzleLocalPosition: {x: 0.061447714, y: -0.324809}
+    fireAngle: 276.5404
+  - sprite: {fileID: -53013558, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 280
+    muzzleLocalPosition: {x: -0.09184289, y: -0.3391506}
+    fireAngle: 267.35092
+  - sprite: {fileID: 984652512, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 270
+    muzzleLocalPosition: {x: -0.29488057, y: -0.35103709}
+    fireAngle: 248.6821
+  - sprite: {fileID: 1333516218, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 260
+    muzzleLocalPosition: {x: -0.45240974, y: -0.26826423}
+    fireAngle: 233.44754
+  - sprite: {fileID: -1369375472, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 250
+    muzzleLocalPosition: {x: -0.62557817, y: -0.22987312}
+    fireAngle: 217.19374
+  - sprite: {fileID: 1653552460, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 240
+    muzzleLocalPosition: {x: -0.7311039, y: -0.12388724}
+    fireAngle: 207.12073
+  - sprite: {fileID: 1416683386, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 230
+    muzzleLocalPosition: {x: -0.84837174, y: -0.06459302}
+    fireAngle: 201.19885
+  - sprite: {fileID: -1744830078, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 220
+    muzzleLocalPosition: {x: -0.953053, y: 0.0028484464}
+    fireAngle: 194.87762
+  - sprite: {fileID: -203486031, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 210
+    muzzleLocalPosition: {x: -0.9813976, y: 0.12572771}
+    fireAngle: 187.16208
+  - sprite: {fileID: -744208934, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 200
+    muzzleLocalPosition: {x: -1.006917, y: 0.2022844}
+    fireAngle: 183.28152
+  - sprite: {fileID: -8023488, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 190
+    muzzleLocalPosition: {x: -1.0521221, y: 0.30677897}
+    fireAngle: 179.93846
+  - sprite: {fileID: 1453183554, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 180
+    muzzleLocalPosition: {x: -1.0673137, y: 0.39793283}
+    fireAngle: 176.76468
+  - sprite: {fileID: -2134301617, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 170
+    muzzleLocalPosition: {x: -0.99136925, y: 0.49516183}
+    fireAngle: 164.42561
+  - sprite: {fileID: -898027839, guid: ed85332e254ca0d42b96a96ea1d381f2, type: 3}
+    angle: 160
+    muzzleLocalPosition: {x: -0.8854108, y: 0.55105406}
+    fireAngle: 157.5515

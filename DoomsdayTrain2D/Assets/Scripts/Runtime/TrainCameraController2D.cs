@@ -27,8 +27,16 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private Color overviewBoundsGizmoColor = new(1f, 0.2f, 0.2f, 0.9f);
         [SerializeField, Min(0.01f)] private float panRubberBandStrength = 1f;
 
+        [Header("Driving Camera Shake")]
+        [SerializeField] private bool enableDrivingShake = true;
+        [SerializeField] private Vector2 drivingShakeAmplitude = new(0.045f, 0.028f);
+        [SerializeField, Min(0.01f)] private float drivingShakeFrequency = 7.5f;
+        [SerializeField, Min(0.01f)] private float drivingShakeSecondaryFrequency = 13.5f;
+        [SerializeField, Min(0.01f)] private float drivingShakeBlendSpeed = 6f;
+
         private TrainRuntimeRefs2D runtimeRefs;
         private Camera observeCamera;
+        private GroundChunkScroller2D groundScroller;
         private Transform observedCarriage;
         private IsometricPanBounds2D overviewBounds;
         private IsometricPanBounds2D observationBounds;
@@ -46,6 +54,9 @@ namespace DoomsdayTrain2D.Runtime
         private bool isDragging;
         private bool suppressMousePanUntilRelease;
         private bool isObserving;
+        private Vector3 currentShakeOffset;
+        private float drivingShakeBlend;
+        private float drivingShakeSeed;
 
         public bool IsObserving => isObserving;
 
@@ -66,13 +77,16 @@ namespace DoomsdayTrain2D.Runtime
             AutoBind();
             RebuildBounds();
             SyncTargetToCurrentCamera(force: true);
+            drivingShakeSeed = Random.value * 100f;
         }
 
         private void Update()
         {
+            RemoveCurrentShakeOffset();
             CacheSceneReferences();
             HandlePanInput();
             UpdatePanSmoothing();
+            ApplyDrivingShake();
         }
 
         public void SetRuntimeRefs(TrainRuntimeRefs2D refs)
@@ -80,7 +94,10 @@ namespace DoomsdayTrain2D.Runtime
             runtimeRefs = refs;
             CacheSceneReferences();
             RebuildBounds();
-            SyncTargetToCurrentCamera(force: true);
+            if (Application.isPlaying)
+            {
+                SyncTargetToCurrentCamera(force: true);
+            }
         }
 
         public void RefreshBounds()
@@ -189,6 +206,7 @@ namespace DoomsdayTrain2D.Runtime
         {
             runtimeRefs ??= GetComponent<TrainRuntimeRefs2D>();
             observeCamera = runtimeRefs != null ? runtimeRefs.ObserveCamera : observeCamera;
+            groundScroller = runtimeRefs != null ? runtimeRefs.GroundScroller : groundScroller;
 
             if (observeCamera == null)
             {
@@ -197,6 +215,11 @@ namespace DoomsdayTrain2D.Runtime
                 {
                     observeCamera = FindObjectOfType<Camera>(true);
                 }
+            }
+
+            if (groundScroller == null)
+            {
+                groundScroller = FindObjectOfType<GroundChunkScroller2D>(true);
             }
         }
 
@@ -398,6 +421,50 @@ namespace DoomsdayTrain2D.Runtime
                 desiredPosition,
                 ref targetCameraVelocity,
                 smoothTime);
+        }
+
+        private void RemoveCurrentShakeOffset()
+        {
+            if (observeCamera == null || currentShakeOffset.sqrMagnitude <= 0.0000001f)
+            {
+                return;
+            }
+
+            observeCamera.transform.position -= currentShakeOffset;
+            currentShakeOffset = Vector3.zero;
+        }
+
+        private void ApplyDrivingShake()
+        {
+            if (observeCamera == null)
+            {
+                return;
+            }
+
+            float targetBlend = enableDrivingShake && groundScroller != null && groundScroller.IsMoving ? 1f : 0f;
+            drivingShakeBlend = Mathf.MoveTowards(
+                drivingShakeBlend,
+                targetBlend,
+                drivingShakeBlendSpeed * Time.deltaTime);
+
+            if (drivingShakeBlend <= 0.0001f)
+            {
+                currentShakeOffset = Vector3.zero;
+                return;
+            }
+
+            float time = Time.time;
+            float x = Mathf.Sin((time + drivingShakeSeed) * drivingShakeFrequency)
+                + Mathf.Sin((time + drivingShakeSeed * 0.37f) * drivingShakeSecondaryFrequency) * 0.35f;
+            float y = Mathf.Cos((time + drivingShakeSeed * 0.61f) * drivingShakeFrequency * 0.83f)
+                + Mathf.Sin((time + drivingShakeSeed * 0.19f) * drivingShakeSecondaryFrequency * 1.17f) * 0.3f;
+
+            currentShakeOffset = new Vector3(
+                x * drivingShakeAmplitude.x,
+                y * drivingShakeAmplitude.y,
+                0f) * drivingShakeBlend;
+
+            observeCamera.transform.position += currentShakeOffset;
         }
 
         private void SyncTargetToCurrentCamera(bool force)

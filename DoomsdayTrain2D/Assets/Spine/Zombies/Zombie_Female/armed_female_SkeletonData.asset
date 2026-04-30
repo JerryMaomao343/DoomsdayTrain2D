@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: armed_female_SkeletonData
   m_EditorClassIdentifier: 
   atlasAssets:
-  - {fileID: 11400000, guid: 8ef9bcec317f56c4c9df52084cd5bb48, type: 2}
+  - {fileID: 11400000, guid: 6e3c8147694a0ea4c8dca222dec1dfd8, type: 2}
   scale: 0.01
-  skeletonJSON: {fileID: 4900000, guid: 2968b5e0f3094c742974711d2588e5cb, type: 3}
+  skeletonJSON: {fileID: 4900000, guid: 0abe8f52155291c43a084843ac10f31b, type: 3}
   isUpgradingBlendModeMaterials: 0
   blendModeMaterials:
     requiresBlendModeMaterials: 0

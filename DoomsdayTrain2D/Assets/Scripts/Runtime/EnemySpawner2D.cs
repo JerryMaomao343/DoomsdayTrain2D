@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -7,240 +8,264 @@ namespace DoomsdayTrain2D.Runtime
     [DisallowMultipleComponent]
     public sealed class EnemySpawner2D : MonoBehaviour
     {
-        // 2:1 isometric grid axis. This is intentionally independent from train or track rotation.
-        private static readonly Vector3 DefaultSpawnLineAxis = new(2f, 1f, 0f);
+        private static readonly Vector3 DefaultIsoAxisA = new(2f, 1f, 0f);
+        private static readonly Vector3 DefaultIsoAxisB = new(-2f, 1f, 0f);
 
-        [SerializeField] private EnemyMover2D enemyPrefab;
+        [Serializable]
+        private sealed class EnemySpawnOption
+        {
+            public EnemyMover2D prefab;
+            [Min(0f)] public float ratio = 1f;
+        }
+
+        [SerializeField] private EnemySpawnOption[] enemyTypes = Array.Empty<EnemySpawnOption>();
+        [HideInInspector, SerializeField] private EnemyMover2D enemyPrefab;
+        [HideInInspector, SerializeField] private EnemyMover2D[] enemyPrefabs = Array.Empty<EnemyMover2D>();
+        [FormerlySerializedAs("maxAlive")]
+        [SerializeField, Min(0)] private int initialCount = 12;
+        [FormerlySerializedAs("lineLength")]
+        [SerializeField, Min(0.01f)] private float length = 24f;
+        [FormerlySerializedAs("sideOffset")]
+        [SerializeField, Min(0.01f)] private float width = 12f;
+        [SerializeField] private Vector3 isoAxisA = new(2f, 1f, 0f);
+        [SerializeField] private Vector3 isoAxisB = new(-2f, 1f, 0f);
+        [Header("Runtime Auto Resolve")]
+        [SerializeField] private bool autoResolveTrain = true;
+        [SerializeField] private bool autoResolveGroundScroller = true;
         [SerializeField] private Transform trainTarget;
         [SerializeField] private GroundChunkScroller2D groundScroller;
-        [SerializeField, Min(0.01f)] private float spawnInterval = 2f;
-        [SerializeField, Min(1)] private int maxAlive = 20;
-        [SerializeField, Min(0.01f)] private float sideOffset = 8f;
-        [SerializeField, Min(0.01f)] private float lineLength = 24f;
-        [SerializeField] private float lineForwardOffset;
-        [SerializeField] private float positiveSideLineForwardOffset;
-        [SerializeField] private float negativeSideLineForwardOffset;
-        [SerializeField, Min(0.01f)] private float destroyDistance = 24f;
-        [FormerlySerializedAs("trackAxis")]
-        [FormerlySerializedAs("groundLineAxis")]
-        [SerializeField] private Vector3 spawnLineAxis = new(2f, 1f, 0f);
+        [SerializeField] private bool useParentGroundMotion = true;
+        [SerializeField, Min(0.01f)] private float destroyDistance = 36f;
 
-        private readonly List<EnemyMover2D> aliveEnemies = new();
-        private float nextSpawnTime;
-
-        private void Awake()
+        private void Start()
         {
-            ResolveTrainTargetIfNeeded();
+            MigrateLegacyEnemyPrefabs();
+            ResolveReferences();
+            SpawnInitialEnemies();
         }
 
-        private void OnEnable()
+        private void OnValidate()
         {
-            ResolveTrainTargetIfNeeded();
+            MigrateLegacyEnemyPrefabs();
+            initialCount = Mathf.Max(0, initialCount);
+            length = Mathf.Max(0.01f, length);
+            width = Mathf.Max(0.01f, width);
+            destroyDistance = Mathf.Max(0.01f, destroyDistance);
         }
 
-        private void Update()
+        private void OnDrawGizmos()
         {
-            CleanupDeadEnemies();
+            Gizmos.color = Color.blue;
+            GetCorners(out Vector3 a, out Vector3 b, out Vector3 c, out Vector3 d);
+            Gizmos.DrawLine(a, b);
+            Gizmos.DrawLine(b, c);
+            Gizmos.DrawLine(c, d);
+            Gizmos.DrawLine(d, a);
+        }
 
-            if (!CanSpawn())
+        private void SpawnInitialEnemies()
+        {
+            ResolveReferences();
+            if (!HasEnemyPrefab())
             {
                 return;
             }
 
-            SpawnEnemy();
-            nextSpawnTime = Time.time + spawnInterval;
+            for (int i = 0; i < initialCount; i++)
+            {
+                EnemyMover2D prefab = GetRandomEnemyPrefab();
+                if (prefab == null)
+                {
+                    continue;
+                }
+
+                EnemyMover2D enemy = Instantiate(prefab, transform);
+                enemy.transform.position = GetRandomPointInArea();
+                enemy.SetTrainRoot(trainTarget);
+                enemy.SetGroundScroller(groundScroller);
+                enemy.SetUseParentGroundMotion(useParentGroundMotion);
+                enemy.SetDestroyDistance(destroyDistance);
+                enemy.ClearTarget();
+            }
         }
 
-        private bool CanSpawn()
+        private Vector3 GetRandomPointInArea()
         {
-            return enemyPrefab != null
-                && trainTarget != null
-                && aliveEnemies.Count < maxAlive
-                && Time.time >= nextSpawnTime;
-        }
-
-        private void SpawnEnemy()
-        {
-            Vector3 position = GetRandomSpawnPosition();
-            EnemyMover2D enemy = Instantiate(enemyPrefab, position, Quaternion.identity, transform);
-            enemy.SetTarget(GetRandomCarriageTarget());
-            enemy.SetGroundScroller(groundScroller);
-            enemy.SetDestroyDistance(destroyDistance);
-            aliveEnemies.Add(enemy);
-        }
-
-        private Vector3 GetRandomSpawnPosition()
-        {
-            GetSpawnLine(Random.value < 0.5f ? -1f : 1f, out Vector3 lineCenter, out Vector3 halfLine);
-            Vector3 axis = GetSpawnLineAxis();
-            float along = Random.Range(-lineLength * 0.5f, lineLength * 0.5f);
-            Vector3 position = lineCenter + axis * along;
+            Vector3 axisA = GetAxisA();
+            Vector3 axisB = GetAxisB();
+            Vector3 position = transform.position
+                + axisA * UnityEngine.Random.Range(-length * 0.5f, length * 0.5f)
+                + axisB * UnityEngine.Random.Range(-width * 0.5f, width * 0.5f);
             position.z = transform.position.z;
             return position;
         }
 
-        private void CleanupDeadEnemies()
+        private void GetCorners(out Vector3 a, out Vector3 b, out Vector3 c, out Vector3 d)
         {
-            for (int i = aliveEnemies.Count - 1; i >= 0; i--)
+            Vector3 halfA = GetAxisA() * (length * 0.5f);
+            Vector3 halfB = GetAxisB() * (width * 0.5f);
+            Vector3 center = transform.position;
+            a = center - halfA - halfB;
+            b = center + halfA - halfB;
+            c = center + halfA + halfB;
+            d = center - halfA + halfB;
+        }
+
+        private Vector3 GetAxisA()
+        {
+            return isoAxisA.sqrMagnitude < 0.0001f ? DefaultIsoAxisA.normalized : isoAxisA.normalized;
+        }
+
+        private Vector3 GetAxisB()
+        {
+            return isoAxisB.sqrMagnitude < 0.0001f ? DefaultIsoAxisB.normalized : isoAxisB.normalized;
+        }
+
+        private bool HasEnemyPrefab()
+        {
+            return HasWeightedEnemyPrefab();
+        }
+
+        private EnemyMover2D GetRandomEnemyPrefab()
+        {
+            return GetRandomWeightedEnemyPrefab();
+        }
+
+        private bool HasWeightedEnemyPrefab()
+        {
+            if (enemyTypes == null)
             {
-                if (aliveEnemies[i] == null)
+                return false;
+            }
+
+            for (int i = 0; i < enemyTypes.Length; i++)
+            {
+                EnemySpawnOption option = enemyTypes[i];
+                if (option != null && option.prefab != null && option.ratio > 0f)
                 {
-                    aliveEnemies.RemoveAt(i);
+                    return true;
                 }
+            }
+
+            return false;
+        }
+
+        private EnemyMover2D GetRandomWeightedEnemyPrefab()
+        {
+            if (enemyTypes == null || enemyTypes.Length == 0)
+            {
+                return null;
+            }
+
+            float totalRatio = 0f;
+            for (int i = 0; i < enemyTypes.Length; i++)
+            {
+                EnemySpawnOption option = enemyTypes[i];
+                if (option != null && option.prefab != null && option.ratio > 0f)
+                {
+                    totalRatio += option.ratio;
+                }
+            }
+
+            if (totalRatio <= 0f)
+            {
+                return null;
+            }
+
+            float pick = UnityEngine.Random.Range(0f, totalRatio);
+            for (int i = 0; i < enemyTypes.Length; i++)
+            {
+                EnemySpawnOption option = enemyTypes[i];
+                if (option == null || option.prefab == null || option.ratio <= 0f)
+                {
+                    continue;
+                }
+
+                if (pick <= option.ratio)
+                {
+                    return option.prefab;
+                }
+
+                pick -= option.ratio;
+            }
+
+            return null;
+        }
+
+        private void MigrateLegacyEnemyPrefabs()
+        {
+            if (HasWeightedEnemyPrefab())
+            {
+                return;
+            }
+
+            List<EnemySpawnOption> migratedOptions = new();
+            if (enemyPrefab != null)
+            {
+                migratedOptions.Add(new EnemySpawnOption
+                {
+                    prefab = enemyPrefab,
+                    ratio = 1f
+                });
+            }
+
+            if (enemyPrefabs != null)
+            {
+                for (int i = 0; i < enemyPrefabs.Length; i++)
+                {
+                    EnemyMover2D prefab = enemyPrefabs[i];
+                    if (prefab == null || ContainsPrefab(migratedOptions, prefab))
+                    {
+                        continue;
+                    }
+
+                    migratedOptions.Add(new EnemySpawnOption
+                    {
+                        prefab = prefab,
+                        ratio = 1f
+                    });
+                }
+            }
+
+            if (migratedOptions.Count > 0)
+            {
+                enemyTypes = migratedOptions.ToArray();
             }
         }
 
-        private void ResolveTrainTargetIfNeeded()
+        private static bool ContainsPrefab(List<EnemySpawnOption> options, EnemyMover2D prefab)
         {
-            if (trainTarget == null)
+            for (int i = 0; i < options.Count; i++)
             {
-                TrainRuntimeController2D train = ResolveTrainController();
+                if (options[i] != null && options[i].prefab == prefab)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void ResolveReferences()
+        {
+            if (autoResolveTrain && trainTarget == null)
+            {
+                TrainRuntimeController2D train = FindObjectOfType<TrainRuntimeController2D>(true);
                 if (train != null)
                 {
                     trainTarget = train.transform;
                 }
             }
 
-            groundScroller ??= ResolveGroundScroller();
-        }
-
-        private static GroundChunkScroller2D ResolveGroundScroller()
-        {
-            GroundChunkScroller2D[] scrollers = Resources.FindObjectsOfTypeAll<GroundChunkScroller2D>();
-            for (int i = 0; i < scrollers.Length; i++)
+            if (autoResolveGroundScroller && groundScroller == null)
             {
-                GroundChunkScroller2D scroller = scrollers[i];
-                if (scroller != null && scroller.gameObject.scene.IsValid())
-                {
-                    return scroller;
-                }
+                groundScroller = GetComponentInParent<GroundChunkScroller2D>();
             }
 
-            return null;
-        }
-
-        private static TrainRuntimeController2D ResolveTrainController()
-        {
-            TrainRuntimeController2D[] trains = Resources.FindObjectsOfTypeAll<TrainRuntimeController2D>();
-            for (int i = 0; i < trains.Length; i++)
+            if (autoResolveGroundScroller && groundScroller == null)
             {
-                TrainRuntimeController2D train = trains[i];
-                if (train != null && train.gameObject.scene.IsValid())
-                {
-                    return train;
-                }
+                groundScroller = FindObjectOfType<GroundChunkScroller2D>(true);
             }
-
-            return null;
-        }
-
-        private Vector3 GetSpawnLineAxis()
-        {
-            return spawnLineAxis.sqrMagnitude < 0.0001f ? DefaultSpawnLineAxis : spawnLineAxis.normalized;
-        }
-
-        private void OnDrawGizmos()
-        {
-            Gizmos.color = Color.blue;
-            GetSpawnLine(1f, out Vector3 positiveCenter, out Vector3 positiveHalfLine);
-            GetSpawnLine(-1f, out Vector3 negativeCenter, out Vector3 negativeHalfLine);
-            DrawSpawnLine(positiveCenter, positiveHalfLine);
-            DrawSpawnLine(negativeCenter, negativeHalfLine);
-        }
-
-        private void GetSpawnLine(float side, out Vector3 lineCenter, out Vector3 halfLine)
-        {
-            Vector3 center = trainTarget != null ? trainTarget.position : transform.position;
-            Vector3 lineAxis = GetSpawnLineAxis();
-            Vector3 sideNormal = new Vector3(-lineAxis.y, lineAxis.x, 0f).normalized;
-            float sideForwardOffset = side >= 0f ? positiveSideLineForwardOffset : negativeSideLineForwardOffset;
-
-            lineCenter = center
-                + lineAxis * (lineForwardOffset + sideForwardOffset)
-                + sideNormal * (sideOffset * Mathf.Sign(side));
-            lineCenter.z = transform.position.z;
-            halfLine = lineAxis * (lineLength * 0.5f);
-        }
-
-        private static void DrawSpawnLine(Vector3 center, Vector3 halfLine)
-        {
-            Gizmos.DrawLine(center - halfLine, center + halfLine);
-        }
-
-        private Transform GetRandomCarriageTarget()
-        {
-            if (trainTarget == null)
-            {
-                return transform;
-            }
-
-            List<Transform> carriageTargets = new();
-            AddShakeControllerCarriages(trainTarget, carriageTargets);
-            CollectCarriageTargets(trainTarget, carriageTargets);
-            if (carriageTargets.Count == 0)
-            {
-                return trainTarget;
-            }
-
-            return carriageTargets[Random.Range(0, carriageTargets.Count)];
-        }
-
-        private static void AddShakeControllerCarriages(Transform root, List<Transform> results)
-        {
-            TrainCarShakeController2D shakeController = root.GetComponentInParent<TrainCarShakeController2D>();
-            shakeController ??= root.GetComponentInChildren<TrainCarShakeController2D>(true);
-            if (shakeController == null)
-            {
-                return;
-            }
-
-            IReadOnlyList<Transform> carriageRoots = shakeController.CarriageRoots;
-            for (int i = 0; i < carriageRoots.Count; i++)
-            {
-                Transform carriage = carriageRoots[i];
-                if (carriage != null && !results.Contains(carriage))
-                {
-                    results.Add(carriage);
-                }
-            }
-        }
-
-        private static void CollectCarriageTargets(Transform root, List<Transform> results)
-        {
-            for (int i = 0; i < root.childCount; i++)
-            {
-                Transform child = root.GetChild(i);
-                if (child == null)
-                {
-                    continue;
-                }
-
-                if (IsCarriageTarget(child))
-                {
-                    results.Add(child);
-                    continue;
-                }
-
-                CollectCarriageTargets(child, results);
-            }
-        }
-
-        private static bool IsCarriageTarget(Transform candidate)
-        {
-            if (candidate.GetComponentInChildren<Renderer>(true) == null || candidate.GetComponentInParent<GroundChunkScroller2D>() != null)
-            {
-                return false;
-            }
-
-            string objectName = candidate.name;
-            if (objectName.IndexOf("Base", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return false;
-            }
-
-            return objectName.IndexOf("TrainCarriage", System.StringComparison.OrdinalIgnoreCase) >= 0
-                || objectName.IndexOf("Carriage", System.StringComparison.OrdinalIgnoreCase) >= 0
-                || objectName.IndexOf("TrainHead", System.StringComparison.OrdinalIgnoreCase) >= 0;
         }
     }
 }

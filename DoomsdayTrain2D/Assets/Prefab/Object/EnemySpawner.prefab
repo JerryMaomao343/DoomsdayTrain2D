@@ -45,6 +45,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   enemyPrefab: {fileID: 3428968090571896742, guid: 29b5598dec31ef943868bd7b1c349fa9, type: 3}
+  enemyPrefabs:
+  - {fileID: 3428968090571896742, guid: 29b5598dec31ef943868bd7b1c349fa9, type: 3}
+  - {fileID: 3428968090571896742, guid: cfe08d97815e6d94db88dba260957a51, type: 3}
   trainTarget: {fileID: 0}
   groundScroller: {fileID: 0}
   spawnInterval: 0.1

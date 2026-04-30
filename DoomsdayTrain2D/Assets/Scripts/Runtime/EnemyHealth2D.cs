@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace DoomsdayTrain2D.Runtime
@@ -10,10 +11,12 @@ namespace DoomsdayTrain2D.Runtime
 
         private int currentHealth;
         private bool isDead;
+        private bool deathHandled;
 
         public int MaxHealth => maxHealth;
         public int CurrentHealth => currentHealth;
         public bool IsDead => isDead;
+        public event Action<EnemyHealth2D> Died;
 
         private void Reset()
         {
@@ -35,6 +38,7 @@ namespace DoomsdayTrain2D.Runtime
             ResolveReferences();
             currentHealth = maxHealth;
             isDead = false;
+            deathHandled = false;
         }
 
         public void TakeDamage(int damage)
@@ -53,6 +57,12 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             isDead = true;
+            Died?.Invoke(this);
+            if (deathHandled)
+            {
+                return;
+            }
+
             if (spineVisual != null)
             {
                 spineVisual.PlayDeathAndDestroy();
@@ -61,6 +71,11 @@ namespace DoomsdayTrain2D.Runtime
             {
                 Destroy(gameObject);
             }
+        }
+
+        public void MarkDeathHandled()
+        {
+            deathHandled = true;
         }
 
         private void ResolveReferences()

@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &6460663958276750490
+--- !u!1 &2065956744035824395
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,10 +8,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 7930249742344239952}
-  - component: {fileID: 5054426473383772075}
-  - component: {fileID: 1770725608836472054}
-  - component: {fileID: 6690072392298444467}
+  - component: {fileID: 6422666029754516137}
+  - component: {fileID: 7786804709599077506}
+  - component: {fileID: 6678800076246902206}
+  - component: {fileID: 983883220822345721}
   m_Layer: 0
   m_Name: SkeletonAnimation
   m_TagString: Untagged
@@ -19,28 +19,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &7930249742344239952
+--- !u!4 &6422666029754516137
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6460663958276750490}
+  m_GameObject: {fileID: 2065956744035824395}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.5200414, y: 0.5200414, z: 0.5200414}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.31, z: 0}
+  m_LocalScale: {x: 0.415597, y: 0.415597, z: 0.415597}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3073086939223219366}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!23 &5054426473383772075
+--- !u!23 &7786804709599077506
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6460663958276750490}
+  m_GameObject: {fileID: 2065956744035824395}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -54,7 +54,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a30d4fc57882aef4987366084915601f, type: 2}
+  - {fileID: 2100000, guid: 2fb353dc65c914642a93e22f037b6437, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -72,23 +72,23 @@ MeshRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: 316482911
-  m_SortingLayer: -3
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &1770725608836472054
+--- !u!114 &6678800076246902206
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6460663958276750490}
+  m_GameObject: {fileID: 2065956744035824395}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d247ba06193faa74d9335f5481b2b56c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  skeletonDataAsset: {fileID: 11400000, guid: 0549523142a6bcb47b4829cac2ed4ea5, type: 2}
+  skeletonDataAsset: {fileID: 11400000, guid: 5d5ece6fff4c1434cb934c525c6f07e8, type: 2}
   initialSkinName: 
   fixPrefabOverrideViaMeshFilter: 2
   initialFlipX: 0
@@ -113,16 +113,16 @@ MonoBehaviour:
   disableRenderingOnOverride: 1
   updateTiming: 1
   unscaledTime: 0
-  _animationName: run
-  loop: 1
+  _animationName: 
+  loop: 0
   timeScale: 1
---- !u!33 &6690072392298444467
+--- !u!33 &983883220822345721
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6460663958276750490}
+  m_GameObject: {fileID: 2065956744035824395}
   m_Mesh: {fileID: 0}
 --- !u!1 &8810741819950543310
 GameObject:
@@ -158,7 +158,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 7930249742344239952}
+  - {fileID: 6422666029754516137}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!58 &4831308169668739139
@@ -237,9 +237,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   moveSpeed: 5
   targetTrain: {fileID: 0}
+  trainRoot: {fileID: 0}
   groundScroller: {fileID: 0}
   inheritGroundMotion: 1
   groundMotionMultiplier: 1
+  acquireDistance: 0
   destroyDistance: 24
 --- !u!114 &6141541667593597219
 MonoBehaviour:
@@ -254,13 +256,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   enemyMover: {fileID: 3428968090571896742}
-  skeletonAnimation: {fileID: 1770725608836472054}
+  skeletonAnimation: {fileID: 0}
   runAnimationName: run
   deathAnimationName: dead_3
   deathFallbackDuration: 1.5
-  hitFlashDuration: 0.12
-  hitFlashColor: {r: 1, g: 1, b: 1, a: 1}
-  hitFlashShader: {fileID: 4800000, guid: 45495790b394f894a967dbf44489b57b, type: 3}
+  hitFlashDuration: 0.05
   invertFacing: 0
   flipDeadZone: 0.01
 --- !u!114 &3201287785544411302

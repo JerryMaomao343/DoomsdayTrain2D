@@ -1,5 +1,5 @@
-using Spine.Unity;
 using System.Collections;
+using Spine.Unity;
 using UnityEngine;
 
 namespace DoomsdayTrain2D.Runtime
@@ -10,25 +10,25 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private EnemyMover2D enemyMover;
         [SerializeField] private SkeletonAnimation skeletonAnimation;
         [SerializeField] private string runAnimationName = "run";
+        [SerializeField] private string idleAnimationName = "idle";
         [SerializeField] private string deathAnimationName = "dead_3";
-        [SerializeField, Min(0.01f)] private float deathFallbackDuration = 1.5f;
+        [SerializeField, Min(0.05f)] private float deathFallbackDuration = 1.5f;
         [SerializeField, Min(0.01f)] private float hitFlashDuration = 0.08f;
-        [SerializeField] private Color hitFlashColor = Color.white;
-        [SerializeField] private Shader hitFlashShader;
         [SerializeField] private bool invertFacing;
         [SerializeField, Min(0f)] private float flipDeadZone = 0.01f;
+        [SerializeField, Min(0f)] private float idleSpeedThreshold = 0.05f;
 
-        private int facingSign = 1;
         private Transform visualTransform;
-        private Vector3 baseLocalScale = Vector3.one;
-        private bool isDead;
-        private Coroutine deathFallbackCoroutine;
-        private Coroutine hitFlashCoroutine;
-        private Spine.TrackEntry deathTrackEntry;
+        private Vector3 baseScale = Vector3.one;
+        private int facingSign = 1;
+        private string currentAnimationName;
+        private bool currentAnimationLoop;
+        private bool dead;
+        private Coroutine flashRoutine;
+        private Coroutine deathRoutine;
         private MeshRenderer skeletonRenderer;
         private Material[] normalMaterials;
         private Material[] flashMaterials;
-        private Color normalSkeletonColor = Color.white;
 
         private void Reset()
         {
@@ -40,26 +40,24 @@ namespace DoomsdayTrain2D.Runtime
         {
             ResolveReferences();
             CacheVisualTransform();
-            CacheRendererMaterials();
-            PlayRunAnimation();
-            ApplyFacing();
         }
 
         private void OnEnable()
         {
-            isDead = false;
+            dead = false;
             ResolveReferences();
             CacheVisualTransform();
-            CacheRendererMaterials();
+            CacheFlashMaterials();
             RestoreNormalMaterials();
-            PlayRunAnimation();
+            SetSkeletonColor(Color.white);
+            PlayAnimation(idleAnimationName, true);
             ApplyFacing();
         }
 
         private void OnDisable()
         {
-            UnsubscribeDeathComplete();
             RestoreNormalMaterials();
+            SetSkeletonColor(Color.white);
         }
 
         private void OnDestroy()
@@ -69,23 +67,31 @@ namespace DoomsdayTrain2D.Runtime
 
         private void LateUpdate()
         {
-            if (isDead)
+            if (dead)
             {
                 enemyMover?.ApplyGroundMotionOnly();
                 return;
             }
 
-            if (enemyMover == null || visualTransform == null)
+            if (enemyMover == null)
             {
                 return;
             }
 
-            float velocityX = enemyMover.CurrentVelocity.x;
-            if (velocityX > flipDeadZone)
+            Vector2 velocity = enemyMover.CurrentVelocity;
+            if (velocity.sqrMagnitude <= idleSpeedThreshold * idleSpeedThreshold)
+            {
+                PlayAnimation(idleAnimationName, true);
+                ApplyFacing();
+                return;
+            }
+
+            PlayAnimation(runAnimationName, true);
+            if (velocity.x > flipDeadZone)
             {
                 facingSign = 1;
             }
-            else if (velocityX < -flipDeadZone)
+            else if (velocity.x < -flipDeadZone)
             {
                 facingSign = -1;
             }
@@ -95,30 +101,44 @@ namespace DoomsdayTrain2D.Runtime
 
         public void PlayHitFlash()
         {
-            if (isDead || skeletonRenderer == null)
+            if (dead || skeletonAnimation == null)
             {
                 return;
             }
 
-            if (hitFlashCoroutine != null)
+            if (flashRoutine != null)
             {
-                StopCoroutine(hitFlashCoroutine);
+                StopCoroutine(flashRoutine);
             }
 
-            hitFlashCoroutine = StartCoroutine(PlayHitFlashRoutine());
+            flashRoutine = StartCoroutine(HitFlashRoutine());
         }
 
         public void PlayDeathAndDestroy()
         {
-            if (isDead)
+            if (dead)
             {
                 return;
             }
 
-            isDead = true;
-            StopHitFlash();
-            StopEnemyMotionAndCollision();
-            PlayDeathAnimation();
+            dead = true;
+            if (flashRoutine != null)
+            {
+                StopCoroutine(flashRoutine);
+                flashRoutine = null;
+            }
+
+            RestoreNormalMaterials();
+            SetSkeletonColor(Color.white);
+            DisableHitAndMove();
+            PlayAnimation(deathAnimationName, false);
+
+            if (deathRoutine != null)
+            {
+                StopCoroutine(deathRoutine);
+            }
+
+            deathRoutine = StartCoroutine(DestroyAfterDelay());
         }
 
         private void ResolveReferences()
@@ -142,17 +162,11 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            Transform nextVisualTransform = skeletonAnimation.transform;
-            if (visualTransform == nextVisualTransform)
-            {
-                return;
-            }
-
-            visualTransform = nextVisualTransform;
-            baseLocalScale = visualTransform.localScale;
+            visualTransform = skeletonAnimation.transform;
+            baseScale = visualTransform.localScale;
         }
 
-        private void CacheRendererMaterials()
+        private void CacheFlashMaterials()
         {
             if (skeletonAnimation == null)
             {
@@ -168,85 +182,63 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
+            DestroyFlashMaterials();
             skeletonRenderer = nextRenderer;
             normalMaterials = skeletonRenderer != null ? skeletonRenderer.sharedMaterials : null;
             flashMaterials = CreateFlashMaterials(normalMaterials);
-
-            if (skeletonAnimation.Skeleton != null)
-            {
-                Spine.Skeleton skeleton = skeletonAnimation.Skeleton;
-                normalSkeletonColor = new Color(skeleton.R, skeleton.G, skeleton.B, skeleton.A);
-            }
         }
 
-        private void PlayRunAnimation()
+        private void PlayAnimation(string animationName, bool loop)
         {
-            if (isDead || skeletonAnimation == null || string.IsNullOrEmpty(runAnimationName))
+            if (skeletonAnimation == null || string.IsNullOrEmpty(animationName))
             {
                 return;
             }
 
-            if (!skeletonAnimation.valid)
+            if (currentAnimationName == animationName && currentAnimationLoop == loop)
             {
-                skeletonAnimation.Initialize(false);
+                return;
             }
 
-            skeletonAnimation.loop = true;
-            skeletonAnimation.AnimationName = runAnimationName;
+            skeletonAnimation.Initialize(false);
+            skeletonAnimation.loop = loop;
+            skeletonAnimation.AnimationName = animationName;
+            currentAnimationName = animationName;
+            currentAnimationLoop = loop;
 
             if (skeletonAnimation.AnimationState != null)
             {
-                Spine.TrackEntry current = skeletonAnimation.AnimationState.GetCurrent(0);
-                if (current == null || current.Animation == null || current.Animation.Name != runAnimationName)
-                {
-                    skeletonAnimation.AnimationState.SetAnimation(0, runAnimationName, true);
-                }
+                skeletonAnimation.AnimationState.SetAnimation(0, animationName, loop);
             }
         }
 
-        private void PlayDeathAnimation()
+        private IEnumerator HitFlashRoutine()
         {
-            if (skeletonAnimation == null || string.IsNullOrEmpty(deathAnimationName))
-            {
-                Destroy(gameObject);
-                return;
-            }
-
-            if (!skeletonAnimation.valid)
-            {
-                skeletonAnimation.Initialize(false);
-            }
-
-            if (skeletonAnimation.AnimationState == null)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
-            UnsubscribeDeathComplete();
-            skeletonAnimation.loop = false;
-            skeletonAnimation.AnimationName = deathAnimationName;
-            deathTrackEntry = skeletonAnimation.AnimationState.SetAnimation(0, deathAnimationName, false);
-            deathTrackEntry.Complete += HandleDeathAnimationComplete;
-
-            deathFallbackCoroutine = StartCoroutine(DestroyAfterDeathFallback());
+            ApplyFlashMaterials();
+            yield return new WaitForSeconds(hitFlashDuration);
+            RestoreNormalMaterials();
+            flashRoutine = null;
         }
 
-        private void StopEnemyMotionAndCollision()
+        private IEnumerator DestroyAfterDelay()
+        {
+            yield return new WaitForSeconds(deathFallbackDuration);
+            Destroy(gameObject);
+        }
+
+        private void DisableHitAndMove()
         {
             if (enemyMover != null)
             {
                 enemyMover.enabled = false;
             }
 
-            Collider2D[] colliders = GetComponentsInChildren<Collider2D>();
-            for (int i = 0; i < colliders.Length; i++)
+            foreach (Collider2D collider2d in GetComponentsInChildren<Collider2D>())
             {
-                colliders[i].enabled = false;
+                collider2d.enabled = false;
             }
 
-            Rigidbody2D body = GetComponent<Rigidbody2D>();
-            if (body != null)
+            if (TryGetComponent(out Rigidbody2D body))
             {
                 body.velocity = Vector2.zero;
                 body.angularVelocity = 0f;
@@ -254,112 +246,32 @@ namespace DoomsdayTrain2D.Runtime
             }
         }
 
-        private System.Collections.IEnumerator PlayHitFlashRoutine()
+        private void SetSkeletonColor(Color color)
         {
-            ApplyFlashMaterials();
-            yield return new WaitForSeconds(hitFlashDuration);
-            RestoreNormalMaterials();
-            hitFlashCoroutine = null;
-        }
-
-        private System.Collections.IEnumerator DestroyAfterDeathFallback()
-        {
-            yield return new WaitForSeconds(deathFallbackDuration);
-            Destroy(gameObject);
-        }
-
-        private void HandleDeathAnimationComplete(Spine.TrackEntry trackEntry)
-        {
-            if (trackEntry != deathTrackEntry)
+            if (skeletonAnimation == null)
             {
                 return;
             }
 
-            if (deathFallbackCoroutine != null)
-            {
-                StopCoroutine(deathFallbackCoroutine);
-                deathFallbackCoroutine = null;
-            }
-
-            Destroy(gameObject);
-        }
-
-        private void UnsubscribeDeathComplete()
-        {
-            if (deathTrackEntry != null)
-            {
-                deathTrackEntry.Complete -= HandleDeathAnimationComplete;
-                deathTrackEntry = null;
-            }
-        }
-
-        private void StopHitFlash()
-        {
-            if (hitFlashCoroutine != null)
-            {
-                StopCoroutine(hitFlashCoroutine);
-                hitFlashCoroutine = null;
-            }
-
-            RestoreNormalMaterials();
+            skeletonAnimation.Initialize(false);
+            skeletonAnimation.Skeleton?.SetColor(color);
         }
 
         private void ApplyFlashMaterials()
         {
-            SetSpineMaterialOverrides(enabled: true);
+            CacheFlashMaterials();
 
             if (skeletonRenderer != null && flashMaterials != null && flashMaterials.Length > 0)
             {
                 skeletonRenderer.sharedMaterials = flashMaterials;
             }
-
-            ApplySkeletonColor(hitFlashColor);
-            ForceSkeletonMeshRefresh();
         }
 
         private void RestoreNormalMaterials()
         {
-            SetSpineMaterialOverrides(enabled: false);
-
             if (skeletonRenderer != null && normalMaterials != null && normalMaterials.Length > 0)
             {
                 skeletonRenderer.sharedMaterials = normalMaterials;
-            }
-
-            ApplySkeletonColor(normalSkeletonColor);
-            ForceSkeletonMeshRefresh();
-        }
-
-        private void SetSpineMaterialOverrides(bool enabled)
-        {
-            if (skeletonAnimation == null || normalMaterials == null)
-            {
-                return;
-            }
-
-            var property = skeletonAnimation.GetType().GetProperty("CustomMaterialOverride");
-            if (property == null || property.GetValue(skeletonAnimation) is not IDictionary overrides)
-            {
-                return;
-            }
-
-            overrides.Clear();
-            if (!enabled || flashMaterials == null)
-            {
-                return;
-            }
-
-            int count = Mathf.Min(normalMaterials.Length, flashMaterials.Length);
-            for (int i = 0; i < count; i++)
-            {
-                Material normalMaterial = normalMaterials[i];
-                Material flashMaterial = flashMaterials[i];
-                if (normalMaterial == null || flashMaterial == null)
-                {
-                    continue;
-                }
-
-                overrides[normalMaterial] = flashMaterial;
             }
         }
 
@@ -370,8 +282,8 @@ namespace DoomsdayTrain2D.Runtime
                 return null;
             }
 
-            Shader fillShader = hitFlashShader != null ? hitFlashShader : Shader.Find("Spine/Skeleton Fill");
-            if (fillShader == null)
+            Shader flashShader = Shader.Find("DoomsdayTrain2D/Spine Hit Flash White");
+            if (flashShader == null)
             {
                 return null;
             }
@@ -379,48 +291,21 @@ namespace DoomsdayTrain2D.Runtime
             Material[] materials = new Material[sourceMaterials.Length];
             for (int i = 0; i < sourceMaterials.Length; i++)
             {
-                Material sourceMaterial = sourceMaterials[i];
-                if (sourceMaterial == null)
+                Material source = sourceMaterials[i];
+                if (source == null)
                 {
                     continue;
                 }
 
-                Material material = new(sourceMaterial)
+                Material material = new(source)
                 {
-                    shader = fillShader,
-                    name = sourceMaterial.name + "_HitFlash"
+                    shader = flashShader,
+                    name = source.name + "_RuntimeWhiteFlash"
                 };
-                material.SetColor("_FillColor", hitFlashColor);
-                material.SetFloat("_FillPhase", 1f);
                 materials[i] = material;
             }
 
             return materials;
-        }
-
-        private void ApplySkeletonColor(Color color)
-        {
-            if (skeletonAnimation == null)
-            {
-                return;
-            }
-
-            if (!skeletonAnimation.valid)
-            {
-                skeletonAnimation.Initialize(false);
-            }
-
-            skeletonAnimation.Skeleton?.SetColor(color);
-        }
-
-        private void ForceSkeletonMeshRefresh()
-        {
-            if (skeletonAnimation == null || !skeletonAnimation.valid)
-            {
-                return;
-            }
-
-            skeletonAnimation.LateUpdate();
         }
 
         private void DestroyFlashMaterials()
@@ -432,10 +317,9 @@ namespace DoomsdayTrain2D.Runtime
 
             for (int i = 0; i < flashMaterials.Length; i++)
             {
-                Material material = flashMaterials[i];
-                if (material != null)
+                if (flashMaterials[i] != null)
                 {
-                    Destroy(material);
+                    Destroy(flashMaterials[i]);
                 }
             }
 
@@ -449,11 +333,8 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            int resolvedSign = invertFacing ? -facingSign : facingSign;
-            visualTransform.localScale = new Vector3(
-                Mathf.Abs(baseLocalScale.x) * resolvedSign,
-                baseLocalScale.y,
-                baseLocalScale.z);
+            int sign = invertFacing ? facingSign : -facingSign;
+            visualTransform.localScale = new Vector3(Mathf.Abs(baseScale.x) * sign, baseScale.y, baseScale.z);
         }
     }
 }

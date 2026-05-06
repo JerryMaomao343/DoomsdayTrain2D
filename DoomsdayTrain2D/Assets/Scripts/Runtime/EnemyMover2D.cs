@@ -23,17 +23,72 @@ namespace DoomsdayTrain2D.Runtime
         public Transform TargetTrain => targetTrain;
         public float MoveSpeed => moveSpeed;
         public Vector2 CurrentVelocity { get; private set; }
+        public Vector2 WorldVelocity { get; private set; }
         public float CurrentTargetDistance { get; private set; } = float.PositiveInfinity;
         public bool HasReachedTarget { get; private set; }
+        public bool IsWeaponTargetable
+        {
+            get
+            {
+                ResolveReferences();
+                return gameObject.activeInHierarchy && (enemyHealth == null || !enemyHealth.IsDead);
+            }
+        }
+        public float ThreatDistanceToTrain
+        {
+            get
+            {
+                if (IsImmediateTrainThreat())
+                {
+                    return 0f;
+                }
+
+                if (HasReachedTarget)
+                {
+                    return 0f;
+                }
+
+                if (!float.IsInfinity(CurrentTargetDistance))
+                {
+                    return Mathf.Max(0f, CurrentTargetDistance);
+                }
+
+                Transform target = targetTrain != null ? targetTrain : trainRoot;
+                if (target == null)
+                {
+                    return float.PositiveInfinity;
+                }
+
+                Vector3 toTarget = target.position - transform.position;
+                toTarget.z = 0f;
+                return toTarget.magnitude;
+            }
+        }
+
+        private Vector3 previousWorldPosition;
+        private bool hasWorldVelocitySample;
+        private EnemyHealth2D enemyHealth;
+        private ITrainThreatState2D trainThreatState;
 
         private void Awake()
         {
+            ResolveReferences();
             ResolveTargetIfNeeded();
         }
 
         private void OnEnable()
         {
+            ResolveReferences();
             ResolveTargetIfNeeded();
+            previousWorldPosition = transform.position;
+            WorldVelocity = Vector2.zero;
+            hasWorldVelocitySample = true;
+            SceneYSortBootstrap2D.ConfigureEnemy(this);
+        }
+
+        private void LateUpdate()
+        {
+            UpdateWorldVelocitySample();
         }
 
         private void OnDrawGizmosSelected()
@@ -184,6 +239,23 @@ namespace DoomsdayTrain2D.Runtime
                 : Vector2.zero;
         }
 
+        private void UpdateWorldVelocitySample()
+        {
+            Vector3 currentPosition = transform.position;
+            if (!hasWorldVelocitySample)
+            {
+                previousWorldPosition = currentPosition;
+                WorldVelocity = Vector2.zero;
+                hasWorldVelocitySample = true;
+                return;
+            }
+
+            WorldVelocity = Time.deltaTime > 0.000001f
+                ? ((Vector2)(currentPosition - previousWorldPosition)) / Time.deltaTime
+                : Vector2.zero;
+            previousWorldPosition = currentPosition;
+        }
+
         private void UpdateTargetDistance()
         {
             if (targetTrain == null)
@@ -211,6 +283,35 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             groundScroller ??= ResolveGroundScroller();
+        }
+
+        private void ResolveReferences()
+        {
+            enemyHealth ??= GetComponent<EnemyHealth2D>();
+            if (trainThreatState == null)
+            {
+                MonoBehaviour[] behaviours = GetComponents<MonoBehaviour>();
+                for (int i = 0; i < behaviours.Length; i++)
+                {
+                    if (behaviours[i] is ITrainThreatState2D threatState)
+                    {
+                        trainThreatState = threatState;
+                        break;
+                    }
+                }
+            }
+        }
+
+        private bool IsImmediateTrainThreat()
+        {
+            ResolveReferences();
+            if (trainThreatState != null && trainThreatState.IsThreateningTrain)
+            {
+                return true;
+            }
+
+            return transform.parent != null
+                && transform.parent.GetComponentInParent<TrainCarHealth2D>() != null;
         }
 
         private Transform GetTrainRoot()

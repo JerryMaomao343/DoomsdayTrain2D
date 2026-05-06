@@ -44,6 +44,7 @@ GameObject:
   - component: {fileID: 4471049465407268962}
   - component: {fileID: 558920897897832375}
   - component: {fileID: 3760782042167413323}
+  - component: {fileID: -2153123544123650454}
   m_Layer: 0
   m_Name: Bullet
   m_TagString: Untagged
@@ -144,6 +145,12 @@ MonoBehaviour:
   speed: 70
   maxLifetime: 4
   maxTravelDistance: 32
+  sortingLayerName: TrainExterior
+  sortingOrder: 30000
+  hitLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  sweepRadius: 0.18
   damage: 34
 --- !u!96 &3760782042167413323
 TrailRenderer:
@@ -186,7 +193,7 @@ TrailRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 316482913
   m_SortingLayer: -1
-  m_SortingOrder: 5
+  m_SortingOrder: 30000
   m_Time: 0.05
   m_PreviewTimeScale: 1
   m_Parameters:
@@ -258,3 +265,15 @@ TrailRenderer:
   m_Autodestruct: 0
   m_Emitting: 1
   m_ApplyActiveColorSpace: 1
+--- !u!114 &-2153123544123650454
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6048039624598433071}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 386ddd778d5ba9b4899355dddb97e4cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

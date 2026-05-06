@@ -115,7 +115,31 @@ namespace DoomsdayTrain2D.Runtime
 
         private void HandleEnemyDied(EnemyHealth2D _)
         {
+            if (enemyHealth != null && enemyHealth.KilledByRam)
+            {
+                Die(applyDamage: false);
+                return;
+            }
+
             Die();
+        }
+
+        private void Die(bool applyDamage)
+        {
+            if (dead)
+            {
+                return;
+            }
+
+            dead = true;
+            enemyHealth?.MarkDeathHandled();
+            SpawnExplosionVfx();
+            if (applyDamage)
+            {
+                ApplyExplosionDamage();
+            }
+
+            Destroy(gameObject);
         }
 
         private void SpawnExplosionVfx()

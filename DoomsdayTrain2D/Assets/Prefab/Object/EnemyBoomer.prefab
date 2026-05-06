@@ -139,6 +139,7 @@ GameObject:
   - component: {fileID: 6141541667593597219}
   - component: {fileID: 3201287785544411302}
   - component: {fileID: 6896238622248002743}
+  - component: {fileID: 6577358995765895500}
   m_Layer: 0
   m_Name: EnemyBoomer
   m_TagString: Untagged
@@ -236,14 +237,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2b25b72baa5f3f4e8283badd0c4fff1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveSpeed: 7
+  moveSpeed: 4.5
   targetTrain: {fileID: 0}
   trainRoot: {fileID: 0}
   groundScroller: {fileID: 0}
   inheritGroundMotion: 1
+  useParentGroundMotion: 1
   groundMotionMultiplier: 1
-  acquireDistance: 0
-  destroyDistance: 24
+  acquireDistance: 10
+  destroyDistance: 30
+  drawViewRange: 1
+  viewRangeGizmoColor: {r: 0, g: 0.55, b: 1, a: 0.8}
 --- !u!114 &6141541667593597219
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -259,11 +263,13 @@ MonoBehaviour:
   enemyMover: {fileID: 3428968090571896742}
   skeletonAnimation: {fileID: 6678800076246902206}
   runAnimationName: run
+  idleAnimationName: idle
   deathAnimationName: dead_3
   deathFallbackDuration: 1.5
   hitFlashDuration: 0.05
   invertFacing: 0
   flipDeadZone: 0.01
+  idleSpeedThreshold: 0.05
 --- !u!114 &3201287785544411302
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -276,7 +282,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc5546a2ec3de6f4a96d8b545106daec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHealth: 200
+  maxHealth: 300
   spineVisual: {fileID: 6141541667593597219}
 --- !u!114 &6896238622248002743
 MonoBehaviour:
@@ -295,3 +301,15 @@ MonoBehaviour:
   explosionDamage: 15
   explosionRadius: 1.5
   explosionPrefab: {fileID: 150592, guid: 4fb914dcfd432b541aa4e6da6f6140bc, type: 3}
+--- !u!114 &6577358995765895500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8810741819950543310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f5edf24476bf2740a5720f10d19fa0f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

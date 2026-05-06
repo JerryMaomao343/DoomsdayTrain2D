@@ -60,11 +60,14 @@ MonoBehaviour:
   targetSwitchScoreAdvantage: 1.5
   turnCostPerStep: 0.35
   currentTargetStickiness: 0.75
+  prioritizeEliteTargets: 0
+  eliteTargetScoreBonus: 10000
   fireWhileTurningStepThreshold: 5
   usePredictiveAim: 1
   maxAimLeadTime: 1.5
   maxTargetHits: 32
   muzzleVfxPrefab: {fileID: 105160, guid: 6bca1ca08eeb0a64ab46c622d3044dab, type: 3}
+  muzzleVfxLifetime: 1
   muzzleVfxBaseEulerAngles: {x: -150, y: 90, z: 0}
   muzzleVfxBaseDirectionAngle: 150
 --- !u!1 &2296402347240897913
@@ -93,7 +96,7 @@ Transform:
   m_GameObject: {fileID: 2296402347240897913}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0, y: -0, z: -0}
+  m_LocalPosition: {x: 0.05, y: -0.05, z: -0}
   m_LocalScale: {x: 1.3432, y: 1.3432, z: 1.3432}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -176,7 +179,7 @@ Transform:
   m_GameObject: {fileID: 3576178904368739549}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: 0.98087287, w: 0.19464955}
-  m_LocalPosition: {x: -0.8854108, y: 0.55105406, z: 0}
+  m_LocalPosition: {x: -0.9093267, y: 0.5250002, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

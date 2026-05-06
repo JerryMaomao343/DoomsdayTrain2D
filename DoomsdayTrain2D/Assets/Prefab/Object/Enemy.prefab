@@ -138,6 +138,7 @@ GameObject:
   - component: {fileID: 3428968090571896742}
   - component: {fileID: 6141541667593597219}
   - component: {fileID: 3201287785544411302}
+  - component: {fileID: 5115506130023555937}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -240,9 +241,12 @@ MonoBehaviour:
   trainRoot: {fileID: 0}
   groundScroller: {fileID: 0}
   inheritGroundMotion: 1
+  useParentGroundMotion: 1
   groundMotionMultiplier: 1
-  acquireDistance: 0
+  acquireDistance: 10
   destroyDistance: 24
+  drawViewRange: 1
+  viewRangeGizmoColor: {r: 0, g: 0.55, b: 1, a: 0.8}
 --- !u!114 &6141541667593597219
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -258,11 +262,13 @@ MonoBehaviour:
   enemyMover: {fileID: 3428968090571896742}
   skeletonAnimation: {fileID: 0}
   runAnimationName: run
+  idleAnimationName: idle
   deathAnimationName: dead_3
   deathFallbackDuration: 1.5
   hitFlashDuration: 0.05
   invertFacing: 0
   flipDeadZone: 0.01
+  idleSpeedThreshold: 0.05
 --- !u!114 &3201287785544411302
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -277,3 +283,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxHealth: 100
   spineVisual: {fileID: 6141541667593597219}
+--- !u!114 &5115506130023555937
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8810741819950543310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f36e7fae39c3ea84591c3948b92f80d9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  boardDistance: 2
+  jumpDuration: 0.35
+  jumpHeight: 0.35
+  attackDamage: 2
+  attackAnimationName: attack
+  damageEventNames:
+  - attack
+  - attack_2
+  attachLocalOffset: {x: 0, y: 0}

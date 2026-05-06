@@ -75,6 +75,7 @@ namespace DoomsdayTrain2D.Runtime
 
                 runtimeCars.Add(carHealth);
                 Subscribe(carHealth);
+                SceneYSortBootstrap2D.ConfigureTrainCar(carHealth);
             }
 
             CarriageListChanged?.Invoke(runtimeCars);
@@ -263,9 +264,6 @@ namespace DoomsdayTrain2D.Runtime
         private void HandleCarriageDamaged(TrainCarHealth2D carHealth, int damage)
         {
             CarriageDamaged?.Invoke(carHealth, damage);
-
-            UIHealthBar2D healthBar = FindObjectOfType<UIHealthBar2D>(true);
-            healthBar?.RevealTemporarily();
         }
     }
 }

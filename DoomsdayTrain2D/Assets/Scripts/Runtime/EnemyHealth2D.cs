@@ -12,10 +12,12 @@ namespace DoomsdayTrain2D.Runtime
         private int currentHealth;
         private bool isDead;
         private bool deathHandled;
+        private bool killedByRam;
 
         public int MaxHealth => maxHealth;
         public int CurrentHealth => currentHealth;
         public bool IsDead => isDead;
+        public bool KilledByRam => killedByRam;
         public event Action<EnemyHealth2D> Died;
 
         private void Reset()
@@ -39,6 +41,7 @@ namespace DoomsdayTrain2D.Runtime
             currentHealth = maxHealth;
             isDead = false;
             deathHandled = false;
+            killedByRam = false;
         }
 
         public void TakeDamage(int damage)
@@ -56,6 +59,32 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
+            isDead = true;
+            Died?.Invoke(this);
+            if (deathHandled)
+            {
+                return;
+            }
+
+            if (spineVisual != null)
+            {
+                spineVisual.PlayDeathAndDestroy();
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
+        }
+
+        public void KillByRam()
+        {
+            if (isDead)
+            {
+                return;
+            }
+
+            killedByRam = true;
+            currentHealth = 0;
             isDead = true;
             Died?.Invoke(this);
             if (deathHandled)

@@ -60,11 +60,14 @@ MonoBehaviour:
   targetSwitchScoreAdvantage: 1.5
   turnCostPerStep: 0.35
   currentTargetStickiness: 0.75
+  prioritizeEliteTargets: 1
+  eliteTargetScoreBonus: 10000
   fireWhileTurningStepThreshold: 5
   usePredictiveAim: 1
   maxAimLeadTime: 1.5
   maxTargetHits: 32
   muzzleVfxPrefab: {fileID: 105160, guid: 6bca1ca08eeb0a64ab46c622d3044dab, type: 3}
+  muzzleVfxLifetime: 1
   muzzleVfxBaseEulerAngles: {x: -150, y: 90, z: 0}
   muzzleVfxBaseDirectionAngle: 150
 --- !u!1 &2296402347240897913

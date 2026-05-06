@@ -17,6 +17,9 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private bool invertFacing;
         [SerializeField, Min(0f)] private float flipDeadZone = 0.01f;
         [SerializeField, Min(0f)] private float idleSpeedThreshold = 0.05f;
+        [Header("Death Sorting")]
+        [SerializeField] private string groundDeathSortingLayerName = "TrainExterior";
+        [SerializeField] private int groundDeathSortingOrder = -10000;
 
         private Transform visualTransform;
         private Vector3 baseScale = Vector3.one;
@@ -24,11 +27,21 @@ namespace DoomsdayTrain2D.Runtime
         private string currentAnimationName;
         private bool currentAnimationLoop;
         private bool dead;
+        private bool manualAnimationControl;
         private Coroutine flashRoutine;
         private Coroutine deathRoutine;
         private MeshRenderer skeletonRenderer;
         private Material[] normalMaterials;
         private Material[] flashMaterials;
+
+        public SkeletonAnimation SkeletonAnimation
+        {
+            get
+            {
+                ResolveReferences();
+                return skeletonAnimation;
+            }
+        }
 
         private void Reset()
         {
@@ -51,6 +64,7 @@ namespace DoomsdayTrain2D.Runtime
             RestoreNormalMaterials();
             SetSkeletonColor(Color.white);
             PlayAnimation(idleAnimationName, true);
+            manualAnimationControl = false;
             ApplyFacing();
         }
 
@@ -78,24 +92,28 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            Vector2 velocity = enemyMover.CurrentVelocity;
-            if (velocity.sqrMagnitude <= idleSpeedThreshold * idleSpeedThreshold)
+            Vector2 motionVelocity = enemyMover.WorldVelocity.sqrMagnitude > 0.000001f
+                ? enemyMover.WorldVelocity
+                : enemyMover.CurrentVelocity;
+            Vector2 facingDirection = ResolveFacingDirection(motionVelocity);
+            if (motionVelocity.sqrMagnitude <= idleSpeedThreshold * idleSpeedThreshold)
             {
-                PlayAnimation(idleAnimationName, true);
+                if (!manualAnimationControl)
+                {
+                    PlayAnimation(idleAnimationName, true);
+                }
+
+                UpdateFacingSign(facingDirection);
                 ApplyFacing();
                 return;
             }
 
-            PlayAnimation(runAnimationName, true);
-            if (velocity.x > flipDeadZone)
+            if (!manualAnimationControl)
             {
-                facingSign = 1;
-            }
-            else if (velocity.x < -flipDeadZone)
-            {
-                facingSign = -1;
+                PlayAnimation(runAnimationName, true);
             }
 
+            UpdateFacingSign(facingDirection);
             ApplyFacing();
         }
 
@@ -116,6 +134,11 @@ namespace DoomsdayTrain2D.Runtime
 
         public void PlayDeathAndDestroy()
         {
+            PlayDeathAndDestroy(lowerGroundDeathSorting: true);
+        }
+
+        public void PlayDeathAndDestroy(bool lowerGroundDeathSorting)
+        {
             if (dead)
             {
                 return;
@@ -130,7 +153,13 @@ namespace DoomsdayTrain2D.Runtime
 
             RestoreNormalMaterials();
             SetSkeletonColor(Color.white);
+            if (lowerGroundDeathSorting)
+            {
+                ApplyGroundDeathSorting();
+            }
+
             DisableHitAndMove();
+            manualAnimationControl = false;
             PlayAnimation(deathAnimationName, false);
 
             if (deathRoutine != null)
@@ -139,6 +168,44 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             deathRoutine = StartCoroutine(DestroyAfterDelay());
+        }
+
+        public void PlayLoopingAnimation(string animationName)
+        {
+            manualAnimationControl = true;
+            PlayAnimation(animationName, true);
+        }
+
+        public void FaceWorldDirection(Vector2 direction)
+        {
+            UpdateFacingSign(direction);
+            ApplyFacing();
+        }
+
+        private Vector2 ResolveFacingDirection(Vector2 fallbackVelocity)
+        {
+            if (enemyMover != null && enemyMover.TargetTrain != null)
+            {
+                Vector2 toTarget = enemyMover.TargetTrain.position - transform.position;
+                if (Mathf.Abs(toTarget.x) > flipDeadZone)
+                {
+                    return toTarget;
+                }
+            }
+
+            return fallbackVelocity;
+        }
+
+        private void UpdateFacingSign(Vector2 direction)
+        {
+            if (direction.x > flipDeadZone)
+            {
+                facingSign = 1;
+            }
+            else if (direction.x < -flipDeadZone)
+            {
+                facingSign = -1;
+            }
         }
 
         private void ResolveReferences()
@@ -243,6 +310,48 @@ namespace DoomsdayTrain2D.Runtime
                 body.velocity = Vector2.zero;
                 body.angularVelocity = 0f;
                 body.simulated = false;
+            }
+        }
+
+        public void ApplyGroundDeathSorting()
+        {
+            if (transform.parent != null && transform.parent.GetComponentInParent<TrainCarHealth2D>() != null)
+            {
+                return;
+            }
+
+            YSort2D ySort = GetComponent<YSort2D>();
+            if (ySort != null)
+            {
+                ySort.enabled = false;
+            }
+
+            UnityEngine.Rendering.SortingGroup sortingGroup = GetComponent<UnityEngine.Rendering.SortingGroup>();
+            if (sortingGroup != null)
+            {
+                if (!string.IsNullOrWhiteSpace(groundDeathSortingLayerName))
+                {
+                    sortingGroup.sortingLayerName = groundDeathSortingLayerName;
+                }
+
+                sortingGroup.sortingOrder = groundDeathSortingOrder;
+            }
+
+            Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null)
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(groundDeathSortingLayerName))
+                {
+                    renderer.sortingLayerName = groundDeathSortingLayerName;
+                }
+
+                renderer.sortingOrder = groundDeathSortingOrder;
             }
         }
 

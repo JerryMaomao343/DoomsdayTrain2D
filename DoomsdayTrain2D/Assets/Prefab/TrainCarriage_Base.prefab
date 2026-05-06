@@ -148,7 +148,7 @@ BoxCollider2D:
   m_IsTrigger: 0
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0.35257912, y: 0.024348557}
+  m_Offset: {x: 0.0006659031, y: 0.35870975}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -159,7 +159,7 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   serializedVersion: 2
-  m_Size: {x: 7.1030674, y: 3.1076603}
+  m_Size: {x: 6.399241, y: 1.9422365}
   m_EdgeRadius: 0
 --- !u!1 &7333158483092600221
 GameObject:
@@ -204,6 +204,8 @@ GameObject:
   - component: {fileID: 7674382816751587415}
   - component: {fileID: 6953730059536637260}
   - component: {fileID: 23405829241043074}
+  - component: {fileID: 6578230879351462001}
+  - component: {fileID: 1046596992793177237}
   m_Layer: 0
   m_Name: TrainCarriage_Base
   m_TagString: Untagged
@@ -226,6 +228,7 @@ Transform:
   m_Children:
   - {fileID: 6542617920705528142}
   - {fileID: 5238124595087466413}
+  - {fileID: 661054035648894416}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &6953730059536637260
@@ -263,6 +266,38 @@ MonoBehaviour:
   flashCount: 1
   flashOnDuration: 0.05
   flashOffDuration: 0.06
+--- !u!114 &6578230879351462001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7396719908204118882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 239f7fe908e51064e8450954ac063d35, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  anchor: {fileID: 661054035648894416}
+  sortingGroup: {fileID: 1046596992793177237}
+  sortingLayerSource: {fileID: 8657284169506670012}
+  sortingLayerName: TrainExterior
+  orderScale: 100
+  orderOffset: 20
+  updateEveryFrame: 1
+  inheritSortingLayer: 0
+--- !u!210 &1046596992793177237
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7396719908204118882}
+  m_Enabled: 1
+  m_SortingLayerID: 316482913
+  m_SortingLayer: -1
+  m_SortingOrder: 351
+  m_SortAtRoot: 0
 --- !u!1 &7819828432685899487
 GameObject:
   m_ObjectHideFlags: 0
@@ -293,6 +328,37 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2384022208053197521}
+  m_Father: {fileID: 7674382816751587415}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8446961125240934629
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 661054035648894416}
+  m_Layer: 0
+  m_Name: YSortAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &661054035648894416
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8446961125240934629}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.28487635, y: -3.0033984, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
   m_Father: {fileID: 7674382816751587415}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &9018458505301341275

@@ -95,7 +95,7 @@ MonoBehaviour:
   itemContainer: {fileID: 6660451041443321843}
   revealDuration: 0.22
   hideDuration: 0.18
-  hideDelay: 5
+  hideDelay: 20
   maxRowWidth: 340
   itemPreferredWidth: 165.0707
   itemMinWidth: 60

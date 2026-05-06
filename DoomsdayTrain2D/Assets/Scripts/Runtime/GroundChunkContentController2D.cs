@@ -208,6 +208,9 @@ namespace DoomsdayTrain2D.Runtime
             content.transform.localPosition = Vector3.zero;
             content.transform.localRotation = Quaternion.identity;
             content.transform.localScale = Vector3.one;
+
+            SceneYSortBootstrap2D bootstrap = FindObjectOfType<SceneYSortBootstrap2D>(true);
+            bootstrap?.ApplyToScene();
         }
     }
 }

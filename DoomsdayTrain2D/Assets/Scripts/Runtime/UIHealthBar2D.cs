@@ -17,7 +17,7 @@ namespace DoomsdayTrain2D.Runtime
         [Header("Reveal")]
         [SerializeField, Min(0.01f)] private float revealDuration = 0.22f;
         [SerializeField, Min(0.01f)] private float hideDuration = 0.18f;
-        [SerializeField, Min(0f)] private float hideDelay = 5f;
+        [SerializeField, Min(0f)] private float hideDelay = 20f;
         [SerializeField, Min(1f)] private float maxRowWidth = 340f;
         [SerializeField, Min(1f)] private float itemPreferredWidth = 100f;
         [SerializeField, Min(1f)] private float itemMinWidth = 60f;

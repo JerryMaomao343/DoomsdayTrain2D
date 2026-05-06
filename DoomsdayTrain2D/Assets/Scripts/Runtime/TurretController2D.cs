@@ -17,6 +17,9 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField, Min(0f)] private float targetSwitchScoreAdvantage = 1.5f;
         [SerializeField, Min(0f)] private float turnCostPerStep = 0.35f;
         [SerializeField, Min(0f)] private float currentTargetStickiness = 0.75f;
+        [SerializeField] private bool prioritizeEliteTargets;
+        [SerializeField, Min(0f)] private float eliteTargetScoreBonus = 10000f;
+        [SerializeField, Min(0f)] private float trainThreatScoreBonus = 20000f;
         [SerializeField, Min(1)] private int fireWhileTurningStepThreshold = 5;
         [SerializeField] private bool usePredictiveAim = true;
         [SerializeField, Min(0f)] private float maxAimLeadTime = 2f;
@@ -79,8 +82,9 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            Vector2 aimPoint = GetAimPoint(currentTarget, GetMuzzlePosition(currentDirectionIndex));
-            Vector2 toTarget = aimPoint - (Vector2)transform.position;
+            Vector2 muzzlePosition = GetMuzzlePosition(currentDirectionIndex);
+            Vector2 aimPoint = GetAimPoint(currentTarget, muzzlePosition);
+            Vector2 toTarget = aimPoint - muzzlePosition;
             targetDirectionIndex = GetDirectionIndex(toTarget);
             StepTowardTargetDirection();
 
@@ -101,7 +105,11 @@ namespace DoomsdayTrain2D.Runtime
             EnemyMover2D bestTarget = null;
             float bestScore = float.PositiveInfinity;
             float currentTargetScore = float.PositiveInfinity;
+            float bestTargetPriorityDistance = float.PositiveInfinity;
+            float currentTargetPriorityDistance = float.PositiveInfinity;
             bool currentTargetStillValid = false;
+            bool bestTargetIsElite = false;
+            bool currentTargetIsElite = currentTarget != null && IsEliteTarget(currentTarget);
 
             for (int i = 0; i < hitCount; i++)
             {
@@ -112,31 +120,43 @@ namespace DoomsdayTrain2D.Runtime
                 }
 
                 EnemyMover2D enemy = hit.GetComponentInParent<EnemyMover2D>();
-                if (enemy == null || !enemy.isActiveAndEnabled)
+                if (enemy == null || !enemy.IsWeaponTargetable)
                 {
                     continue;
                 }
 
-                float score = GetTargetScore(enemy);
+                float score = GetTargetScore(enemy, out float priorityDistance);
                 if (enemy == currentTarget)
                 {
                     currentTargetStillValid = true;
                     currentTargetScore = score - currentTargetStickiness;
+                    currentTargetPriorityDistance = priorityDistance;
                 }
 
                 if (score < bestScore)
                 {
                     bestTarget = enemy;
                     bestScore = score;
+                    bestTargetPriorityDistance = priorityDistance;
+                    bestTargetIsElite = IsEliteTarget(enemy);
                 }
             }
 
-            if (currentTargetStillValid && currentTargetScore <= bestScore + targetSwitchScoreAdvantage)
+            bool eliteShouldOverrideCurrent = prioritizeEliteTargets && bestTargetIsElite && !currentTargetIsElite;
+            bool bestHasCloserThreatDistance = bestTarget != null
+                && bestTargetPriorityDistance + 0.001f < currentTargetPriorityDistance;
+            if (currentTargetStillValid
+                && !eliteShouldOverrideCurrent
+                && !bestHasCloserThreatDistance
+                && currentTargetScore <= bestScore + targetSwitchScoreAdvantage)
             {
                 return currentTarget;
             }
 
-            if (currentTargetStillValid && Time.time < nextTargetSwitchTime)
+            if (currentTargetStillValid
+                && Time.time < nextTargetSwitchTime
+                && !eliteShouldOverrideCurrent
+                && !bestHasCloserThreatDistance)
             {
                 return currentTarget;
             }
@@ -149,15 +169,43 @@ namespace DoomsdayTrain2D.Runtime
             return bestTarget;
         }
 
-        private float GetTargetScore(EnemyMover2D enemy)
+        private float GetTargetScore(EnemyMover2D enemy, out float priorityDistance)
         {
             Vector2 turretPosition = transform.position;
             Vector2 targetPoint = GetTargetPoint(enemy);
-            float distance = Vector2.Distance(turretPosition, targetPoint);
+            priorityDistance = ResolveTargetPriorityDistance(enemy, turretPosition, targetPoint);
             int directionIndex = GetDirectionIndex(targetPoint - turretPosition);
             int turnSteps = GetTurnStepDistance(currentDirectionIndex, directionIndex, GetDirectionCount());
+            float eliteBonus = prioritizeEliteTargets && IsEliteTarget(enemy) ? eliteTargetScoreBonus : 0f;
+            float trainThreatBonus = IsTrainThreat(enemy) ? trainThreatScoreBonus : 0f;
 
-            return distance + turnSteps * turnCostPerStep;
+            return priorityDistance + turnSteps * turnCostPerStep - eliteBonus - trainThreatBonus;
+        }
+
+        private static float ResolveTargetPriorityDistance(EnemyMover2D enemy, Vector2 turretPosition, Vector2 targetPoint)
+        {
+            if (enemy == null)
+            {
+                return Vector2.Distance(turretPosition, targetPoint);
+            }
+
+            float trainDistance = enemy.ThreatDistanceToTrain;
+            return float.IsInfinity(trainDistance)
+                ? Vector2.Distance(turretPosition, targetPoint)
+                : trainDistance;
+        }
+
+        private static bool IsEliteTarget(EnemyMover2D enemy)
+        {
+            return enemy != null
+                && (enemy.GetComponent<EnemyElite2D>() != null
+                    || enemy.GetComponent<BoomerEnemy2D>() != null);
+        }
+
+        private static bool IsTrainThreat(EnemyMover2D enemy)
+        {
+            return enemy != null
+                && enemy.GetComponent<ITrainThreatState2D>() is { IsThreateningTrain: true };
         }
 
         private void EnsureTargetBuffer()
@@ -315,8 +363,61 @@ namespace DoomsdayTrain2D.Runtime
                 return targetPosition;
             }
 
-            float leadTime = Mathf.Min(Vector2.Distance(projectileOrigin, targetPosition) / bulletSpeed, maxAimLeadTime);
-            return targetPosition + target.CurrentVelocity * leadTime;
+            Vector2 targetVelocity = target.WorldVelocity;
+            float leadTime = CalculateInterceptTime(projectileOrigin, targetPosition, targetVelocity, bulletSpeed, maxAimLeadTime);
+            return targetPosition + targetVelocity * leadTime;
+        }
+
+        private static float CalculateInterceptTime(Vector2 origin, Vector2 targetPosition, Vector2 targetVelocity, float projectileSpeed, float maxLeadTime)
+        {
+            Vector2 toTarget = targetPosition - origin;
+            float maxTime = Mathf.Max(0f, maxLeadTime);
+            if (projectileSpeed <= 0.001f || maxTime <= 0f)
+            {
+                return 0f;
+            }
+
+            float a = Vector2.Dot(targetVelocity, targetVelocity) - projectileSpeed * projectileSpeed;
+            float b = 2f * Vector2.Dot(toTarget, targetVelocity);
+            float c = Vector2.Dot(toTarget, toTarget);
+
+            if (Mathf.Abs(a) < 0.0001f)
+            {
+                if (Mathf.Abs(b) < 0.0001f)
+                {
+                    return Mathf.Min(Mathf.Sqrt(c) / projectileSpeed, maxTime);
+                }
+
+                float linearTime = -c / b;
+                return Mathf.Clamp(linearTime > 0f ? linearTime : Mathf.Sqrt(c) / projectileSpeed, 0f, maxTime);
+            }
+
+            float discriminant = b * b - 4f * a * c;
+            if (discriminant < 0f)
+            {
+                return Mathf.Min(Mathf.Sqrt(c) / projectileSpeed, maxTime);
+            }
+
+            float sqrt = Mathf.Sqrt(discriminant);
+            float t1 = (-b - sqrt) / (2f * a);
+            float t2 = (-b + sqrt) / (2f * a);
+            float interceptTime = float.PositiveInfinity;
+            if (t1 > 0f)
+            {
+                interceptTime = t1;
+            }
+
+            if (t2 > 0f && t2 < interceptTime)
+            {
+                interceptTime = t2;
+            }
+
+            if (float.IsInfinity(interceptTime))
+            {
+                interceptTime = Mathf.Sqrt(c) / projectileSpeed;
+            }
+
+            return Mathf.Clamp(interceptTime, 0f, maxTime);
         }
 
         private void UpdateFirePoint()

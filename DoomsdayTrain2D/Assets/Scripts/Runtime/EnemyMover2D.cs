@@ -34,6 +34,14 @@ namespace DoomsdayTrain2D.Runtime
                 return gameObject.activeInHierarchy && (enemyHealth == null || !enemyHealth.IsDead);
             }
         }
+        public ITrainThreatState2D TrainThreatState
+        {
+            get
+            {
+                ResolveReferences();
+                return trainThreatState;
+            }
+        }
         public float ThreatDistanceToTrain
         {
             get
@@ -69,6 +77,7 @@ namespace DoomsdayTrain2D.Runtime
         private bool hasWorldVelocitySample;
         private EnemyHealth2D enemyHealth;
         private ITrainThreatState2D trainThreatState;
+        private bool hasResolvedTrainThreatState;
 
         private void Awake()
         {
@@ -288,17 +297,10 @@ namespace DoomsdayTrain2D.Runtime
         private void ResolveReferences()
         {
             enemyHealth ??= GetComponent<EnemyHealth2D>();
-            if (trainThreatState == null)
+            if (!hasResolvedTrainThreatState)
             {
-                MonoBehaviour[] behaviours = GetComponents<MonoBehaviour>();
-                for (int i = 0; i < behaviours.Length; i++)
-                {
-                    if (behaviours[i] is ITrainThreatState2D threatState)
-                    {
-                        trainThreatState = threatState;
-                        break;
-                    }
-                }
+                trainThreatState = EnemyRuntimeUtility2D.FindTrainThreatState(this);
+                hasResolvedTrainThreatState = true;
             }
         }
 

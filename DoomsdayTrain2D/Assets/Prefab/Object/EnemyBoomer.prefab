@@ -140,6 +140,7 @@ GameObject:
   - component: {fileID: 3201287785544411302}
   - component: {fileID: 6896238622248002743}
   - component: {fileID: 6577358995765895500}
+  - component: {fileID: 3092647105972247412}
   m_Layer: 0
   m_Name: EnemyBoomer
   m_TagString: Untagged
@@ -270,6 +271,8 @@ MonoBehaviour:
   invertFacing: 0
   flipDeadZone: 0.01
   idleSpeedThreshold: 0.05
+  groundDeathSortingLayerName: TrainExterior
+  groundDeathSortingOrder: -10000
 --- !u!114 &3201287785544411302
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -313,3 +316,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f5edf24476bf2740a5720f10d19fa0f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &3092647105972247412
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8810741819950543310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0252336ee0144a4d9a8cf1672ad8de8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  skeletonAnimation: {fileID: 6678800076246902206}
+  visibilityRenderer: {fileID: 7786804709599077506}
+  padding: 1.5
+  checkInterval: 0.25

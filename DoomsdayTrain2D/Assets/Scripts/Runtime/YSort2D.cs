@@ -18,6 +18,10 @@ namespace DoomsdayTrain2D.Runtime
         public Transform Anchor => anchor != null ? anchor : transform;
         public int SortingOrder => CalculateSortingOrder();
 
+        private int lastSortingOrder = int.MinValue;
+        private int lastSortingLayerId = int.MinValue;
+        private string lastSortingLayerName;
+
         private void Reset()
         {
             AutoBind();
@@ -63,9 +67,14 @@ namespace DoomsdayTrain2D.Runtime
             AutoBind();
             if (sortingGroup != null)
             {
-                ApplySortingLayer();
+                ApplySortingLayerIfChanged();
 
-                sortingGroup.sortingOrder = CalculateSortingOrder();
+                int sortingOrder = CalculateSortingOrder();
+                if (sortingOrder != lastSortingOrder || sortingGroup.sortingOrder != sortingOrder)
+                {
+                    sortingGroup.sortingOrder = sortingOrder;
+                    lastSortingOrder = sortingOrder;
+                }
             }
         }
 
@@ -98,7 +107,7 @@ namespace DoomsdayTrain2D.Runtime
             }
         }
 
-        private void ApplySortingLayer()
+        private void ApplySortingLayerIfChanged()
         {
             if (sortingGroup == null)
             {
@@ -107,11 +116,22 @@ namespace DoomsdayTrain2D.Runtime
 
             if (inheritSortingLayer && sortingLayerSource != null)
             {
-                sortingGroup.sortingLayerID = sortingLayerSource.sortingLayerID;
+                int nextLayerId = sortingLayerSource.sortingLayerID;
+                if (nextLayerId != lastSortingLayerId || sortingGroup.sortingLayerID != nextLayerId)
+                {
+                    sortingGroup.sortingLayerID = nextLayerId;
+                    lastSortingLayerId = nextLayerId;
+                    lastSortingLayerName = null;
+                }
             }
             else if (!string.IsNullOrWhiteSpace(sortingLayerName))
             {
-                sortingGroup.sortingLayerName = sortingLayerName;
+                if (sortingLayerName != lastSortingLayerName || sortingGroup.sortingLayerName != sortingLayerName)
+                {
+                    sortingGroup.sortingLayerName = sortingLayerName;
+                    lastSortingLayerName = sortingLayerName;
+                    lastSortingLayerId = sortingGroup.sortingLayerID;
+                }
             }
         }
 

@@ -300,59 +300,17 @@ namespace DoomsdayTrain2D.Runtime
                 enemyMover.enabled = false;
             }
 
-            foreach (Collider2D collider2d in GetComponentsInChildren<Collider2D>())
-            {
-                collider2d.enabled = false;
-            }
+            EnemyRuntimeUtility2D.DisableColliders(this);
 
             if (TryGetComponent(out Rigidbody2D body))
             {
-                body.velocity = Vector2.zero;
-                body.angularVelocity = 0f;
-                body.simulated = false;
+                EnemyRuntimeUtility2D.DisableRigidbodySimulation(body);
             }
         }
 
         public void ApplyGroundDeathSorting()
         {
-            if (transform.parent != null && transform.parent.GetComponentInParent<TrainCarHealth2D>() != null)
-            {
-                return;
-            }
-
-            YSort2D ySort = GetComponent<YSort2D>();
-            if (ySort != null)
-            {
-                ySort.enabled = false;
-            }
-
-            UnityEngine.Rendering.SortingGroup sortingGroup = GetComponent<UnityEngine.Rendering.SortingGroup>();
-            if (sortingGroup != null)
-            {
-                if (!string.IsNullOrWhiteSpace(groundDeathSortingLayerName))
-                {
-                    sortingGroup.sortingLayerName = groundDeathSortingLayerName;
-                }
-
-                sortingGroup.sortingOrder = groundDeathSortingOrder;
-            }
-
-            Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                Renderer renderer = renderers[i];
-                if (renderer == null)
-                {
-                    continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(groundDeathSortingLayerName))
-                {
-                    renderer.sortingLayerName = groundDeathSortingLayerName;
-                }
-
-                renderer.sortingOrder = groundDeathSortingOrder;
-            }
+            EnemyRuntimeUtility2D.ApplyGroundDeathSorting(this, groundDeathSortingLayerName, groundDeathSortingOrder);
         }
 
         private void SetSkeletonColor(Color color)

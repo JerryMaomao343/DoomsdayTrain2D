@@ -205,7 +205,7 @@ namespace DoomsdayTrain2D.Runtime
         private static bool IsTrainThreat(EnemyMover2D enemy)
         {
             return enemy != null
-                && enemy.GetComponent<ITrainThreatState2D>() is { IsThreateningTrain: true };
+                && enemy.TrainThreatState is { IsThreateningTrain: true };
         }
 
         private void EnsureTargetBuffer()

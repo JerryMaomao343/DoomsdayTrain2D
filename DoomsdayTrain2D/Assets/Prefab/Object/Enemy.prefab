@@ -139,6 +139,7 @@ GameObject:
   - component: {fileID: 6141541667593597219}
   - component: {fileID: 3201287785544411302}
   - component: {fileID: 5115506130023555937}
+  - component: {fileID: 777072050698530065}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -269,6 +270,8 @@ MonoBehaviour:
   invertFacing: 0
   flipDeadZone: 0.01
   idleSpeedThreshold: 0.05
+  groundDeathSortingLayerName: TrainExterior
+  groundDeathSortingOrder: -10000
 --- !u!114 &3201287785544411302
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -304,3 +307,25 @@ MonoBehaviour:
   - attack
   - attack_2
   attachLocalOffset: {x: 0, y: 0}
+  boardSpreadRadius: 0.45
+  boardSpreadAttempts: 6
+  throwOffDuration: 0.35
+  throwOffDistance: 1.6
+  throwOffHeight: 0.45
+  throwSideAxis: {x: 0.866, y: -0.5}
+--- !u!114 &777072050698530065
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8810741819950543310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0252336ee0144a4d9a8cf1672ad8de8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  skeletonAnimation: {fileID: 6678800076246902206}
+  visibilityRenderer: {fileID: 7786804709599077506}
+  padding: 1.5
+  checkInterval: 0.25

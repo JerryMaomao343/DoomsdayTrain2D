@@ -843,7 +843,6 @@ GameObject:
   - component: {fileID: 2993680696790919331}
   - component: {fileID: 5937065107603185394}
   - component: {fileID: 345174875628088988}
-  - component: {fileID: 4682871552868031991}
   m_Layer: 0
   m_Name: TrainHead
   m_TagString: Untagged
@@ -923,7 +922,6 @@ MonoBehaviour:
   sortingLayerName: TrainExterior
   orderScale: 100
   orderOffset: 0
-  sortAxis: {x: 0, y: 1}
   updateEveryFrame: 1
   inheritSortingLayer: 0
 --- !u!210 &345174875628088988
@@ -938,25 +936,6 @@ SortingGroup:
   m_SortingLayer: -1
   m_SortingOrder: 844
   m_SortAtRoot: 0
---- !u!114 &4682871552868031991
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7929608066259483595}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e09b2ad4bc64a2e4586ce8188c1f3f46, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  overrideAnchor: 1
-  anchorYNormalized: 0.75
-  overrideOrderOffset: 0
-  orderOffset: 0
-  drawAnchorLine: 1
-  anchorLineColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
-  debugSortAxis: {x: 0.5, y: 1}
 --- !u!1 &7992996565664790777
 GameObject:
   m_ObjectHideFlags: 0

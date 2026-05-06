@@ -66,12 +66,14 @@ namespace DoomsdayTrain2D.Runtime
 
         private void OnDisable()
         {
+            StopBoardingRoutine();
             UnsubscribeDeathEvent();
             UnsubscribeAttackEvents();
         }
 
         private void OnDestroy()
         {
+            StopBoardingRoutine();
             UnsubscribeDeathEvent();
             UnsubscribeAttackEvents();
         }
@@ -241,12 +243,7 @@ namespace DoomsdayTrain2D.Runtime
             {
                 isBoarding = false;
                 targetCar = null;
-                if (boardingRoutine != null)
-                {
-                    StopCoroutine(boardingRoutine);
-                    boardingRoutine = null;
-                }
-
+                StopBoardingRoutine();
                 return;
             }
 
@@ -389,10 +386,7 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            body.velocity = Vector2.zero;
-            body.angularVelocity = 0f;
-            body.bodyType = RigidbodyType2D.Kinematic;
-            body.simulated = true;
+            EnemyRuntimeUtility2D.KeepRigidbodyTargetable(body);
         }
 
         private void ResolveReferences()
@@ -440,6 +434,17 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             skeletonAnimation = null;
+        }
+
+        private void StopBoardingRoutine()
+        {
+            if (boardingRoutine == null)
+            {
+                return;
+            }
+
+            StopCoroutine(boardingRoutine);
+            boardingRoutine = null;
         }
     }
 }

@@ -1793,9 +1793,29 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 46508277327607617, guid: 92cc7c4035b218348a7960c73536da38, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.3034361
+      objectReference: {fileID: 0}
+    - target: {fileID: 508889473927810564, guid: 92cc7c4035b218348a7960c73536da38, type: 3}
+      propertyPath: m_SortingOrder
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1637858044393604102, guid: 92cc7c4035b218348a7960c73536da38, type: 3}
+      propertyPath: m_SortingOrder
+      value: 722
+      objectReference: {fileID: 0}
     - target: {fileID: 2030488421305507552, guid: 92cc7c4035b218348a7960c73536da38, type: 3}
       propertyPath: m_Name
       value: Train
+      objectReference: {fileID: 0}
+    - target: {fileID: 3347599566046322528, guid: 92cc7c4035b218348a7960c73536da38, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.51667404
+      objectReference: {fileID: 0}
+    - target: {fileID: 7948521340121549080, guid: 92cc7c4035b218348a7960c73536da38, type: 3}
+      propertyPath: m_SortingOrder
+      value: 341
       objectReference: {fileID: 0}
     - target: {fileID: 8090958650629490250, guid: 92cc7c4035b218348a7960c73536da38, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1837,7 +1857,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    - target: {fileID: 8269238222095297517, guid: 92cc7c4035b218348a7960c73536da38, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.20000505
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 0}
+    - {fileID: 0}
+    - {fileID: 0}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

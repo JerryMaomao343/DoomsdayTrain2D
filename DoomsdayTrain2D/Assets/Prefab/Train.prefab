@@ -220,10 +220,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 7396719908204118882, guid: b5e53bafd9ef936479f569181bfa7316, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1443522946937223540}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b5e53bafd9ef936479f569181bfa7316, type: 3}
 --- !u!4 &7136323794542392006 stripped
 Transform:
@@ -235,36 +232,12 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6953730059536637260, guid: b5e53bafd9ef936479f569181bfa7316, type: 3}
   m_PrefabInstance: {fileID: 687276323303514769}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8011868267618230771}
+  m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2ce7d8be014fbe5419a66160db1e07c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!1 &8011868267618230771 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7396719908204118882, guid: b5e53bafd9ef936479f569181bfa7316, type: 3}
-  m_PrefabInstance: {fileID: 687276323303514769}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1443522946937223540
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8011868267618230771}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e09b2ad4bc64a2e4586ce8188c1f3f46, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  overrideAnchor: 1
-  anchorYNormalized: 0.75
-  overrideOrderOffset: 0
-  orderOffset: 0
-  drawAnchorLine: 1
-  anchorLineColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
-  debugSortAxis: {x: 0.5, y: 1}
 --- !u!1001 &1328730728588602010
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -317,7 +290,8 @@ PrefabInstance:
       propertyPath: m_Name
       value: TrainHead
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 0}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
@@ -409,17 +383,14 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 5654549825137456184, guid: 2d5b98e99b3b4884a99979a61759aad3, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1995005905433508486}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 2d5b98e99b3b4884a99979a61759aad3, type: 3}
 --- !u!114 &1490677088708179343 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 825298700183964228, guid: 2d5b98e99b3b4884a99979a61759aad3, type: 3}
   m_PrefabInstance: {fileID: 2295707855334752203}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5882546890206972915}
+  m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2ce7d8be014fbe5419a66160db1e07c5, type: 3}
@@ -430,27 +401,3 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4477631910218173074, guid: 2d5b98e99b3b4884a99979a61759aad3, type: 3}
   m_PrefabInstance: {fileID: 2295707855334752203}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &5882546890206972915 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 5654549825137456184, guid: 2d5b98e99b3b4884a99979a61759aad3, type: 3}
-  m_PrefabInstance: {fileID: 2295707855334752203}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1995005905433508486
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5882546890206972915}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e09b2ad4bc64a2e4586ce8188c1f3f46, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  overrideAnchor: 1
-  anchorYNormalized: 0.75
-  overrideOrderOffset: 0
-  orderOffset: 0
-  drawAnchorLine: 1
-  anchorLineColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
-  debugSortAxis: {x: 0.5, y: 1}

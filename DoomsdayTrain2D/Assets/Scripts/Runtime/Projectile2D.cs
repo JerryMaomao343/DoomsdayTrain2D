@@ -168,7 +168,7 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             hasHit = true;
-            EnemyHealth2D health = enemy.GetComponent<EnemyHealth2D>();
+            EnemyHealth2D health = EnemyRuntimeUtility2D.FindEnemyHealth(enemy);
             if (health != null)
             {
                 health.TakeDamage(damage);

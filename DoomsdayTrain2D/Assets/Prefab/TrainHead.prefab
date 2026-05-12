@@ -176,13 +176,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 636284570581932177}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: 0.007167923, w: 0.9999743}
-  m_LocalPosition: {x: -0.7600002, y: -0.1500001, z: 0}
-  m_LocalScale: {x: 1.0368646, y: 0.90479374, z: 0.94923383}
+  m_LocalRotation: {x: -0, y: -0, z: 0.0248739, w: 0.9996906}
+  m_LocalPosition: {x: -0.66880035, y: 0.3800001, z: 0}
+  m_LocalScale: {x: 0.84141564, y: 0.72131747, z: 0.77030325}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 199197410558115766}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0.821}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 2.851}
 --- !u!212 &1861927860933901245
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -224,7 +224,7 @@ SpriteRenderer:
   m_SortingLayerID: 316482913
   m_SortingLayer: -1
   m_SortingOrder: -1
-  m_Sprite: {fileID: 21300000, guid: 336f58daf52e99f4c9ddd31d7e933c7f, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 57db178c4cb08d2419c2e46f5eb1c8e7, type: 3}
   m_Color: {r: 0, g: 0, b: 0, a: 0.3137255}
   m_FlipX: 0
   m_FlipY: 0
@@ -506,8 +506,8 @@ Transform:
   m_GameObject: {fileID: 4524327698959368524}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0.15, y: 0.51, z: 0}
+  m_LocalScale: {x: 0.7807, y: 0.7807, z: 0.7807}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 199197410558115766}
@@ -553,7 +553,7 @@ SpriteRenderer:
   m_SortingLayerID: 316482913
   m_SortingLayer: -1
   m_SortingOrder: 1
-  m_Sprite: {fileID: 21300000, guid: 336f58daf52e99f4c9ddd31d7e933c7f, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 57db178c4cb08d2419c2e46f5eb1c8e7, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1149,11 +1149,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6565708821727070334, guid: 51b270b8db71f934ca385f4b84aaaca7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -1.2105608
+      value: -0.11
       objectReference: {fileID: 0}
     - target: {fileID: 6565708821727070334, guid: 51b270b8db71f934ca385f4b84aaaca7, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.6175876
+      value: 2.44
       objectReference: {fileID: 0}
     - target: {fileID: 6565708821727070334, guid: 51b270b8db71f934ca385f4b84aaaca7, type: 3}
       propertyPath: m_LocalPosition.z

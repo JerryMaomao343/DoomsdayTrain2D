@@ -6,23 +6,44 @@ namespace DoomsdayTrain2D.Runtime
     public sealed class RuntimeAudioSystem2D : MonoBehaviour
     {
         private const string MachineGunClipPath = "Audio/MachineGunFire";
+        private const string EnergyGunClipPath = "Audio/EnergyGunFire";
         private const string RailwayClipPath = "Audio/Railway";
         private const string UiClickClipPath = "Audio/UIPopClick";
+        private const string HitmarkClipPath = "Audio/HitmarkEffect";
+        private const string CooldownClipPath = "Audio/Cooldown";
+        private const string ReloadMagazineClipPath = "Audio/ReloadMagazine";
+        private const string CoinDropClipPath = "Audio/coin2";
 
         private static RuntimeAudioSystem2D instance;
         private static bool isShuttingDown;
 
         [SerializeField] private AudioClip machineGunFireClip;
+        [SerializeField] private AudioClip energyGunFireClip;
         [SerializeField] private AudioClip railwayClip;
         [SerializeField] private AudioClip uiClickClip;
+        [SerializeField] private AudioClip hitmarkClip;
+        [SerializeField] private AudioClip cooldownClip;
+        [SerializeField] private AudioClip reloadMagazineClip;
+        [SerializeField] private AudioClip coinDropClip;
         [SerializeField, Range(0f, 1f)] private float machineGunVolume = 0.55f;
+        [SerializeField, Range(0f, 1f)] private float energyGunVolume = 0.55f;
         [SerializeField, Range(0f, 1f)] private float railwayVolume = 0.45f;
         [SerializeField, Range(0f, 1f)] private float uiClickVolume = 0.8f;
+        [SerializeField, Range(0f, 1f)] private float hitmarkVolume = 0.8f;
+        [SerializeField, Range(0f, 1f)] private float cooldownVolume = 0.8f;
+        [SerializeField, Range(0f, 1f)] private float reloadMagazineVolume = 0.8f;
+        [SerializeField, Range(0f, 1f)] private float coinDropVolume = 0.85f;
+        [SerializeField, Min(0.1f)] private float railwayMinPitch = 0.65f;
+        [SerializeField, Min(0.1f)] private float railwayMaxPitch = 1f;
+        [SerializeField, Range(0f, 0.1f)] private float railwayStopThreshold = 0.001f;
 
         private AudioSource machineGunSource;
+        private AudioSource energyGunSource;
         private AudioSource railwaySource;
         private AudioSource uiSource;
+        private AudioSource oneShotSource;
         private int activeMachineGunRequests;
+        private int activeEnergyGunRequests;
 
         public static RuntimeAudioSystem2D Instance
         {
@@ -31,6 +52,12 @@ namespace DoomsdayTrain2D.Runtime
                 if (isShuttingDown)
                 {
                     return null;
+                }
+
+                if (instance == null)
+                {
+                    RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
+                    instance = refs != null ? refs.AudioSystem : null;
                 }
 
                 if (instance == null)
@@ -59,6 +86,7 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             instance = this;
+            RuntimeSceneRefs2D.Register(this);
             LoadClipsIfNeeded();
             EnsureSources();
         }
@@ -89,15 +117,33 @@ namespace DoomsdayTrain2D.Runtime
             audioSystem.UpdateMachineGunLoop();
         }
 
-        public static void SetRailwayMoving(bool moving)
+        public static void SetEnergyGunFiring(bool firing)
         {
-            RuntimeAudioSystem2D audioSystem = moving ? Instance : FindExistingInstance();
+            RuntimeAudioSystem2D audioSystem = firing ? Instance : FindExistingInstance();
             if (audioSystem == null)
             {
                 return;
             }
 
-            audioSystem.SetLoop(audioSystem.railwaySource, audioSystem.railwayClip, audioSystem.railwayVolume, moving);
+            audioSystem.activeEnergyGunRequests += firing ? 1 : -1;
+            audioSystem.activeEnergyGunRequests = Mathf.Max(0, audioSystem.activeEnergyGunRequests);
+            audioSystem.UpdateEnergyGunLoop();
+        }
+
+        public static void SetRailwayMoving(bool moving)
+        {
+            SetRailwaySpeed(moving ? 1f : 0f);
+        }
+
+        public static void SetRailwaySpeed(float normalizedSpeed)
+        {
+            RuntimeAudioSystem2D audioSystem = normalizedSpeed > 0f ? Instance : FindExistingInstance();
+            if (audioSystem == null)
+            {
+                return;
+            }
+
+            audioSystem.ApplyRailwaySpeed(normalizedSpeed);
         }
 
         public static void PlayUiClick()
@@ -113,6 +159,30 @@ namespace DoomsdayTrain2D.Runtime
             {
                 audioSystem.uiSource.PlayOneShot(audioSystem.uiClickClip, audioSystem.uiClickVolume);
             }
+        }
+
+        public static void PlayEnemyDeath()
+        {
+            RuntimeAudioSystem2D audioSystem = Instance;
+            audioSystem?.PlayOneShot(audioSystem.hitmarkClip, audioSystem.hitmarkVolume);
+        }
+
+        public static void PlayEnergyGunReload()
+        {
+            RuntimeAudioSystem2D audioSystem = Instance;
+            audioSystem?.PlayOneShot(audioSystem.cooldownClip, audioSystem.cooldownVolume);
+        }
+
+        public static void PlayMachineGunReload()
+        {
+            RuntimeAudioSystem2D audioSystem = Instance;
+            audioSystem?.PlayOneShot(audioSystem.reloadMagazineClip, audioSystem.reloadMagazineVolume);
+        }
+
+        public static void PlayCoinDrop()
+        {
+            RuntimeAudioSystem2D audioSystem = Instance;
+            audioSystem?.PlayOneShot(audioSystem.coinDropClip, audioSystem.coinDropVolume);
         }
 
         private static RuntimeAudioSystem2D FindExistingInstance()
@@ -131,9 +201,49 @@ namespace DoomsdayTrain2D.Runtime
             return instance;
         }
 
+        public static RuntimeAudioSystem2D ExistingInstance => instance;
+
         private void UpdateMachineGunLoop()
         {
             SetLoop(machineGunSource, machineGunFireClip, machineGunVolume, activeMachineGunRequests > 0);
+        }
+
+        private void UpdateEnergyGunLoop()
+        {
+            SetLoop(energyGunSource, energyGunFireClip, energyGunVolume, activeEnergyGunRequests > 0);
+        }
+
+        private void ApplyRailwaySpeed(float normalizedSpeed)
+        {
+            EnsureSources();
+            if (railwaySource == null || railwayClip == null)
+            {
+                return;
+            }
+
+            float speed01 = Mathf.Clamp01(normalizedSpeed);
+            if (speed01 <= railwayStopThreshold)
+            {
+                railwaySource.volume = 0f;
+                railwaySource.pitch = railwayMinPitch;
+                if (railwaySource.isPlaying)
+                {
+                    railwaySource.Stop();
+                }
+
+                return;
+            }
+
+            float blend = Mathf.SmoothStep(0f, 1f, speed01);
+            railwaySource.clip = railwayClip;
+            railwaySource.loop = true;
+            railwaySource.volume = railwayVolume * blend;
+            railwaySource.pitch = Mathf.Lerp(railwayMinPitch, railwayMaxPitch, blend);
+
+            if (!railwaySource.isPlaying)
+            {
+                railwaySource.Play();
+            }
         }
 
         private void SetLoop(AudioSource source, AudioClip clip, float volume, bool shouldPlay)
@@ -161,11 +271,25 @@ namespace DoomsdayTrain2D.Runtime
             }
         }
 
+        private void PlayOneShot(AudioClip clip, float volume)
+        {
+            EnsureSources();
+            if (oneShotSource != null && clip != null)
+            {
+                oneShotSource.PlayOneShot(clip, volume);
+            }
+        }
+
         private void LoadClipsIfNeeded()
         {
             machineGunFireClip ??= Resources.Load<AudioClip>(MachineGunClipPath);
+            energyGunFireClip ??= Resources.Load<AudioClip>(EnergyGunClipPath);
             railwayClip ??= Resources.Load<AudioClip>(RailwayClipPath);
             uiClickClip ??= Resources.Load<AudioClip>(UiClickClipPath);
+            hitmarkClip ??= Resources.Load<AudioClip>(HitmarkClipPath);
+            cooldownClip ??= Resources.Load<AudioClip>(CooldownClipPath);
+            reloadMagazineClip ??= Resources.Load<AudioClip>(ReloadMagazineClipPath);
+            coinDropClip ??= Resources.Load<AudioClip>(CoinDropClipPath);
         }
 
         private void EnsureSources()
@@ -177,8 +301,10 @@ namespace DoomsdayTrain2D.Runtime
 
             LoadClipsIfNeeded();
             machineGunSource ??= CreateSource("MachineGunFireAudio", true);
+            energyGunSource ??= CreateSource("EnergyGunFireAudio", true);
             railwaySource ??= CreateSource("RailwayAudio", true);
             uiSource ??= CreateSource("UiClickAudio", false);
+            oneShotSource ??= CreateSource("OneShotAudio", false);
         }
 
         private AudioSource CreateSource(string sourceName, bool loop)

@@ -96,7 +96,11 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            Destroy(enemy.gameObject);
+            if (!RuntimeObjectPool2D.Release(enemy.gameObject))
+            {
+                Destroy(enemy.gameObject);
+            }
+
             EnemyRamKilled?.Invoke(this);
         }
 

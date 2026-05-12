@@ -30,7 +30,7 @@ namespace DoomsdayTrain2D.Runtime
 
         private void OnEnable()
         {
-            targetCamera = Camera.main;
+            targetCamera = ResolveMainCamera();
             nextCheckTime = 0f;
             SetCulled(false);
         }
@@ -71,8 +71,14 @@ namespace DoomsdayTrain2D.Runtime
 
             if (targetCamera == null)
             {
-                targetCamera = Camera.main;
+                targetCamera = ResolveMainCamera();
             }
+        }
+
+        private static Camera ResolveMainCamera()
+        {
+            RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
+            return refs != null ? refs.MainCamera : null;
         }
 
         private void UpdateCulling()

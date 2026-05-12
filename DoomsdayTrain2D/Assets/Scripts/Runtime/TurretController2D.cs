@@ -5,6 +5,8 @@ namespace DoomsdayTrain2D.Runtime
     [DisallowMultipleComponent]
     public sealed class TurretController2D : MonoBehaviour
     {
+        [Header("Weapon")]
+        [SerializeField] private TurretWeaponProfile2D weaponProfile;
         [SerializeField, Min(0.01f)] private float range = 8f;
         [SerializeField, Min(0.01f)] private float fireInterval = 1f;
         public Projectile2D bulletPrefab;
@@ -12,6 +14,9 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private SpriteRenderer turretRenderer;
         [SerializeField] private TurretMuzzleProfile2D muzzleProfile;
         [SerializeField] private LayerMask enemyLayerMask = ~0;
+        [SerializeField, Min(1)] private int magazineSize = 50;
+        [SerializeField, Min(0f)] private float reloadDuration = 1f;
+        [SerializeField] private UIReloadBubble2D reloadBubblePrefab;
         [SerializeField, Min(0.01f)] private float turnStepInterval = 0.08f;
         [SerializeField, Min(0f)] private float targetSwitchMinInterval = 0.35f;
         [SerializeField, Min(0f)] private float targetSwitchScoreAdvantage = 1.5f;
@@ -28,15 +33,33 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField, Min(0.01f)] private float muzzleVfxLifetime = 1f;
         [SerializeField] private Vector3 muzzleVfxBaseEulerAngles = new Vector3(-150f, 90f, 0f);
         [SerializeField] private float muzzleVfxBaseDirectionAngle = 150f;
+        [SerializeField] private TurretWeaponProfile2D.FireLoopAudioType fireLoopAudioType = TurretWeaponProfile2D.FireLoopAudioType.MachineGun;
 
         private float nextFireTime;
+        private float reloadEndTime;
         private float nextTurnStepTime;
         private int currentDirectionIndex;
         private int targetDirectionIndex;
+        private int ammoInMagazine;
         private float nextTargetSwitchTime;
         private EnemyMover2D currentTarget;
         private Collider2D[] targetHits;
-        private bool machineGunAudioActive;
+        private bool fireLoopAudioActive;
+        private bool isReloading;
+        private UIReloadBubble2D activeReloadBubble;
+
+        public int MagazineSize => ActiveMagazineSize;
+        public int AmmoInMagazine => ammoInMagazine;
+        public bool IsReloading => isReloading;
+        private Projectile2D ActiveBulletPrefab => weaponProfile != null && weaponProfile.bulletPrefab != null ? weaponProfile.bulletPrefab : bulletPrefab;
+        private float ActiveFireInterval => weaponProfile != null ? Mathf.Max(0.01f, weaponProfile.fireInterval) : Mathf.Max(0.01f, fireInterval);
+        private int ActiveMagazineSize => weaponProfile != null ? Mathf.Max(1, weaponProfile.magazineSize) : Mathf.Max(1, magazineSize);
+        private float ActiveReloadDuration => weaponProfile != null ? Mathf.Max(0f, weaponProfile.reloadDuration) : Mathf.Max(0f, reloadDuration);
+        private bool ActivePrioritizeEliteTargets => weaponProfile != null ? weaponProfile.prioritizeEliteTargets : prioritizeEliteTargets;
+        private float ActiveEliteTargetScoreBonus => weaponProfile != null ? Mathf.Max(0f, weaponProfile.eliteTargetScoreBonus) : eliteTargetScoreBonus;
+        private float ActiveTrainThreatScoreBonus => weaponProfile != null ? Mathf.Max(0f, weaponProfile.trainThreatScoreBonus) : trainThreatScoreBonus;
+        private TurretWeaponProfile2D.FireLoopAudioType ActiveFireLoopAudioType => weaponProfile != null ? weaponProfile.fireLoopAudioType : fireLoopAudioType;
+        private UIReloadBubble2D ActiveReloadBubblePrefab => weaponProfile != null && weaponProfile.reloadBubblePrefab != null ? weaponProfile.reloadBubblePrefab : reloadBubblePrefab;
 
         private void Reset()
         {
@@ -57,28 +80,38 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             EnsureTargetBuffer();
+            FillMagazine();
             ApplyDirectionSprite();
-            SetMachineGunAudioActive(false);
+            SetFireLoopAudioActive(false);
         }
 
         private void OnDisable()
         {
-            SetMachineGunAudioActive(false);
+            SetFireLoopAudioActive(false);
         }
 
         private void OnValidate()
         {
             currentDirectionIndex = Mathf.Clamp(currentDirectionIndex, 0, Mathf.Max(0, GetDirectionCount() - 1));
             targetDirectionIndex = Mathf.Clamp(targetDirectionIndex, 0, Mathf.Max(0, GetDirectionCount() - 1));
+            magazineSize = Mathf.Max(1, magazineSize);
+            reloadDuration = Mathf.Max(0f, reloadDuration);
             maxTargetHits = Mathf.Max(1, maxTargetHits);
         }
 
         private void Update()
         {
+            UpdateReloadState();
+            if (isReloading)
+            {
+                SetFireLoopAudioActive(false);
+                return;
+            }
+
             currentTarget = FindBestTarget();
             if (currentTarget == null)
             {
-                SetMachineGunAudioActive(false);
+                SetFireLoopAudioActive(false);
                 return;
             }
 
@@ -88,13 +121,27 @@ namespace DoomsdayTrain2D.Runtime
             targetDirectionIndex = GetDirectionIndex(toTarget);
             StepTowardTargetDirection();
 
-            bool canFire = CanFireAtTargetDirection();
-            SetMachineGunAudioActive(canFire);
+            bool canAimFire = CanFireAtTargetDirection();
+            if (canAimFire && !isReloading && ammoInMagazine <= 0)
+            {
+                BeginReload();
+            }
+
+            bool canFire = canAimFire && !isReloading && ammoInMagazine > 0;
+            SetFireLoopAudioActive(canFire);
 
             if (canFire && Time.time >= nextFireTime)
             {
-                Fire(currentTarget);
-                nextFireTime = Time.time + fireInterval;
+                if (Fire(currentTarget))
+                {
+                    ammoInMagazine = Mathf.Max(0, ammoInMagazine - 1);
+                    nextFireTime = Time.time + ActiveFireInterval;
+
+                    if (ammoInMagazine <= 0)
+                    {
+                        BeginReload();
+                    }
+                }
             }
         }
 
@@ -109,7 +156,7 @@ namespace DoomsdayTrain2D.Runtime
             float currentTargetPriorityDistance = float.PositiveInfinity;
             bool currentTargetStillValid = false;
             bool bestTargetIsElite = false;
-            bool currentTargetIsElite = currentTarget != null && IsEliteTarget(currentTarget);
+            bool currentTargetIsElite = currentTarget != null && TurretTargetUtility2D.IsEliteTarget(currentTarget);
 
             for (int i = 0; i < hitCount; i++)
             {
@@ -125,7 +172,7 @@ namespace DoomsdayTrain2D.Runtime
                     continue;
                 }
 
-                float score = GetTargetScore(enemy, out float priorityDistance);
+            float score = GetTargetScore(enemy, out float priorityDistance);
                 if (enemy == currentTarget)
                 {
                     currentTargetStillValid = true;
@@ -138,11 +185,11 @@ namespace DoomsdayTrain2D.Runtime
                     bestTarget = enemy;
                     bestScore = score;
                     bestTargetPriorityDistance = priorityDistance;
-                    bestTargetIsElite = IsEliteTarget(enemy);
+                    bestTargetIsElite = TurretTargetUtility2D.IsEliteTarget(enemy);
                 }
             }
 
-            bool eliteShouldOverrideCurrent = prioritizeEliteTargets && bestTargetIsElite && !currentTargetIsElite;
+            bool eliteShouldOverrideCurrent = ActivePrioritizeEliteTargets && bestTargetIsElite && !currentTargetIsElite;
             bool bestHasCloserThreatDistance = bestTarget != null
                 && bestTargetPriorityDistance + 0.001f < currentTargetPriorityDistance;
             if (currentTargetStillValid
@@ -173,39 +220,13 @@ namespace DoomsdayTrain2D.Runtime
         {
             Vector2 turretPosition = transform.position;
             Vector2 targetPoint = GetTargetPoint(enemy);
-            priorityDistance = ResolveTargetPriorityDistance(enemy, turretPosition, targetPoint);
+            priorityDistance = TurretTargetUtility2D.ResolvePriorityDistance(enemy, turretPosition, targetPoint);
             int directionIndex = GetDirectionIndex(targetPoint - turretPosition);
-            int turnSteps = GetTurnStepDistance(currentDirectionIndex, directionIndex, GetDirectionCount());
-            float eliteBonus = prioritizeEliteTargets && IsEliteTarget(enemy) ? eliteTargetScoreBonus : 0f;
-            float trainThreatBonus = IsTrainThreat(enemy) ? trainThreatScoreBonus : 0f;
+            int turnSteps = TurretMath2D.GetTurnStepDistance(currentDirectionIndex, directionIndex, GetDirectionCount());
+            float eliteBonus = ActivePrioritizeEliteTargets && TurretTargetUtility2D.IsEliteTarget(enemy) ? ActiveEliteTargetScoreBonus : 0f;
+            float trainThreatBonus = TurretTargetUtility2D.IsTrainThreat(enemy) ? ActiveTrainThreatScoreBonus : 0f;
 
             return priorityDistance + turnSteps * turnCostPerStep - eliteBonus - trainThreatBonus;
-        }
-
-        private static float ResolveTargetPriorityDistance(EnemyMover2D enemy, Vector2 turretPosition, Vector2 targetPoint)
-        {
-            if (enemy == null)
-            {
-                return Vector2.Distance(turretPosition, targetPoint);
-            }
-
-            float trainDistance = enemy.ThreatDistanceToTrain;
-            return float.IsInfinity(trainDistance)
-                ? Vector2.Distance(turretPosition, targetPoint)
-                : trainDistance;
-        }
-
-        private static bool IsEliteTarget(EnemyMover2D enemy)
-        {
-            return enemy != null
-                && (enemy.GetComponent<EnemyElite2D>() != null
-                    || enemy.GetComponent<BoomerEnemy2D>() != null);
-        }
-
-        private static bool IsTrainThreat(EnemyMover2D enemy)
-        {
-            return enemy != null
-                && enemy.TrainThreatState is { IsThreateningTrain: true };
         }
 
         private void EnsureTargetBuffer()
@@ -217,11 +238,12 @@ namespace DoomsdayTrain2D.Runtime
             }
         }
 
-        private void Fire(EnemyMover2D target)
+        private bool Fire(EnemyMover2D target)
         {
-            if (bulletPrefab == null || target == null)
+            Projectile2D projectilePrefab = ActiveBulletPrefab;
+            if (projectilePrefab == null || target == null)
             {
-                return;
+                return false;
             }
 
             Vector2 spawnPosition = GetMuzzlePosition(currentDirectionIndex);
@@ -232,9 +254,73 @@ namespace DoomsdayTrain2D.Runtime
                 fireDirection = GetDirectionVector(currentDirectionIndex);
             }
 
-            Projectile2D projectile = Instantiate(bulletPrefab, spawnPosition, Quaternion.identity);
+            Projectile2D projectile = RuntimeObjectPool2D.Get(projectilePrefab, spawnPosition, Quaternion.identity);
+            if (projectile == null)
+            {
+                return false;
+            }
+
             projectile.Initialize(fireDirection);
             SpawnMuzzleVfx();
+            return true;
+        }
+
+        private void BeginReload()
+        {
+            if (isReloading)
+            {
+                return;
+            }
+
+            isReloading = true;
+            reloadEndTime = Time.time + ActiveReloadDuration;
+            SetFireLoopAudioActive(false);
+            PlayReloadAudio();
+            SpawnReloadBubble();
+        }
+
+        private void UpdateReloadState()
+        {
+            if (!isReloading)
+            {
+                return;
+            }
+
+            if (Time.time >= reloadEndTime)
+            {
+                FillMagazine();
+            }
+        }
+
+        private void FillMagazine()
+        {
+            ammoInMagazine = ActiveMagazineSize;
+            isReloading = false;
+            activeReloadBubble = null;
+        }
+
+        private void SpawnReloadBubble()
+        {
+            UIReloadBubble2D bubblePrefab = ActiveReloadBubblePrefab;
+            if (bubblePrefab == null)
+            {
+                return;
+            }
+
+            if (activeReloadBubble != null)
+            {
+                RuntimeObjectPool2D.Release(activeReloadBubble);
+                activeReloadBubble = null;
+            }
+
+            RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
+            UIRoot2D uiRoot = refs != null ? refs.UIRoot : UIRoot2D.Instance;
+            Canvas ownerCanvas = uiRoot != null ? uiRoot.GetComponentInParent<Canvas>() : null;
+            Transform parent = uiRoot != null ? uiRoot.WorldHudLayer : ownerCanvas != null ? ownerCanvas.transform : null;
+            activeReloadBubble = RuntimeObjectPool2D.SpawnUI(bubblePrefab, parent);
+            activeReloadBubble.name = bubblePrefab.name;
+            activeReloadBubble.transform.SetAsFirstSibling();
+            activeReloadBubble.Initialize(transform.position, ActiveReloadDuration, ownerCanvas, refs != null ? refs.MainCamera : null);
         }
 
         private void StepTowardTargetDirection()
@@ -251,7 +337,7 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            currentDirectionIndex = GetNextDirectionIndex(currentDirectionIndex, targetDirectionIndex, directionCount);
+            currentDirectionIndex = TurretMath2D.GetNextDirectionIndex(currentDirectionIndex, targetDirectionIndex, directionCount);
             nextTurnStepTime = Time.time + turnStepInterval;
             ApplyDirectionSprite();
         }
@@ -264,7 +350,7 @@ namespace DoomsdayTrain2D.Runtime
                 return false;
             }
 
-            int turnSteps = GetTurnStepDistance(currentDirectionIndex, targetDirectionIndex, directionCount);
+            int turnSteps = TurretMath2D.GetTurnStepDistance(currentDirectionIndex, targetDirectionIndex, directionCount);
             return turnSteps < fireWhileTurningStepThreshold;
         }
 
@@ -352,72 +438,21 @@ namespace DoomsdayTrain2D.Runtime
         private Vector2 GetAimPoint(EnemyMover2D target, Vector2 projectileOrigin)
         {
             Vector2 targetPosition = GetTargetPoint(target);
-            if (!usePredictiveAim || target == null || bulletPrefab == null)
+            Projectile2D projectilePrefab = ActiveBulletPrefab;
+            if (!usePredictiveAim || target == null || projectilePrefab == null)
             {
                 return targetPosition;
             }
 
-            float bulletSpeed = bulletPrefab.Speed;
+            float bulletSpeed = projectilePrefab.Speed;
             if (bulletSpeed <= 0.001f)
             {
                 return targetPosition;
             }
 
             Vector2 targetVelocity = target.WorldVelocity;
-            float leadTime = CalculateInterceptTime(projectileOrigin, targetPosition, targetVelocity, bulletSpeed, maxAimLeadTime);
+            float leadTime = TurretMath2D.CalculateInterceptTime(projectileOrigin, targetPosition, targetVelocity, bulletSpeed, maxAimLeadTime);
             return targetPosition + targetVelocity * leadTime;
-        }
-
-        private static float CalculateInterceptTime(Vector2 origin, Vector2 targetPosition, Vector2 targetVelocity, float projectileSpeed, float maxLeadTime)
-        {
-            Vector2 toTarget = targetPosition - origin;
-            float maxTime = Mathf.Max(0f, maxLeadTime);
-            if (projectileSpeed <= 0.001f || maxTime <= 0f)
-            {
-                return 0f;
-            }
-
-            float a = Vector2.Dot(targetVelocity, targetVelocity) - projectileSpeed * projectileSpeed;
-            float b = 2f * Vector2.Dot(toTarget, targetVelocity);
-            float c = Vector2.Dot(toTarget, toTarget);
-
-            if (Mathf.Abs(a) < 0.0001f)
-            {
-                if (Mathf.Abs(b) < 0.0001f)
-                {
-                    return Mathf.Min(Mathf.Sqrt(c) / projectileSpeed, maxTime);
-                }
-
-                float linearTime = -c / b;
-                return Mathf.Clamp(linearTime > 0f ? linearTime : Mathf.Sqrt(c) / projectileSpeed, 0f, maxTime);
-            }
-
-            float discriminant = b * b - 4f * a * c;
-            if (discriminant < 0f)
-            {
-                return Mathf.Min(Mathf.Sqrt(c) / projectileSpeed, maxTime);
-            }
-
-            float sqrt = Mathf.Sqrt(discriminant);
-            float t1 = (-b - sqrt) / (2f * a);
-            float t2 = (-b + sqrt) / (2f * a);
-            float interceptTime = float.PositiveInfinity;
-            if (t1 > 0f)
-            {
-                interceptTime = t1;
-            }
-
-            if (t2 > 0f && t2 < interceptTime)
-            {
-                interceptTime = t2;
-            }
-
-            if (float.IsInfinity(interceptTime))
-            {
-                interceptTime = Mathf.Sqrt(c) / projectileSpeed;
-            }
-
-            return Mathf.Clamp(interceptTime, 0f, maxTime);
         }
 
         private void UpdateFirePoint()
@@ -439,13 +474,20 @@ namespace DoomsdayTrain2D.Runtime
             }
         }
 
-        private void SetMachineGunAudioActive(bool active)
+        private void SetFireLoopAudioActive(bool active)
         {
-            if (machineGunAudioActive != active)
+            if (fireLoopAudioActive == active)
             {
-                RuntimeAudioSystem2D.SetMachineGunFiring(active);
-                machineGunAudioActive = active;
+                return;
             }
+
+            TurretAudioUtility2D.SetFireLoop(ActiveFireLoopAudioType, active);
+            fireLoopAudioActive = active;
+        }
+
+        private void PlayReloadAudio()
+        {
+            TurretAudioUtility2D.PlayReload(ActiveFireLoopAudioType);
         }
 
         private void SpawnMuzzleVfx()
@@ -456,10 +498,10 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            GameObject vfxInstance = Instantiate(muzzleVfxPrefab, firePoint.position, Quaternion.identity);
+            GameObject vfxInstance = RuntimeObjectPool2D.Get(muzzleVfxPrefab, firePoint.position, Quaternion.identity);
             vfxInstance.name = muzzleVfxPrefab.name;
             ApplyMuzzleVfxTransform(vfxInstance.transform);
-            Destroy(vfxInstance, muzzleVfxLifetime);
+            TimedPoolRelease2D.ReleaseAfter(vfxInstance, muzzleVfxLifetime);
         }
 
         private void ApplyMuzzleVfxTransform(Transform vfxTransform)
@@ -470,27 +512,6 @@ namespace DoomsdayTrain2D.Runtime
 
             vfxTransform.SetPositionAndRotation(firePoint.position, screenPlaneRotation * baseRotation);
             vfxTransform.localScale = Vector3.one;
-        }
-
-        private static int GetNextDirectionIndex(int current, int target, int directionCount)
-        {
-            directionCount = Mathf.Max(1, directionCount);
-            int clockwiseDistance = (target - current + directionCount) % directionCount;
-            int counterClockwiseDistance = (current - target + directionCount) % directionCount;
-            if (clockwiseDistance <= counterClockwiseDistance)
-            {
-                return (current + 1) % directionCount;
-            }
-
-            return (current - 1 + directionCount) % directionCount;
-        }
-
-        private static int GetTurnStepDistance(int current, int target, int directionCount)
-        {
-            directionCount = Mathf.Max(1, directionCount);
-            int clockwiseDistance = (target - current + directionCount) % directionCount;
-            int counterClockwiseDistance = (current - target + directionCount) % directionCount;
-            return Mathf.Min(clockwiseDistance, counterClockwiseDistance);
         }
 
         private void OnDrawGizmosSelected()

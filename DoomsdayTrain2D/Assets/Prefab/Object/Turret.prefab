@@ -46,6 +46,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f4cf29074abcf24aba022b1c503e40d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  weaponProfile: {fileID: 11400000, guid: a27b764fd024b0a4daeb063dc046e3c5, type: 2}
   range: 18
   fireInterval: 0.15
   bulletPrefab: {fileID: 558920897897832375, guid: faf48630d9bffb34b85b1d55a800d39c, type: 3}
@@ -55,6 +56,9 @@ MonoBehaviour:
   enemyLayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  magazineSize: 50
+  reloadDuration: 1.5
+  reloadBubblePrefab: {fileID: 953975007853543720, guid: 6a30199e6f66fa94f8d423eba0f0ccf6, type: 3}
   turnStepInterval: 0.02
   targetSwitchMinInterval: 0.35
   targetSwitchScoreAdvantage: 1.5
@@ -62,6 +66,7 @@ MonoBehaviour:
   currentTargetStickiness: 0.75
   prioritizeEliteTargets: 0
   eliteTargetScoreBonus: 10000
+  trainThreatScoreBonus: 20000
   fireWhileTurningStepThreshold: 5
   usePredictiveAim: 1
   maxAimLeadTime: 1.5
@@ -70,6 +75,7 @@ MonoBehaviour:
   muzzleVfxLifetime: 1
   muzzleVfxBaseEulerAngles: {x: -150, y: 90, z: 0}
   muzzleVfxBaseDirectionAngle: 150
+  fireLoopAudioType: 0
 --- !u!1 &2296402347240897913
 GameObject:
   m_ObjectHideFlags: 0

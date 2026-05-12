@@ -9,8 +9,23 @@ namespace DoomsdayTrain2D.Runtime
     {
         [SerializeField] private Image fillImage;
         [SerializeField] private TMP_Text valueText;
+        [SerializeField] private RectTransform trainPivot;
 
         private TrainCarHealth2D boundHealth;
+        private RectTransform rectTransform;
+
+        public Vector2 TrainPivotOffset
+        {
+            get
+            {
+                if (trainPivot == null)
+                {
+                    return Vector2.zero;
+                }
+
+                return trainPivot.anchoredPosition;
+            }
+        }
 
         private void Reset()
         {
@@ -96,6 +111,8 @@ namespace DoomsdayTrain2D.Runtime
         {
             fillImage ??= transform.Find("HealthInner")?.GetComponent<Image>();
             valueText ??= GetComponentInChildren<TMP_Text>(true);
+            trainPivot ??= transform.Find("TrainPivot") as RectTransform;
+            rectTransform ??= transform as RectTransform;
         }
     }
 }

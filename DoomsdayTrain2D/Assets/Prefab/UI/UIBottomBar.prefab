@@ -639,6 +639,26 @@ PrefabInstance:
       propertyPath: m_text
       value: "\u5BB6\u56ED"
       objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontSize
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: fa9ee1622d159f542aa611fcc3183869, type: 2}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontStyle
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontSizeBase
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 7824073353986559173, guid: fa9ee1622d159f542aa611fcc3183869, type: 2}
     - target: {fileID: 3831626780856406283, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
       propertyPath: m_Name
       value: BottomItemBtn_Home
@@ -835,6 +855,26 @@ PrefabInstance:
       propertyPath: m_text
       value: "\u65C5\u7A0B"
       objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontSize
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: fa9ee1622d159f542aa611fcc3183869, type: 2}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontStyle
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontSizeBase
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 7824073353986559173, guid: fa9ee1622d159f542aa611fcc3183869, type: 2}
     - target: {fileID: 3831626780856406283, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
       propertyPath: m_Name
       value: BottomItemBtn_Journey
@@ -1027,6 +1067,26 @@ PrefabInstance:
       propertyPath: m_text
       value: "\u4ED3\u5E93"
       objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontSize
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: fa9ee1622d159f542aa611fcc3183869, type: 2}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontStyle
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontSizeBase
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 7824073353986559173, guid: fa9ee1622d159f542aa611fcc3183869, type: 2}
     - target: {fileID: 3831626780856406283, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
       propertyPath: m_Name
       value: BottomItemBtn_Warehouse
@@ -1219,6 +1279,26 @@ PrefabInstance:
       propertyPath: m_text
       value: "\u5730\u56FE"
       objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontSize
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: fa9ee1622d159f542aa611fcc3183869, type: 2}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontStyle
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontSizeBase
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 7824073353986559173, guid: fa9ee1622d159f542aa611fcc3183869, type: 2}
     - target: {fileID: 3831626780856406283, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
       propertyPath: m_Name
       value: BottomItemBtn_Map
@@ -1407,6 +1487,26 @@ PrefabInstance:
       propertyPath: m_text
       value: "\u89D2\u8272\n"
       objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontSize
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: fa9ee1622d159f542aa611fcc3183869, type: 2}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontStyle
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_fontSizeBase
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 3650260336921585084, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 7824073353986559173, guid: fa9ee1622d159f542aa611fcc3183869, type: 2}
     - target: {fileID: 3831626780856406283, guid: 370170b6fc1a6fd438a54169244f3b73, type: 3}
       propertyPath: m_Name
       value: BottomItemBtn_Character

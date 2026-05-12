@@ -84,7 +84,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6502273595626760388}
-  - component: {fileID: 6104996456915819775}
   m_Layer: 0
   m_Name: CountdownUI
   m_TagString: Untagged
@@ -114,30 +113,6 @@ RectTransform:
   m_AnchoredPosition: {x: 48, y: -32}
   m_SizeDelta: {x: 160, y: 160}
   m_Pivot: {x: 0, y: 1}
---- !u!114 &6104996456915819775
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5582560157400062497}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 803094ec7243c6a44a45c401c954917b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  fillRing: {fileID: 7116268863973855968}
-  countdownLabel: {fileID: 7498084041610666176}
-  legacyCountdownLabel: {fileID: 0}
-  popTarget: {fileID: 6502273595626760388}
-  overrideFillColor: 0
-  fillColor: {r: 0.62, g: 0.62, b: 0.62, a: 0.95}
-  generateRingSpriteIfMissing: 1
-  ringTextureSize: 128
-  innerRadiusRatio: 0.7
-  popStartScale: 0.82
-  popDuration: 0.28
-  popEase: 27
 --- !u!1 &7715216604738530300
 GameObject:
   m_ObjectHideFlags: 0

@@ -26,6 +26,7 @@ namespace DoomsdayTrain2D.Runtime
 
         private EnemyMover2D enemyMover;
         private EnemyHealth2D enemyHealth;
+        private EnemyRuntimeState2D runtimeState;
         private EnemySpineVisual2D spineVisual;
         private TrainCarHealth2D targetCar;
         private TrainHealth2D cachedTrainHealth;
@@ -42,13 +43,13 @@ namespace DoomsdayTrain2D.Runtime
         {
             enemyMover = GetComponent<EnemyMover2D>();
             enemyHealth = GetComponent<EnemyHealth2D>();
+            runtimeState = GetComponent<EnemyRuntimeState2D>();
             spineVisual = GetComponent<EnemySpineVisual2D>();
         }
 
         private void Awake()
         {
             ResolveReferences();
-            SubscribeDeathEvent();
             ResolveTrainHealthIfNeeded();
         }
 
@@ -60,21 +61,18 @@ namespace DoomsdayTrain2D.Runtime
             targetCar = null;
             cachedTrainHealth = null;
             ResolveReferences();
-            SubscribeDeathEvent();
             ResolveTrainHealthIfNeeded();
         }
 
         private void OnDisable()
         {
             StopBoardingRoutine();
-            UnsubscribeDeathEvent();
             UnsubscribeAttackEvents();
         }
 
         private void OnDestroy()
         {
             StopBoardingRoutine();
-            UnsubscribeDeathEvent();
             UnsubscribeAttackEvents();
         }
 
@@ -103,6 +101,7 @@ namespace DoomsdayTrain2D.Runtime
         {
             isBoarding = true;
             targetCar = car;
+            runtimeState?.SetBoarding(car.transform);
 
             if (enemyMover != null)
             {
@@ -164,8 +163,7 @@ namespace DoomsdayTrain2D.Runtime
 
             if (enemyMover != null)
             {
-                enemyMover.SetUseParentGroundMotion(false);
-                enemyMover.enabled = false;
+                enemyMover.EnterTrainReferenceFrame();
             }
 
             Vector2 side = throwSideAxis.sqrMagnitude > 0.0001f ? throwSideAxis.normalized : Vector2.right;
@@ -195,6 +193,7 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             transform.position = end;
+            enemyMover?.EnterGroundReferenceFrame();
             spineVisual?.ApplyGroundDeathSorting();
         }
 
@@ -202,6 +201,7 @@ namespace DoomsdayTrain2D.Runtime
         {
             isBoarding = false;
             isAttacking = true;
+            runtimeState?.SetAttackingTrain(targetCar != null ? targetCar.transform : null);
             ResolveReferences();
 
             skeletonAnimation = spineVisual != null ? spineVisual.SkeletonAnimation : null;
@@ -232,11 +232,11 @@ namespace DoomsdayTrain2D.Runtime
             targetCar.TakeDamage(attackDamage);
         }
 
-        private void HandleEnemyDied(EnemyHealth2D health)
+        public bool TryHandleDeathFromCoordinator(EnemyDamageSource2D source)
         {
-            if (health == null || isThrowingOff)
+            if (isThrowingOff)
             {
-                return;
+                return true;
             }
 
             if (isBoarding)
@@ -244,16 +244,17 @@ namespace DoomsdayTrain2D.Runtime
                 isBoarding = false;
                 targetCar = null;
                 StopBoardingRoutine();
-                return;
+                return false;
             }
 
             if (!isAttacking)
             {
-                return;
+                return false;
             }
 
-            health.MarkDeathHandled();
+            enemyHealth?.MarkDeathHandled();
             StartCoroutine(ThrowOffAndDie());
+            return true;
         }
 
         private bool IsDamageEvent(string eventName)
@@ -360,25 +361,6 @@ namespace DoomsdayTrain2D.Runtime
                 || GetComponent<BoomerEnemy2D>() != null;
         }
 
-        private void SubscribeDeathEvent()
-        {
-            if (enemyHealth == null)
-            {
-                return;
-            }
-
-            enemyHealth.Died -= HandleEnemyDied;
-            enemyHealth.Died += HandleEnemyDied;
-        }
-
-        private void UnsubscribeDeathEvent()
-        {
-            if (enemyHealth != null)
-            {
-                enemyHealth.Died -= HandleEnemyDied;
-            }
-        }
-
         private void StopRigidbodySimulation()
         {
             if (!TryGetComponent(out Rigidbody2D body))
@@ -401,6 +383,11 @@ namespace DoomsdayTrain2D.Runtime
                 enemyHealth = GetComponent<EnemyHealth2D>();
             }
 
+            if (runtimeState == null)
+            {
+                runtimeState = GetComponent<EnemyRuntimeState2D>();
+            }
+
             if (spineVisual == null)
             {
                 spineVisual = GetComponent<EnemySpineVisual2D>();
@@ -414,13 +401,28 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            TrainHealth2D[] trainHealthItems = Resources.FindObjectsOfTypeAll<TrainHealth2D>();
-            for (int i = 0; i < trainHealthItems.Length; i++)
+            if (enemyMover != null)
             {
-                TrainHealth2D trainHealth = trainHealthItems[i];
-                if (trainHealth != null && trainHealth.gameObject.scene.IsValid())
+                Transform root = enemyMover.TargetTrain;
+                if (root != null)
                 {
-                    cachedTrainHealth = trainHealth;
+                    cachedTrainHealth = root.GetComponentInParent<TrainHealth2D>()
+                        ?? root.GetComponentInChildren<TrainHealth2D>(true);
+                    if (cachedTrainHealth != null)
+                    {
+                        return;
+                    }
+                }
+            }
+
+            RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
+            TrainRuntimeController2D train = refs != null ? refs.TrainController : null;
+            if (train != null)
+            {
+                cachedTrainHealth = train.GetComponentInChildren<TrainHealth2D>(true)
+                    ?? train.GetComponentInParent<TrainHealth2D>();
+                if (cachedTrainHealth != null)
+                {
                     return;
                 }
             }

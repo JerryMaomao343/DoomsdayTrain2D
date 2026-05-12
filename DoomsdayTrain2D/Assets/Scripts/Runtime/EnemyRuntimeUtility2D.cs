@@ -17,6 +17,18 @@ namespace DoomsdayTrain2D.Runtime
             return mover != null || health != null || spineVisual != null;
         }
 
+        public static EnemyRuntimeState2D FindRuntimeState(Component source)
+        {
+            if (source == null)
+            {
+                return null;
+            }
+
+            return source.GetComponent<EnemyRuntimeState2D>()
+                ?? source.GetComponentInParent<EnemyRuntimeState2D>()
+                ?? source.GetComponentInChildren<EnemyRuntimeState2D>(true);
+        }
+
         public static EnemyMover2D FindEnemyMover(Component source)
         {
             if (source == null)

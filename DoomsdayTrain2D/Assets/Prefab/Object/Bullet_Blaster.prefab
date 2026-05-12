@@ -151,7 +151,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   sweepRadius: 0.18
-  damage: 30
+  damage: 35
 --- !u!96 &3760782042167413323
 TrailRenderer:
   serializedVersion: 3

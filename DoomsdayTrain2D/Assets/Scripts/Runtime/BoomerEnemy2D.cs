@@ -7,6 +7,7 @@ namespace DoomsdayTrain2D.Runtime
     public sealed class BoomerEnemy2D : MonoBehaviour
     {
         private const string ExplosionResourcePath = "VFX/ExplosionBoomer";
+        private static GameObject cachedExplosionPrefab;
 
         [SerializeField] private EnemyMover2D enemyMover;
         [SerializeField, Min(0.01f)] private float explosionDistance = 0.8f;
@@ -16,6 +17,7 @@ namespace DoomsdayTrain2D.Runtime
 
         private bool dead;
         private EnemyHealth2D enemyHealth;
+        private EnemyRuntimeState2D runtimeState;
 
         public int ExplosionDamage => explosionDamage;
         public float ExplosionRadius => explosionRadius;
@@ -25,6 +27,7 @@ namespace DoomsdayTrain2D.Runtime
         {
             enemyMover = GetComponent<EnemyMover2D>();
             enemyHealth = GetComponent<EnemyHealth2D>();
+            runtimeState = GetComponent<EnemyRuntimeState2D>();
         }
 
         private void Awake()
@@ -36,19 +39,10 @@ namespace DoomsdayTrain2D.Runtime
         {
             dead = false;
             ResolveReferences();
-            if (enemyHealth != null)
-            {
-                enemyHealth.Died -= HandleEnemyDied;
-                enemyHealth.Died += HandleEnemyDied;
-            }
         }
 
         private void OnDisable()
         {
-            if (enemyHealth != null)
-            {
-                enemyHealth.Died -= HandleEnemyDied;
-            }
         }
 
         private void LateUpdate()
@@ -76,11 +70,22 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            dead = true;
-            enemyHealth?.MarkDeathHandled();
-            SpawnExplosionVfx();
-            ApplyExplosionDamage();
-            Destroy(gameObject);
+            if (enemyHealth != null)
+            {
+                enemyHealth.Kill(EnemyDamageSource2D.Explosion);
+            }
+            else
+            {
+                runtimeState?.SetDying(EnemyDamageSource2D.Explosion);
+                ResolveDeathFromCoordinator(EnemyDamageSource2D.Explosion);
+            }
+        }
+
+        public void ResolveDeathFromCoordinator(EnemyDamageSource2D source)
+        {
+            bool applyDamage = source != EnemyDamageSource2D.Ram
+                && !(enemyHealth != null && enemyHealth.KilledByRam);
+            ExecuteDeath(applyDamage);
         }
 
         public void ApplyExplosionDamage()
@@ -107,24 +112,19 @@ namespace DoomsdayTrain2D.Runtime
                 enemyHealth = GetComponent<EnemyHealth2D>();
             }
 
+            if (runtimeState == null)
+            {
+                runtimeState = GetComponent<EnemyRuntimeState2D>();
+            }
+
             if (explosionPrefab == null)
             {
-                explosionPrefab = Resources.Load<GameObject>(ExplosionResourcePath);
+                cachedExplosionPrefab ??= Resources.Load<GameObject>(ExplosionResourcePath);
+                explosionPrefab = cachedExplosionPrefab;
             }
         }
 
-        private void HandleEnemyDied(EnemyHealth2D _)
-        {
-            if (enemyHealth != null && enemyHealth.KilledByRam)
-            {
-                Die(applyDamage: false);
-                return;
-            }
-
-            Die();
-        }
-
-        private void Die(bool applyDamage)
+        private void ExecuteDeath(bool applyDamage)
         {
             if (dead)
             {
@@ -139,24 +139,30 @@ namespace DoomsdayTrain2D.Runtime
                 ApplyExplosionDamage();
             }
 
-            Destroy(gameObject);
+            Release();
         }
 
         private void SpawnExplosionVfx()
         {
-            GameObject prefab = explosionPrefab != null
-                ? explosionPrefab
-                : Resources.Load<GameObject>(ExplosionResourcePath);
-
-            if (prefab == null)
+            if (explosionPrefab == null)
             {
                 return;
             }
 
-            GameObject explosion = Instantiate(prefab, transform.position, Quaternion.identity);
+            GameObject explosion = RuntimeObjectPool2D.Get(explosionPrefab, transform.position, Quaternion.identity);
             if (explosion.GetComponent<GroundMotionFollower2D>() == null)
             {
                 explosion.AddComponent<GroundMotionFollower2D>();
+            }
+
+            TimedPoolRelease2D.ReleaseAfter(explosion, 2f);
+        }
+
+        private void Release()
+        {
+            if (!RuntimeObjectPool2D.Release(gameObject))
+            {
+                Destroy(gameObject);
             }
         }
     }

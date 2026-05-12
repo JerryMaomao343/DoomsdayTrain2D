@@ -140,6 +140,9 @@ GameObject:
   - component: {fileID: 3201287785544411302}
   - component: {fileID: 5115506130023555937}
   - component: {fileID: 777072050698530065}
+  - component: {fileID: 3178127501931095678}
+  - component: {fileID: 6475874832242447921}
+  - component: {fileID: 1596092625737201358}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -261,6 +264,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   enemyMover: {fileID: 3428968090571896742}
+  enemyHealth: {fileID: 0}
   skeletonAnimation: {fileID: 0}
   runAnimationName: run
   idleAnimationName: idle
@@ -284,8 +288,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc5546a2ec3de6f4a96d8b545106daec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHealth: 100
-  spineVisual: {fileID: 6141541667593597219}
+  maxHealth: 120
+  runtimeState: {fileID: 0}
+  deathCoordinator: {fileID: 0}
 --- !u!114 &5115506130023555937
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -301,7 +306,7 @@ MonoBehaviour:
   boardDistance: 2
   jumpDuration: 0.35
   jumpHeight: 0.35
-  attackDamage: 2
+  attackDamage: 1
   attackAnimationName: attack
   damageEventNames:
   - attack
@@ -329,3 +334,55 @@ MonoBehaviour:
   visibilityRenderer: {fileID: 7786804709599077506}
   padding: 1.5
   checkInterval: 0.25
+--- !u!114 &3178127501931095678
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8810741819950543310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8be9a4d0bb5ec1d49be4ddcdeeb33211, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  dropChance: 0.5
+  coinsPerDrop: 1
+  coinSpawnInterval: 0.04
+  coinFlyerPrefab: {fileID: 6074117760460065284, guid: 4286fd5e73bd3494a9ad524889bb7019, type: 3}
+  coinGeneratePrefab: {fileID: 665736245116784139, guid: 6787dfe00e095074a864edd698d9ccf2, type: 3}
+  coinSpinSprites:
+  - {fileID: -446016717, guid: 23b11f6132de2c54da0f817b78f50b4f, type: 3}
+  - {fileID: 183018829, guid: 23b11f6132de2c54da0f817b78f50b4f, type: 3}
+  - {fileID: 1883434665, guid: 23b11f6132de2c54da0f817b78f50b4f, type: 3}
+  - {fileID: -702986142, guid: 23b11f6132de2c54da0f817b78f50b4f, type: 3}
+  - {fileID: 223588771, guid: 23b11f6132de2c54da0f817b78f50b4f, type: 3}
+  - {fileID: -683077000, guid: 23b11f6132de2c54da0f817b78f50b4f, type: 3}
+  - {fileID: -217665776, guid: 23b11f6132de2c54da0f817b78f50b4f, type: 3}
+  - {fileID: 345948746, guid: 23b11f6132de2c54da0f817b78f50b4f, type: 3}
+  - {fileID: 1066148535, guid: 23b11f6132de2c54da0f817b78f50b4f, type: 3}
+--- !u!114 &6475874832242447921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8810741819950543310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8f3f1f807cbc0448bde593e3a27e675, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  initialState: 10
+--- !u!114 &1596092625737201358
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8810741819950543310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5122e99729b10754ca88177b3a852fca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

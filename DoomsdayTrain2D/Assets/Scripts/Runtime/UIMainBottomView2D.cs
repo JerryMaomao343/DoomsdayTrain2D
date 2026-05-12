@@ -16,7 +16,7 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private PilotListPanelView2D pilotPanelPrefab;
         [SerializeField] private ExpandableButtonPanel2D pilotExpandablePanel;
         [SerializeField] private PilotListPanelView2D pilotPanelView;
-        [SerializeField] private MapPanelView2D mapPanelView;
+        [SerializeField] private WorldMapPanel2D worldMapPanelView;
         [SerializeField] private CanvasGroup pilotButtonCanvasGroup;
         [SerializeField] private CanvasGroup viewButtonCanvasGroup;
         [SerializeField] private CanvasGroup mapCanvasGroup;
@@ -34,7 +34,7 @@ namespace DoomsdayTrain2D.Runtime
         public PilotListPanelView2D PilotPanelPrefab => pilotPanelPrefab;
         public ExpandableButtonPanel2D PilotExpandablePanel => pilotExpandablePanel;
         public PilotListPanelView2D PilotPanelView => pilotPanelView;
-        public MapPanelView2D MapPanelView => mapPanelView;
+        public WorldMapPanel2D WorldMapPanelView => worldMapPanelView;
         public CanvasGroup PilotButtonCanvasGroup => pilotButtonCanvasGroup;
         public CanvasGroup ViewButtonCanvasGroup => viewButtonCanvasGroup;
         public CanvasGroup MapCanvasGroup => mapCanvasGroup;
@@ -77,13 +77,13 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             pilotPanelView ??= transform.Find("UIPilotListPanel")?.GetComponent<PilotListPanelView2D>();
-            mapPanelView ??= transform.Find("UIMapPanel")?.GetComponent<MapPanelView2D>();
+            worldMapPanelView ??= transform.Find("UIWorldMapPanel")?.GetComponent<WorldMapPanel2D>();
             pilotExpandablePanel ??= pilotPanelView != null ? pilotPanelView.GetComponent<ExpandableButtonPanel2D>() : null;
             backdropButton ??= transform.Find("PanelBackdrop")?.GetComponent<Button>();
 
             pilotButtonCanvasGroup ??= pilotButton != null ? pilotButton.GetComponent<CanvasGroup>() : null;
             viewButtonCanvasGroup ??= viewButton != null ? viewButton.GetComponent<CanvasGroup>() : null;
-            mapCanvasGroup ??= mapPanelView != null ? mapPanelView.GetComponent<CanvasGroup>() : null;
+            mapCanvasGroup ??= worldMapPanelView != null ? worldMapPanelView.GetComponent<CanvasGroup>() : null;
 
             if (defaultViewIcon == null && viewButtonIcon != null)
             {

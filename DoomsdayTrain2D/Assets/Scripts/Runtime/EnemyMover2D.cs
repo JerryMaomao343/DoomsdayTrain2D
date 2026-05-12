@@ -5,7 +5,7 @@ namespace DoomsdayTrain2D.Runtime
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Collider2D))]
-    public sealed class EnemyMover2D : MonoBehaviour
+    public sealed class EnemyMover2D : MonoBehaviour, IPooledRuntimeObject2D
     {
         [SerializeField, Min(0f)] private float moveSpeed = 1.5f;
         [SerializeField] private Transform targetTrain;
@@ -31,7 +31,9 @@ namespace DoomsdayTrain2D.Runtime
             get
             {
                 ResolveReferences();
-                return gameObject.activeInHierarchy && (enemyHealth == null || !enemyHealth.IsDead);
+                return gameObject.activeInHierarchy
+                    && (enemyHealth == null || !enemyHealth.IsDead)
+                    && (runtimeState == null || runtimeState.IsTargetable);
             }
         }
         public ITrainThreatState2D TrainThreatState
@@ -76,11 +78,15 @@ namespace DoomsdayTrain2D.Runtime
         private Vector3 previousWorldPosition;
         private bool hasWorldVelocitySample;
         private EnemyHealth2D enemyHealth;
+        private EnemyRuntimeState2D runtimeState;
         private ITrainThreatState2D trainThreatState;
         private bool hasResolvedTrainThreatState;
+        private bool defaultUseParentGroundMotion;
+        private bool hasCachedMotionDefaults;
 
         private void Awake()
         {
+            CacheMotionDefaults();
             ResolveReferences();
             ResolveTargetIfNeeded();
         }
@@ -88,6 +94,7 @@ namespace DoomsdayTrain2D.Runtime
         private void OnEnable()
         {
             ResolveReferences();
+            SubscribeRuntimeState();
             ResolveTargetIfNeeded();
             previousWorldPosition = transform.position;
             WorldVelocity = Vector2.zero;
@@ -130,7 +137,7 @@ namespace DoomsdayTrain2D.Runtime
             CurrentTargetDistance = distance;
             if (distance > destroyDistance)
             {
-                Destroy(gameObject);
+                Release();
                 return;
             }
 
@@ -161,13 +168,12 @@ namespace DoomsdayTrain2D.Runtime
         public void SetTarget(Transform trainTarget)
         {
             targetTrain = trainTarget;
+            runtimeState?.SetChasing(targetTrain);
         }
 
         public void ClearTarget()
         {
-            targetTrain = null;
-            CurrentTargetDistance = float.PositiveInfinity;
-            HasReachedTarget = false;
+            ClearTarget(setIdleState: true);
         }
 
         public void SetTrainRoot(Transform value)
@@ -199,23 +205,101 @@ namespace DoomsdayTrain2D.Runtime
             destroyDistance = Mathf.Max(0.01f, distance);
         }
 
-        public void ApplyGroundMotionOnly()
+        public void OnBeforeReturnToPool()
         {
-            Vector3 previousPosition = transform.position;
-            Vector3 nextPosition = transform.position + GetGroundMotionDelta();
-            nextPosition.z = transform.position.z;
-            transform.position = nextPosition;
-            UpdateCurrentVelocity(previousPosition);
+            RestoreMotionDefaults();
+            UnsubscribeRuntimeState();
+            ClearTarget(setIdleState: false);
+            CurrentVelocity = Vector2.zero;
+            WorldVelocity = Vector2.zero;
+            hasWorldVelocitySample = false;
+            RuntimeReferenceFrameSystem2D.Clear(transform);
+        }
+
+        public void OnAfterTakeFromPool()
+        {
+            RestoreMotionDefaults();
+            enabled = true;
+            RuntimeReferenceFrameSystem2D.Clear(transform);
+            hasResolvedTrainThreatState = false;
+            ClearTarget(setIdleState: false);
+            ResolveReferences();
+            SubscribeRuntimeState();
+            ResolveTargetIfNeeded();
+            previousWorldPosition = transform.position;
+            WorldVelocity = Vector2.zero;
+            CurrentVelocity = Vector2.zero;
+            hasWorldVelocitySample = true;
+            YSort2D ySort = GetComponent<YSort2D>();
+            if (ySort != null)
+            {
+                ySort.enabled = true;
+            }
+
+            SceneYSortBootstrap2D.ConfigureEnemy(this);
+        }
+
+        public void Release()
+        {
+            if (!RuntimeObjectPool2D.Release(this))
+            {
+                Destroy(gameObject);
+            }
+        }
+
+        public void EnterGroundReferenceFrame()
+        {
+            CurrentVelocity = Vector2.zero;
+            WorldVelocity = Vector2.zero;
+            ClearTarget(setIdleState: false);
+            RuntimeReferenceFrameSystem2D.SetFrame(transform, RuntimeReferenceFrame2D.Ground);
+            enabled = false;
+        }
+
+        public void EnterTrainReferenceFrame()
+        {
+            RuntimeReferenceFrameSystem2D.Clear(transform);
+            CurrentVelocity = Vector2.zero;
+            WorldVelocity = Vector2.zero;
+            ClearTarget(setIdleState: false);
+            enabled = false;
         }
 
         private Vector3 GetGroundMotionDelta()
         {
-            if (useParentGroundMotion || !inheritGroundMotion || groundScroller == null || !groundScroller.IsMoving)
+            if (useParentGroundMotion || !inheritGroundMotion)
+            {
+                return Vector3.zero;
+            }
+
+            if (groundScroller == null)
+            {
+                groundScroller = ResolveGroundScroller();
+            }
+
+            if (groundScroller == null || !groundScroller.IsMoving)
             {
                 return Vector3.zero;
             }
 
             return groundScroller.ScrollDirection * (groundScroller.ScrollSpeed * groundMotionMultiplier * Time.deltaTime);
+        }
+
+        private void CacheMotionDefaults()
+        {
+            if (hasCachedMotionDefaults)
+            {
+                return;
+            }
+
+            defaultUseParentGroundMotion = useParentGroundMotion;
+            hasCachedMotionDefaults = true;
+        }
+
+        private void RestoreMotionDefaults()
+        {
+            CacheMotionDefaults();
+            useParentGroundMotion = defaultUseParentGroundMotion;
         }
 
         private void UpdateWaitingForTrain()
@@ -238,7 +322,15 @@ namespace DoomsdayTrain2D.Runtime
             toTrain.z = 0f;
             CurrentTargetDistance = toTrain.magnitude;
             HasReachedTarget = false;
-            targetTrain = GetVisibleCarriageTarget(root, acquireDistance);
+            Transform visibleTarget = GetVisibleCarriageTarget(root, acquireDistance);
+            if (visibleTarget != null)
+            {
+                SetTarget(visibleTarget);
+            }
+            else
+            {
+                runtimeState?.SetIdle();
+            }
         }
 
         private void UpdateCurrentVelocity(Vector3 previousPosition)
@@ -297,10 +389,62 @@ namespace DoomsdayTrain2D.Runtime
         private void ResolveReferences()
         {
             enemyHealth ??= GetComponent<EnemyHealth2D>();
+            runtimeState ??= GetComponent<EnemyRuntimeState2D>();
             if (!hasResolvedTrainThreatState)
             {
                 trainThreatState = EnemyRuntimeUtility2D.FindTrainThreatState(this);
                 hasResolvedTrainThreatState = true;
+            }
+        }
+
+        private void SubscribeRuntimeState()
+        {
+            if (runtimeState == null)
+            {
+                return;
+            }
+
+            runtimeState.RuntimeEvent -= HandleRuntimeEvent;
+            runtimeState.RuntimeEvent += HandleRuntimeEvent;
+        }
+
+        private void UnsubscribeRuntimeState()
+        {
+            if (runtimeState != null)
+            {
+                runtimeState.RuntimeEvent -= HandleRuntimeEvent;
+            }
+        }
+
+        private void HandleRuntimeEvent(EnemyRuntimeEvent2D runtimeEvent)
+        {
+            if (runtimeEvent.Type != EnemyRuntimeEventType2D.Died)
+            {
+                return;
+            }
+
+            CurrentVelocity = Vector2.zero;
+            WorldVelocity = Vector2.zero;
+            if (!EnemyRuntimeUtility2D.IsChildOfTrainCar(transform))
+            {
+                EnterGroundReferenceFrame();
+            }
+
+            EnemyRuntimeUtility2D.DisableColliders(this);
+            if (TryGetComponent(out Rigidbody2D body))
+            {
+                EnemyRuntimeUtility2D.DisableRigidbodySimulation(body);
+            }
+        }
+
+        private void ClearTarget(bool setIdleState)
+        {
+            targetTrain = null;
+            CurrentTargetDistance = float.PositiveInfinity;
+            HasReachedTarget = false;
+            if (setIdleState)
+            {
+                runtimeState?.SetIdle();
             }
         }
 
@@ -400,14 +544,16 @@ namespace DoomsdayTrain2D.Runtime
 
         private static GroundChunkScroller2D ResolveGroundScroller()
         {
-            GroundChunkScroller2D[] scrollers = Resources.FindObjectsOfTypeAll<GroundChunkScroller2D>();
-            for (int i = 0; i < scrollers.Length; i++)
+            RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
+            if (refs != null && refs.GroundScroller != null)
             {
-                GroundChunkScroller2D scroller = scrollers[i];
-                if (scroller != null && scroller.gameObject.scene.IsValid())
-                {
-                    return scroller;
-                }
+                return refs.GroundScroller;
+            }
+
+            refs = RuntimeSceneRefs2D.GetOrCreate();
+            if (refs != null && refs.GroundScroller != null)
+            {
+                return refs.GroundScroller;
             }
 
             return null;
@@ -415,14 +561,10 @@ namespace DoomsdayTrain2D.Runtime
 
         private static TrainRuntimeController2D ResolveTrainController()
         {
-            TrainRuntimeController2D[] trains = Resources.FindObjectsOfTypeAll<TrainRuntimeController2D>();
-            for (int i = 0; i < trains.Length; i++)
+            RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
+            if (refs != null && refs.TrainController != null)
             {
-                TrainRuntimeController2D train = trains[i];
-                if (train != null && train.gameObject.scene.IsValid())
-                {
-                    return train;
-                }
+                return refs.TrainController;
             }
 
             return null;

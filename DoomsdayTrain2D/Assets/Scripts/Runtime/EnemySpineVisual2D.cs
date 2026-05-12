@@ -5,9 +5,10 @@ using UnityEngine;
 namespace DoomsdayTrain2D.Runtime
 {
     [DisallowMultipleComponent]
-    public sealed class EnemySpineVisual2D : MonoBehaviour
+    public sealed class EnemySpineVisual2D : MonoBehaviour, IPooledRuntimeObject2D
     {
         [SerializeField] private EnemyMover2D enemyMover;
+        [SerializeField] private EnemyHealth2D enemyHealth;
         [SerializeField] private SkeletonAnimation skeletonAnimation;
         [SerializeField] private string runAnimationName = "run";
         [SerializeField] private string idleAnimationName = "idle";
@@ -46,6 +47,7 @@ namespace DoomsdayTrain2D.Runtime
         private void Reset()
         {
             enemyMover = GetComponent<EnemyMover2D>();
+            enemyHealth = GetComponent<EnemyHealth2D>();
             skeletonAnimation = GetComponentInChildren<SkeletonAnimation>(true);
         }
 
@@ -57,8 +59,10 @@ namespace DoomsdayTrain2D.Runtime
 
         private void OnEnable()
         {
+            StopDeathRoutine();
             dead = false;
             ResolveReferences();
+            SubscribeHealthEvents();
             CacheVisualTransform();
             CacheFlashMaterials();
             RestoreNormalMaterials();
@@ -70,6 +74,8 @@ namespace DoomsdayTrain2D.Runtime
 
         private void OnDisable()
         {
+            StopDeathRoutine();
+            UnsubscribeHealthEvents();
             RestoreNormalMaterials();
             SetSkeletonColor(Color.white);
         }
@@ -83,7 +89,6 @@ namespace DoomsdayTrain2D.Runtime
         {
             if (dead)
             {
-                enemyMover?.ApplyGroundMotionOnly();
                 return;
             }
 
@@ -119,7 +124,7 @@ namespace DoomsdayTrain2D.Runtime
 
         public void PlayHitFlash()
         {
-            if (dead || skeletonAnimation == null)
+            if (dead || skeletonAnimation == null || !isActiveAndEnabled || !gameObject.activeInHierarchy)
             {
                 return;
             }
@@ -139,12 +144,13 @@ namespace DoomsdayTrain2D.Runtime
 
         public void PlayDeathAndDestroy(bool lowerGroundDeathSorting)
         {
-            if (dead)
+            if (dead || !isActiveAndEnabled || !gameObject.activeInHierarchy)
             {
                 return;
             }
 
             dead = true;
+            enemyHealth?.MarkDeathHandled();
             if (flashRoutine != null)
             {
                 StopCoroutine(flashRoutine);
@@ -158,7 +164,6 @@ namespace DoomsdayTrain2D.Runtime
                 ApplyGroundDeathSorting();
             }
 
-            DisableHitAndMove();
             manualAnimationControl = false;
             PlayAnimation(deathAnimationName, false);
 
@@ -213,6 +218,11 @@ namespace DoomsdayTrain2D.Runtime
             if (enemyMover == null)
             {
                 enemyMover = GetComponent<EnemyMover2D>();
+            }
+
+            if (enemyHealth == null)
+            {
+                enemyHealth = GetComponent<EnemyHealth2D>();
             }
 
             if (skeletonAnimation == null)
@@ -290,21 +300,96 @@ namespace DoomsdayTrain2D.Runtime
         private IEnumerator DestroyAfterDelay()
         {
             yield return new WaitForSeconds(deathFallbackDuration);
-            Destroy(gameObject);
+            deathRoutine = null;
+            ReleaseEnemyRoot();
         }
 
-        private void DisableHitAndMove()
+        public void OnBeforeReturnToPool()
         {
+            StopDeathRoutine();
+            UnsubscribeHealthEvents();
+            RestoreNormalMaterials();
+            SetSkeletonColor(Color.white);
+        }
+
+        public void OnAfterTakeFromPool()
+        {
+            dead = false;
+            ResolveReferences();
+            SubscribeHealthEvents();
             if (enemyMover != null)
             {
-                enemyMover.enabled = false;
+                enemyMover.enabled = true;
             }
 
-            EnemyRuntimeUtility2D.DisableColliders(this);
+            EnableHitAndMove();
+            RestoreNormalMaterials();
+            SetSkeletonColor(Color.white);
+        }
 
-            if (TryGetComponent(out Rigidbody2D body))
+        private void SubscribeHealthEvents()
+        {
+            if (enemyHealth == null)
             {
-                EnemyRuntimeUtility2D.DisableRigidbodySimulation(body);
+                return;
+            }
+
+            enemyHealth.Damaged -= HandleDamaged;
+            enemyHealth.Damaged += HandleDamaged;
+        }
+
+        private void UnsubscribeHealthEvents()
+        {
+            if (enemyHealth != null)
+            {
+                enemyHealth.Damaged -= HandleDamaged;
+            }
+        }
+
+        private void HandleDamaged(EnemyHealth2D health, int amount, EnemyDamageSource2D source)
+        {
+            if (amount > 0)
+            {
+                PlayHitFlash();
+            }
+        }
+
+        private void ReleaseEnemyRoot()
+        {
+            GameObject root = enemyMover != null ? enemyMover.gameObject : gameObject;
+            if (!RuntimeObjectPool2D.Release(root))
+            {
+                Destroy(root);
+            }
+        }
+
+        private void EnableHitAndMove()
+        {
+            EnemyMover2D rootMover = GetComponentInParent<EnemyMover2D>(true);
+            Collider2D[] colliders = rootMover != null
+                ? rootMover.GetComponentsInChildren<Collider2D>(true)
+                : GetComponentsInChildren<Collider2D>(true);
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                if (colliders[i] != null)
+                {
+                    colliders[i].enabled = true;
+                }
+            }
+
+            Rigidbody2D body = rootMover != null ? rootMover.GetComponentInChildren<Rigidbody2D>(true) : GetComponentInParent<Rigidbody2D>(true);
+            if (body != null)
+            {
+                body.simulated = true;
+            }
+        }
+
+        private void StopDeathRoutine()
+        {
+            if (deathRoutine != null)
+            {
+                StopCoroutine(deathRoutine);
+                deathRoutine = null;
             }
         }
 

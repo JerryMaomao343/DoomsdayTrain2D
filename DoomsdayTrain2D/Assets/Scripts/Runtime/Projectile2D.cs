@@ -4,7 +4,7 @@ namespace DoomsdayTrain2D.Runtime
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Collider2D))]
-    public sealed class Projectile2D : MonoBehaviour
+    public sealed class Projectile2D : MonoBehaviour, IPooledRuntimeObject2D
     {
         [SerializeField, Min(0.01f)] private float speed = 12f;
         [SerializeField, Min(0.01f)] private float maxLifetime = 4f;
@@ -24,6 +24,8 @@ namespace DoomsdayTrain2D.Runtime
         private bool hasHit;
         private Collider2D ownCollider;
         private RaycastHit2D[] sweepHits;
+        private TrailRenderer[] trailRenderers;
+        private ParticleSystem[] particleSystems;
 
         public float Speed => speed;
         public Vector2 Direction => direction;
@@ -42,6 +44,7 @@ namespace DoomsdayTrain2D.Runtime
         private void OnEnable()
         {
             ApplyRenderSorting();
+            ClearTrailsAndParticles();
         }
 
         private void OnValidate()
@@ -61,7 +64,7 @@ namespace DoomsdayTrain2D.Runtime
             Vector2 nextPosition = previousPosition + direction * (speed * Time.deltaTime);
             if (TryHitEnemy(previousPosition, nextPosition))
             {
-                Destroy(gameObject);
+                Release();
                 return;
             }
 
@@ -70,7 +73,7 @@ namespace DoomsdayTrain2D.Runtime
             if (Time.time - spawnTime >= maxLifetime
                 || Vector3.Distance(startPosition, transform.position) >= maxTravelDistance)
             {
-                Destroy(gameObject);
+                Release();
             }
         }
 
@@ -80,6 +83,7 @@ namespace DoomsdayTrain2D.Runtime
             startPosition = transform.position;
             spawnTime = Time.time;
             initialized = true;
+            hasHit = false;
 
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
@@ -104,7 +108,7 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             DamageEnemy(enemy);
-            Destroy(gameObject);
+            Release();
         }
 
         private bool TryHitEnemy(Vector2 previousPosition, Vector2 nextPosition)
@@ -171,11 +175,38 @@ namespace DoomsdayTrain2D.Runtime
             EnemyHealth2D health = EnemyRuntimeUtility2D.FindEnemyHealth(enemy);
             if (health != null)
             {
-                health.TakeDamage(damage);
+                health.TakeDamage(damage, EnemyDamageSource2D.Projectile);
             }
             else
             {
-                Destroy(enemy.gameObject);
+                if (!RuntimeObjectPool2D.Release(enemy.gameObject))
+                {
+                    Destroy(enemy.gameObject);
+                }
+            }
+        }
+
+        public void OnBeforeReturnToPool()
+        {
+            hasHit = true;
+            ClearTrailsAndParticles();
+        }
+
+        public void OnAfterTakeFromPool()
+        {
+            ResolveReferences();
+            initialized = false;
+            hasHit = false;
+            startPosition = transform.position;
+            spawnTime = Time.time;
+            ClearTrailsAndParticles();
+        }
+
+        private void Release()
+        {
+            if (!RuntimeObjectPool2D.Release(this))
+            {
+                Destroy(gameObject);
             }
         }
 
@@ -210,11 +241,54 @@ namespace DoomsdayTrain2D.Runtime
             {
                 sweepHits = new RaycastHit2D[8];
             }
+
+            if (trailRenderers == null)
+            {
+                trailRenderers = GetComponentsInChildren<TrailRenderer>(true);
+            }
+
+            if (particleSystems == null)
+            {
+                particleSystems = GetComponentsInChildren<ParticleSystem>(true);
+            }
         }
 
         private int GetEffectiveHitLayerMask()
         {
             return hitLayerMask.value != 0 ? hitLayerMask.value : Physics2D.AllLayers;
+        }
+
+        private void ClearTrailsAndParticles()
+        {
+            ResolveReferences();
+            if (trailRenderers != null)
+            {
+                for (int i = 0; i < trailRenderers.Length; i++)
+                {
+                    TrailRenderer trail = trailRenderers[i];
+                    if (trail == null)
+                    {
+                        continue;
+                    }
+
+                    trail.Clear();
+                }
+            }
+
+            if (particleSystems != null)
+            {
+                for (int i = 0; i < particleSystems.Length; i++)
+                {
+                    ParticleSystem particleSystem = particleSystems[i];
+                    if (particleSystem == null)
+                    {
+                        continue;
+                    }
+
+                    particleSystem.Clear(withChildren: true);
+                    particleSystem.Play(withChildren: true);
+                }
+            }
         }
     }
 }

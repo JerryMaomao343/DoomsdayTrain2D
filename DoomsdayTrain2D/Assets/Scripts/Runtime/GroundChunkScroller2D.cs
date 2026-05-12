@@ -55,6 +55,7 @@ namespace DoomsdayTrain2D.Runtime
 
         private void Awake()
         {
+            RuntimeSceneRefs2D.Register(this);
             AutoDiscoverChunkReferences();
             configuredScrollSpeed = Mathf.Max(0f, scrollSpeed);
             CacheAnchor();

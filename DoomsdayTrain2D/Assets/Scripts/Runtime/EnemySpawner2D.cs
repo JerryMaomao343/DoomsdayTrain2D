@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -19,8 +18,6 @@ namespace DoomsdayTrain2D.Runtime
         }
 
         [SerializeField] private EnemySpawnOption[] enemyTypes = Array.Empty<EnemySpawnOption>();
-        [HideInInspector, SerializeField] private EnemyMover2D enemyPrefab;
-        [HideInInspector, SerializeField] private EnemyMover2D[] enemyPrefabs = Array.Empty<EnemyMover2D>();
         [FormerlySerializedAs("maxAlive")]
         [SerializeField, Min(0)] private int initialCount = 12;
         [FormerlySerializedAs("lineLength")]
@@ -39,14 +36,12 @@ namespace DoomsdayTrain2D.Runtime
 
         private void Start()
         {
-            MigrateLegacyEnemyPrefabs();
             ResolveReferences();
             SpawnInitialEnemies();
         }
 
         private void OnValidate()
         {
-            MigrateLegacyEnemyPrefabs();
             initialCount = Mathf.Max(0, initialCount);
             length = Mathf.Max(0.01f, length);
             width = Mathf.Max(0.01f, width);
@@ -66,21 +61,26 @@ namespace DoomsdayTrain2D.Runtime
         private void SpawnInitialEnemies()
         {
             ResolveReferences();
-            if (!HasEnemyPrefab())
+            if (!HasWeightedEnemyPrefab())
             {
                 return;
             }
 
             for (int i = 0; i < initialCount; i++)
             {
-                EnemyMover2D prefab = GetRandomEnemyPrefab();
+                EnemyMover2D prefab = GetRandomWeightedEnemyPrefab();
                 if (prefab == null)
                 {
                     continue;
                 }
 
-                EnemyMover2D enemy = Instantiate(prefab, transform);
-                enemy.transform.position = GetRandomPointInArea();
+                Vector3 spawnPosition = GetRandomPointInArea();
+                EnemyMover2D enemy = RuntimeObjectPool2D.Get(prefab, spawnPosition, Quaternion.identity, transform);
+                if (enemy == null)
+                {
+                    continue;
+                }
+
                 enemy.SetTrainRoot(trainTarget);
                 enemy.SetGroundScroller(groundScroller);
                 enemy.SetUseParentGroundMotion(useParentGroundMotion);
@@ -119,16 +119,6 @@ namespace DoomsdayTrain2D.Runtime
         private Vector3 GetAxisB()
         {
             return isoAxisB.sqrMagnitude < 0.0001f ? DefaultIsoAxisB.normalized : isoAxisB.normalized;
-        }
-
-        private bool HasEnemyPrefab()
-        {
-            return HasWeightedEnemyPrefab();
-        }
-
-        private EnemyMover2D GetRandomEnemyPrefab()
-        {
-            return GetRandomWeightedEnemyPrefab();
         }
 
         private bool HasWeightedEnemyPrefab()
@@ -192,65 +182,14 @@ namespace DoomsdayTrain2D.Runtime
             return null;
         }
 
-        private void MigrateLegacyEnemyPrefabs()
-        {
-            if (HasWeightedEnemyPrefab())
-            {
-                return;
-            }
-
-            List<EnemySpawnOption> migratedOptions = new();
-            if (enemyPrefab != null)
-            {
-                migratedOptions.Add(new EnemySpawnOption
-                {
-                    prefab = enemyPrefab,
-                    ratio = 1f
-                });
-            }
-
-            if (enemyPrefabs != null)
-            {
-                for (int i = 0; i < enemyPrefabs.Length; i++)
-                {
-                    EnemyMover2D prefab = enemyPrefabs[i];
-                    if (prefab == null || ContainsPrefab(migratedOptions, prefab))
-                    {
-                        continue;
-                    }
-
-                    migratedOptions.Add(new EnemySpawnOption
-                    {
-                        prefab = prefab,
-                        ratio = 1f
-                    });
-                }
-            }
-
-            if (migratedOptions.Count > 0)
-            {
-                enemyTypes = migratedOptions.ToArray();
-            }
-        }
-
-        private static bool ContainsPrefab(List<EnemySpawnOption> options, EnemyMover2D prefab)
-        {
-            for (int i = 0; i < options.Count; i++)
-            {
-                if (options[i] != null && options[i].prefab == prefab)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         private void ResolveReferences()
         {
+            RuntimeSceneRefs2D sceneRefs = RuntimeSceneRefs2D.Existing;
             if (autoResolveTrain && trainTarget == null)
             {
-                TrainRuntimeController2D train = FindObjectOfType<TrainRuntimeController2D>(true);
+                TrainRuntimeController2D train = sceneRefs != null && sceneRefs.TrainController != null
+                    ? sceneRefs.TrainController
+                    : null;
                 if (train != null)
                 {
                     trainTarget = train.transform;
@@ -264,7 +203,9 @@ namespace DoomsdayTrain2D.Runtime
 
             if (autoResolveGroundScroller && groundScroller == null)
             {
-                groundScroller = FindObjectOfType<GroundChunkScroller2D>(true);
+                groundScroller = sceneRefs != null && sceneRefs.GroundScroller != null
+                    ? sceneRefs.GroundScroller
+                    : null;
             }
         }
     }

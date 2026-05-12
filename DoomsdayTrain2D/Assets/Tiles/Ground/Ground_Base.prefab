@@ -87,6 +87,36 @@ Tilemap:
   m_GameObject: {fileID: 8254481866805689922}
   m_Enabled: 1
   m_Tiles:
+  - first: {x: 3, y: -4, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 6
+      m_TileSpriteIndex: 6
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1
+  - first: {x: 4, y: -4, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 7
+      m_TileSpriteIndex: 7
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1
+  - first: {x: 5, y: -4, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 8
+      m_TileSpriteIndex: 8
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1
   - first: {x: 3, y: -3, z: 0}
     second:
       serializedVersion: 2
@@ -112,6 +142,36 @@ Tilemap:
       serializedVersion: 2
       m_TileIndex: 2
       m_TileSpriteIndex: 1
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1
+  - first: {x: 6, y: -1, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 3
+      m_TileSpriteIndex: 3
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1
+  - first: {x: 8, y: -1, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 5
+      m_TileSpriteIndex: 5
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1
+  - first: {x: 10, y: -1, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 4
+      m_TileSpriteIndex: 4
       m_TileMatrixIndex: 0
       m_TileColorIndex: 0
       m_TileObjectToInstantiateIndex: 65535
@@ -155,6 +215,18 @@ Tilemap:
     m_Data: {fileID: 11400000, guid: 3f4da16d7cb513d4c9212cc60f49cded, type: 2}
   - m_RefCount: 1
     m_Data: {fileID: 11400000, guid: 61b4050233dc56a47a6514cc0140eda0, type: 2}
+  - m_RefCount: 1
+    m_Data: {fileID: 11400000, guid: e736e58f8be9dbf4f8f0f131f17758d7, type: 2}
+  - m_RefCount: 1
+    m_Data: {fileID: 11400000, guid: 7a2d6a628b046f1499aade0a19a5adbb, type: 2}
+  - m_RefCount: 1
+    m_Data: {fileID: 11400000, guid: 1b69ad426e561794cbdcf1c588ca648d, type: 2}
+  - m_RefCount: 1
+    m_Data: {fileID: 11400000, guid: 57cba7b3d25c6964db88e7a5665b1180, type: 2}
+  - m_RefCount: 1
+    m_Data: {fileID: 11400000, guid: 428b830d448a6734c9ea4d21cc1d98a2, type: 2}
+  - m_RefCount: 1
+    m_Data: {fileID: 11400000, guid: 8157ebe273e8a9b4bb4797e18bebc86c, type: 2}
   m_TileSpriteArray:
   - m_RefCount: 4
     m_Data: {fileID: 21300000, guid: d79abbaf795e7614ab4d2b6d2a6c1ca9, type: 3}
@@ -162,8 +234,20 @@ Tilemap:
     m_Data: {fileID: 21300000, guid: 7b0acacdcc006f049b6effd4e4bfe2f5, type: 3}
   - m_RefCount: 1
     m_Data: {fileID: 21300000, guid: e7822d3dc9a8d0b4bb45599996ed0f79, type: 3}
+  - m_RefCount: 1
+    m_Data: {fileID: 21300000, guid: a5a89f19695051149ae9efea1cd23ca8, type: 3}
+  - m_RefCount: 1
+    m_Data: {fileID: 21300000, guid: 1c2e9d44f62620b4bab90812395942ce, type: 3}
+  - m_RefCount: 1
+    m_Data: {fileID: 21300000, guid: d835efc1c367b9146a3eeee9ab707860, type: 3}
+  - m_RefCount: 1
+    m_Data: {fileID: 21300000, guid: dde3bb3b262c4ab386b709e25be06afa, type: 3}
+  - m_RefCount: 1
+    m_Data: {fileID: 21300000, guid: 87ade2d7d21549f786af4b2c4cda0d58, type: 3}
+  - m_RefCount: 1
+    m_Data: {fileID: 21300000, guid: 9e01994bc695408f8a27f3ea0cbd2bfe, type: 3}
   m_TileMatrixArray:
-  - m_RefCount: 6
+  - m_RefCount: 12
     m_Data:
       e00: 1
       e01: 0
@@ -182,13 +266,13 @@ Tilemap:
       e32: 0
       e33: 1
   m_TileColorArray:
-  - m_RefCount: 6
+  - m_RefCount: 12
     m_Data: {r: 1, g: 1, b: 1, a: 1}
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Origin: {x: 3, y: -3, z: 0}
-  m_Size: {x: 8, y: 4, z: 1}
+  m_Origin: {x: 3, y: -4, z: 0}
+  m_Size: {x: 8, y: 5, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}
   m_TileOrientation: 0
   m_TileOrientationMatrix:
@@ -247,7 +331,7 @@ TilemapRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 316482911
-  m_SortingLayer: 0
+  m_SortingLayer: -3
   m_SortingOrder: 0
   m_ChunkSize: {x: 32, y: 32, z: 32}
   m_ChunkCullingBounds: {x: 1.3398438, y: 0.41992188, z: 0}
@@ -257,7 +341,7 @@ TilemapRenderer:
   m_Mode: 0
   m_DetectChunkCullingBounds: 0
   m_MaskInteraction: 0
---- !u!114 &1601947353980194676
+--- !u!114 &4403529139131673327
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

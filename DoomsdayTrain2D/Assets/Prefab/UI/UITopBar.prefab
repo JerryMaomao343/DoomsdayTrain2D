@@ -316,9 +316,13 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 6057624108226252474}
     m_Modifications:
+    - target: {fileID: 3139606168076812257, guid: 1048b5690148b684b96a874bd0493479, type: 3}
+      propertyPath: m_text
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5099134541043243842, guid: 1048b5690148b684b96a874bd0493479, type: 3}
       propertyPath: m_Name
-      value: NumberBarItem
+      value: NumberBarItem_Coin
       objectReference: {fileID: 0}
     - target: {fileID: 6939700862287972726, guid: 1048b5690148b684b96a874bd0493479, type: 3}
       propertyPath: m_Pivot.x
@@ -403,8 +407,52 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5099134541043243842, guid: 1048b5690148b684b96a874bd0493479, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6307431534837619882}
   m_SourcePrefab: {fileID: 100100000, guid: 1048b5690148b684b96a874bd0493479, type: 3}
+--- !u!114 &3397738530348206689 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3139606168076812257, guid: 1048b5690148b684b96a874bd0493479, type: 3}
+  m_PrefabInstance: {fileID: 339228045062174080}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!1 &4789276685579677378 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5099134541043243842, guid: 1048b5690148b684b96a874bd0493479, type: 3}
+  m_PrefabInstance: {fileID: 339228045062174080}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6307431534837619882
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4789276685579677378}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 916b72135dde7a842aef0007347eab0b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  valueText: {fileID: 3397738530348206689}
+  iconImage: {fileID: 5163885598954628193}
+--- !u!114 &5163885598954628193 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4835986991012499937, guid: 1048b5690148b684b96a874bd0493479, type: 3}
+  m_PrefabInstance: {fileID: 339228045062174080}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!224 &7276668242723241206 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 6939700862287972726, guid: 1048b5690148b684b96a874bd0493479, type: 3}
@@ -440,7 +488,7 @@ PrefabInstance:
       objectReference: {fileID: 21300000, guid: 8fe66f08ce1c04c41baebb35b6bd0147, type: 3}
     - target: {fileID: 5099134541043243842, guid: 1048b5690148b684b96a874bd0493479, type: 3}
       propertyPath: m_Name
-      value: NumberBarItem (1)
+      value: NumberBarItem_Diamond
       objectReference: {fileID: 0}
     - target: {fileID: 6939700862287972726, guid: 1048b5690148b684b96a874bd0493479, type: 3}
       propertyPath: m_Pivot.x
@@ -634,7 +682,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7100816030857275832, guid: 6ec52584ff7ece549b7045138f009cc8, type: 3}
       propertyPath: m_Name
-      value: FillBarItem (2)
+      value: FillBarItem_Water
       objectReference: {fileID: 0}
     - target: {fileID: 7445586926525932315, guid: 6ec52584ff7ece549b7045138f009cc8, type: 3}
       propertyPath: m_Sprite
@@ -740,7 +788,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7100816030857275832, guid: 6ec52584ff7ece549b7045138f009cc8, type: 3}
       propertyPath: m_Name
-      value: FillBarItem
+      value: FillBarItem_Food
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -854,7 +902,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7100816030857275832, guid: 6ec52584ff7ece549b7045138f009cc8, type: 3}
       propertyPath: m_Name
-      value: FillBarItem (1)
+      value: FillBarItem_Electic
       objectReference: {fileID: 0}
     - target: {fileID: 7445586926525932315, guid: 6ec52584ff7ece549b7045138f009cc8, type: 3}
       propertyPath: m_Sprite

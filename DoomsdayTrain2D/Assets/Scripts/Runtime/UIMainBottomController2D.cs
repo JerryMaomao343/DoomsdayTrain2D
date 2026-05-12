@@ -18,15 +18,6 @@ namespace DoomsdayTrain2D.Runtime
             Map
         }
 
-        [Serializable]
-        private sealed class BottomItem
-        {
-            public BottomPage page;
-            public Button button;
-            public Graphic selectedBackground;
-            [NonSerialized] public Tween tween;
-        }
-
         [Header("Layout")]
         [SerializeField] private Vector2 pilotPanelOffset = Vector2.zero;
 
@@ -42,36 +33,48 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private BottomPage defaultPage = BottomPage.Journey;
         [SerializeField, Min(0.01f)] private float selectionFadeDuration = 0.16f;
         [SerializeField] private Ease selectionFadeEase = Ease.OutCubic;
-        [SerializeField] private BottomItem[] bottomItems = Array.Empty<BottomItem>();
 
         [Header("Panel Prefabs")]
-        [SerializeField] private MapPanelView2D mapPanelPrefab;
+        [SerializeField] private WorldMapPanel2D worldMapPanelPrefab;
+        [SerializeField] private UIInformationBanner2D informationBannerPrefab;
+        [SerializeField] private UILocationConfirmPanel2D locationConfirmPanelPrefab;
+        [SerializeField] private GameObject stationButtonPrefab;
+        [SerializeField] private GameObject stationPanelPrefab;
+        [SerializeField] private Sprite stationCloseIcon;
+        [SerializeField] private string stationOpenLabel = "\u9A7B\u5730";
+        [SerializeField] private string stationCloseLabel = "\u9000\u51FA";
+        [Header("Travel")]
+        [SerializeField] private GroundChunkContentController2D groundContentController;
 
         public event Action<BottomPage> PageSelected;
 
         private UIMainBottomView2D view;
         private Canvas ownerCanvas;
+        private UIRoot2D uiRoot;
+        private UIWindowManager2D windowManager;
+        private UIOverlayManager2D overlayManager;
+        private UIOverlayPresenter2D overlayPresenter;
+        private UIWorldMapWindow2D mapWindow;
+        private UIBottomNavigation2D bottomNavigation;
+        private UIPilotPanelLauncher2D pilotPanelLauncher;
+        private UIStationDockController2D stationDock;
         private TrainRuntimeController2D trainController;
-        private PilotListPanelView2D runtimePilotPanelView;
-        private ExpandableButtonPanel2D runtimePilotExpandablePanel;
-        private MapPanelView2D runtimeMapPanelView;
-        private CanvasGroup runtimeMapCanvasGroup;
         private Transform bottomBarRoot;
-        private Tween pilotPanelTween;
-        private Tween mapTween;
         private Tween pilotButtonTween;
         private Tween viewButtonTween;
         private bool pilotOpen;
         private bool mapOpen;
+        private bool stationOpen;
         private bool initialized;
         private bool subscribedToObservationState;
+        private bool subscribedToTravelState;
+        private bool subscribedToTrainState;
         private BottomPage currentPage;
 
         public BottomPage CurrentPage => currentPage;
 
         private void Reset()
         {
-            AutoBindBottomItems();
         }
 
         private void Awake()
@@ -88,25 +91,29 @@ namespace DoomsdayTrain2D.Runtime
         {
             if (initialized)
             {
-                AutoBindBottomItems();
+                BindBottomNavigation();
                 SetSelectedPage(currentPage, animate: false, notify: false);
             }
         }
 
         private void OnValidate()
         {
-            AutoBindBottomItems();
         }
 
         private void OnDestroy()
         {
-            pilotPanelTween?.Kill();
-            mapTween?.Kill();
             pilotButtonTween?.Kill();
             viewButtonTween?.Kill();
-            KillBottomTweens();
+            if (bottomNavigation != null)
+            {
+                bottomNavigation.PageClicked -= HandleBottomItemClicked;
+                bottomNavigation.PageSelected -= RaisePageSelected;
+                bottomNavigation.Dispose();
+            }
+
             UnsubscribeObservationState();
-            UnbindBottomItems();
+            UnsubscribeTravelState();
+            UnsubscribeTrainState();
         }
 
         public void SelectWarehouse()
@@ -150,14 +157,27 @@ namespace DoomsdayTrain2D.Runtime
 
             view = GetComponent<UIMainBottomView2D>();
             ownerCanvas = GetComponentInParent<Canvas>();
-            trainController = FindObjectOfType<TrainRuntimeController2D>(true);
+            uiRoot = UIRoot2D.GetOrCreate(ownerCanvas);
+            EnsureUiManagers();
+            RuntimeSceneRefs2D sceneRefs = RuntimeSceneRefs2D.Instance;
+            trainController = sceneRefs.TrainController != null
+                ? sceneRefs.TrainController
+                : FindObjectOfType<TrainRuntimeController2D>(true);
+            groundContentController ??= sceneRefs.GroundContentController != null
+                ? sceneRefs.GroundContentController
+                : FindObjectOfType<GroundChunkContentController2D>(true);
 
             PrepareView();
+            EnsureFeatureControllers();
+            MoveBottomBarToNavigationLayer();
             BindButtons();
-            BindBottomItems();
+            BindBottomNavigation();
             SubscribeObservationState();
+            SubscribeTravelState();
+            SubscribeTrainState();
             RefreshViewButtonVisualState();
             SetSelectedPage(defaultPage, animate: false, notify: true);
+            HideStationUi(instant: true, destroyButton: true);
 
             initialized = true;
         }
@@ -169,10 +189,10 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            SetCanvasGroupVisible(view.PilotButtonCanvasGroup, true);
-            SetCanvasGroupVisible(view.ViewButtonCanvasGroup, true);
+            UITransitionUtility2D.SetCanvasGroupVisible(view.PilotButtonCanvasGroup, true);
+            UITransitionUtility2D.SetCanvasGroupVisible(view.ViewButtonCanvasGroup, true);
 
-            if (view.PilotExpandablePanel != null && runtimePilotExpandablePanel != view.PilotExpandablePanel)
+            if (view.PilotExpandablePanel != null)
             {
                 view.PilotExpandablePanel.gameObject.SetActive(false);
             }
@@ -184,21 +204,122 @@ namespace DoomsdayTrain2D.Runtime
                 view.MapCanvasGroup.blocksRaycasts = false;
             }
 
-            if (view.MapPanelView != null)
+            if (view.WorldMapPanelView != null)
             {
-                view.MapPanelView.gameObject.SetActive(false);
-                view.MapPanelView.SetLocationsInteractable(false);
+                view.WorldMapPanelView.gameObject.SetActive(false);
             }
 
-            if (mapPanelPrefab == null)
+            if (worldMapPanelPrefab == null)
             {
-                mapPanelPrefab = view.MapPanelView;
+                worldMapPanelPrefab = view.WorldMapPanelView;
             }
 
             if (view.BackdropButton != null)
             {
                 view.BackdropButton.gameObject.SetActive(false);
             }
+
+            stationButtonPrefab ??= LoadOptionalPrefab("Assets/Prefab/UI/UIStationBtn.prefab");
+            stationPanelPrefab ??= LoadOptionalPrefab("Assets/Prefab/UI/UIStationPanel.prefab");
+            if (stationCloseIcon == null)
+            {
+                stationCloseIcon = LoadOptionalAsset<Sprite>("Assets/Sprites/UI/Close.png") ?? Resources.Load<Sprite>("UI/Close");
+            }
+        }
+
+        private void EnsureUiManagers()
+        {
+            if (uiRoot == null)
+            {
+                return;
+            }
+
+            windowManager = uiRoot.GetComponent<UIWindowManager2D>();
+            if (windowManager == null)
+            {
+                windowManager = uiRoot.gameObject.AddComponent<UIWindowManager2D>();
+            }
+
+            overlayManager = uiRoot.GetComponent<UIOverlayManager2D>();
+            if (overlayManager == null)
+            {
+                overlayManager = uiRoot.gameObject.AddComponent<UIOverlayManager2D>();
+            }
+        }
+
+        private void EnsureFeatureControllers()
+        {
+            overlayPresenter ??= uiRoot != null ? uiRoot.GetComponent<UIOverlayPresenter2D>() : null;
+            if (overlayPresenter == null && uiRoot != null)
+            {
+                overlayPresenter = uiRoot.gameObject.AddComponent<UIOverlayPresenter2D>();
+            }
+
+            if (overlayPresenter != null)
+            {
+                overlayPresenter.Configure(
+                    informationBannerPrefab,
+                    locationConfirmPanelPrefab,
+                    ownerCanvas,
+                    uiRoot,
+                    overlayManager);
+                overlayPresenter.EnsureAll();
+            }
+
+            mapWindow ??= GetComponent<UIWorldMapWindow2D>();
+            if (mapWindow == null)
+            {
+                mapWindow = gameObject.AddComponent<UIWorldMapWindow2D>();
+            }
+
+            mapWindow.SetPrefab(worldMapPanelPrefab != null ? worldMapPanelPrefab : view?.WorldMapPanelView);
+            mapWindow.SetFadeDuration(mapFadeDuration);
+            mapWindow.SetOverlayPresenter(overlayPresenter);
+
+            pilotPanelLauncher ??= GetComponent<UIPilotPanelLauncher2D>();
+            if (pilotPanelLauncher == null)
+            {
+                pilotPanelLauncher = gameObject.AddComponent<UIPilotPanelLauncher2D>();
+            }
+
+            pilotPanelLauncher.Configure(
+                view?.PilotPanelPrefab,
+                view?.PilotPanelView,
+                pilotPanelOffset,
+                panelOpenDuration,
+                panelCloseDuration,
+                HandleMapClicked);
+
+            stationDock ??= GetComponent<UIStationDockController2D>();
+            if (stationDock == null)
+            {
+                stationDock = gameObject.AddComponent<UIStationDockController2D>();
+            }
+
+            stationDock.Configure(
+                stationButtonPrefab,
+                stationPanelPrefab,
+                stationCloseIcon,
+                stationOpenLabel,
+                stationCloseLabel,
+                ResolveNavigationLayerHost(),
+                HandleStationOpenChanged);
+        }
+
+        private void BindBottomNavigation()
+        {
+            bottomNavigation ??= GetComponent<UIBottomNavigation2D>();
+            if (bottomNavigation == null)
+            {
+                bottomNavigation = gameObject.AddComponent<UIBottomNavigation2D>();
+            }
+
+            bottomNavigation.Configure(selectionFadeDuration, selectionFadeEase);
+            bottomNavigation.PageClicked -= HandleBottomItemClicked;
+            bottomNavigation.PageSelected -= RaisePageSelected;
+            bottomNavigation.PageClicked += HandleBottomItemClicked;
+            bottomNavigation.PageSelected += RaisePageSelected;
+            bottomNavigation.Bind(ResolveBottomBarRoot());
         }
 
         private void BindButtons()
@@ -212,39 +333,6 @@ namespace DoomsdayTrain2D.Runtime
             RebindButton(view.ViewButton, HandleViewButtonClicked);
             RebindButton(view.BackdropButton, HandleBackdropClicked);
 
-            if (view.MapPanelView != null)
-            {
-                RebindButton(view.MapPanelView.CloseButton, HandleMapCloseClicked);
-            }
-        }
-
-        private void BindBottomItems()
-        {
-            AutoBindBottomItems();
-            for (int i = 0; i < bottomItems.Length; i++)
-            {
-                BottomItem item = bottomItems[i];
-                if (item?.button == null)
-                {
-                    continue;
-                }
-
-                BottomPage page = item.page;
-                item.button.onClick.RemoveListener(() => HandleBottomItemClicked(page));
-                item.button.onClick.AddListener(() => HandleBottomItemClicked(page));
-            }
-        }
-
-        private void UnbindBottomItems()
-        {
-            for (int i = 0; i < bottomItems.Length; i++)
-            {
-                BottomItem item = bottomItems[i];
-                if (item?.button != null)
-                {
-                    item.button.onClick.RemoveAllListeners();
-                }
-            }
         }
 
         private void SubscribeObservationState()
@@ -267,6 +355,76 @@ namespace DoomsdayTrain2D.Runtime
 
             trainController.ObservationStateChanged -= HandleObservationStateChanged;
             subscribedToObservationState = false;
+        }
+
+        private void SubscribeTravelState()
+        {
+            if (subscribedToTravelState || groundContentController == null)
+            {
+                return;
+            }
+
+            groundContentController.TravelStateChanged += HandleTravelStateChanged;
+            subscribedToTravelState = true;
+        }
+
+        private void UnsubscribeTravelState()
+        {
+            if (!subscribedToTravelState || groundContentController == null)
+            {
+                return;
+            }
+
+            groundContentController.TravelStateChanged -= HandleTravelStateChanged;
+            subscribedToTravelState = false;
+        }
+
+        private void SubscribeTrainState()
+        {
+            RuntimeSceneRefs2D sceneRefs = RuntimeSceneRefs2D.Existing;
+            trainController ??= sceneRefs != null && sceneRefs.TrainController != null
+                ? sceneRefs.TrainController
+                : FindObjectOfType<TrainRuntimeController2D>(true);
+            if (subscribedToTrainState || trainController == null)
+            {
+                return;
+            }
+
+            trainController.TravelStarted += HandleTrainTravelStarted;
+            trainController.DestinationArrivalCompleted += HandleDestinationArrivalCompleted;
+            subscribedToTrainState = true;
+        }
+
+        private void UnsubscribeTrainState()
+        {
+            if (!subscribedToTrainState || trainController == null)
+            {
+                return;
+            }
+
+            trainController.TravelStarted -= HandleTrainTravelStarted;
+            trainController.DestinationArrivalCompleted -= HandleDestinationArrivalCompleted;
+            subscribedToTrainState = false;
+        }
+
+        private void HandleTravelStateChanged()
+        {
+            RefreshMapLocations();
+        }
+
+        private void HandleTrainTravelStarted()
+        {
+            HideStationUi(instant: true, destroyButton: true);
+        }
+
+        private void HandleDestinationArrivalCompleted()
+        {
+            if (!initialized)
+            {
+                Initialize();
+            }
+
+            RefreshStationUiForCurrentDestination();
         }
 
         private void HandleObservationStateChanged(bool _)
@@ -312,25 +470,22 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
+            if (stationOpen)
+            {
+                CloseStationPanel(instant: false);
+                return;
+            }
+
             if (pilotOpen)
             {
                 ClosePilotPanel(instant: false);
             }
         }
 
-        private void HandleBrakeClicked()
-        {
-            trainController?.Brake();
-        }
-
-        private void HandleContinueClicked()
-        {
-            trainController?.Resume();
-        }
-
         private void HandleMapClicked()
         {
             ClosePilotPanel(instant: true);
+            CloseStationPanel(instant: true);
             trainController?.ExitObservation();
             OpenMapPanel();
         }
@@ -354,25 +509,22 @@ namespace DoomsdayTrain2D.Runtime
 
         private void OpenPilotPanel()
         {
-            EnsurePilotPanelInstance();
-            if (runtimePilotExpandablePanel == null || view?.PilotButton == null)
+            EnsureFeatureControllers();
+            if (pilotPanelLauncher == null || view?.PilotButton == null)
             {
                 return;
             }
 
             CloseMapPanel(instant: true);
             trainController?.ExitObservation();
+            CloseStationPanel(instant: true);
 
-            pilotPanelTween?.Kill();
-            runtimePilotExpandablePanel.gameObject.SetActive(true);
-            pilotPanelTween = runtimePilotExpandablePanel.OpenFrom(
+            pilotPanelLauncher.Open(
                 view.PilotButton.transform as RectTransform,
                 ownerCanvas,
-                pilotPanelOffset,
-                panelOpenDuration,
-                GetSourcePilotPanelWidth());
+                view.PanelHost != null ? view.PanelHost : transform as RectTransform);
 
-            SetCanvasGroupVisible(view.PilotButtonCanvasGroup, false);
+            UITransitionUtility2D.SetCanvasGroupVisible(view.PilotButtonCanvasGroup, false);
             SetBackdropVisible(true);
             pilotOpen = true;
             RefreshViewButtonVisualState();
@@ -380,59 +532,91 @@ namespace DoomsdayTrain2D.Runtime
 
         private void ClosePilotPanel(bool instant)
         {
-            if (runtimePilotExpandablePanel == null)
+            if (pilotPanelLauncher == null || !pilotPanelLauncher.IsOpen)
             {
                 pilotOpen = false;
                 SetBackdropVisible(mapOpen);
                 return;
             }
 
-            pilotPanelTween?.Kill();
-            pilotPanelTween = runtimePilotExpandablePanel.Close(instant, panelCloseDuration, () =>
+            pilotPanelLauncher.Close(instant, () =>
             {
-                SetCanvasGroupVisible(view.PilotButtonCanvasGroup, true);
-                DestroyRuntimePilotPanel();
+                UITransitionUtility2D.SetCanvasGroupVisible(view.PilotButtonCanvasGroup, true);
             });
 
             if (instant)
             {
-                SetCanvasGroupVisible(view.PilotButtonCanvasGroup, true);
-                DestroyRuntimePilotPanel();
+                UITransitionUtility2D.SetCanvasGroupVisible(view.PilotButtonCanvasGroup, true);
             }
 
             pilotOpen = false;
             SetBackdropVisible(mapOpen);
         }
 
-        private void OpenMapPanel()
+        private void RefreshStationUiForCurrentDestination()
         {
-            EnsureMapPanelInstance();
-            if (runtimeMapPanelView == null || runtimeMapCanvasGroup == null)
+            RuntimeSceneRefs2D sceneRefs = RuntimeSceneRefs2D.Existing;
+            groundContentController ??= sceneRefs != null && sceneRefs.GroundContentController != null
+                ? sceneRefs.GroundContentController
+                : FindObjectOfType<GroundChunkContentController2D>(true);
+            if (groundContentController == null)
             {
                 return;
             }
 
-            mapTween?.Kill();
-            runtimeMapPanelView.gameObject.SetActive(true);
-            runtimeMapCanvasGroup.alpha = 0f;
-            runtimeMapCanvasGroup.interactable = true;
-            runtimeMapCanvasGroup.blocksRaycasts = true;
+            bool hasStation = !string.IsNullOrWhiteSpace(groundContentController.LastAppliedDestinationDisplayName);
+            if (!hasStation)
+            {
+                HideStationUi(instant: true, destroyButton: true);
+                return;
+            }
+
+            EnsureFeatureControllers();
+            stationDock?.ShowButton(instant: false);
+            stationOpen = stationDock != null && stationDock.IsOpen;
+            SetBackdropVisible(mapOpen || pilotOpen || stationOpen);
+        }
+
+        private void CloseStationPanel(bool instant)
+        {
+            stationDock?.ClosePanel(instant);
+            stationOpen = false;
+            SetBackdropVisible(mapOpen || pilotOpen);
+        }
+
+        private void HideStationUi(bool instant, bool destroyButton)
+        {
+            stationDock?.HideAll(instant, destroyButton);
+            stationOpen = false;
+            SetBackdropVisible(mapOpen || pilotOpen);
+        }
+
+        private void HandleStationOpenChanged()
+        {
+            stationOpen = stationDock != null && stationDock.IsOpen;
+            SetBackdropVisible(mapOpen || pilotOpen || stationOpen);
+        }
+
+        private void OpenMapPanel()
+        {
+            EnsureFeatureControllers();
+            if (mapWindow == null)
+            {
+                return;
+            }
+
+            mapWindow.Open(
+                ResolveScreenLayerHost(),
+                groundContentController,
+                trainController);
             SetRootButtonsVisible(false);
             SetBackdropVisible(true);
-
-            mapTween = DOTween.To(
-                    () => runtimeMapCanvasGroup.alpha,
-                    value => runtimeMapCanvasGroup.alpha = value,
-                    1f,
-                    mapFadeDuration)
-                .SetEase(Ease.OutCubic);
-
             mapOpen = true;
         }
 
         private void CloseMapPanel(bool instant)
         {
-            if (runtimeMapPanelView == null || runtimeMapCanvasGroup == null)
+            if (mapWindow == null || !mapWindow.IsOpen)
             {
                 mapOpen = false;
                 SetRootButtonsVisible(true);
@@ -440,86 +624,21 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            mapTween?.Kill();
-            if (instant)
-            {
-                runtimeMapCanvasGroup.alpha = 0f;
-                runtimeMapCanvasGroup.interactable = false;
-                runtimeMapCanvasGroup.blocksRaycasts = false;
-                runtimeMapPanelView.gameObject.SetActive(false);
-                SetRootButtonsVisible(true);
-                mapOpen = false;
-                SetBackdropVisible(pilotOpen);
-                return;
-            }
-
-            mapTween = DOTween.To(
-                    () => runtimeMapCanvasGroup.alpha,
-                    value => runtimeMapCanvasGroup.alpha = value,
-                    0f,
-                    mapFadeDuration)
-                .SetEase(Ease.InCubic)
-                .OnComplete(() =>
-                {
-                    if (runtimeMapCanvasGroup == null || runtimeMapPanelView == null)
-                    {
-                        return;
-                    }
-
-                    runtimeMapCanvasGroup.interactable = false;
-                    runtimeMapCanvasGroup.blocksRaycasts = false;
-                    runtimeMapPanelView.gameObject.SetActive(false);
-                    SetRootButtonsVisible(true);
-                    SetBackdropVisible(pilotOpen);
-                });
-
+            mapWindow.Close(instant);
+            SetRootButtonsVisible(true);
+            SetBackdropVisible(pilotOpen);
             mapOpen = false;
         }
 
         private void SetSelectedPage(BottomPage page, bool animate, bool notify)
         {
             currentPage = page;
-
-            for (int i = 0; i < bottomItems.Length; i++)
-            {
-                BottomItem item = bottomItems[i];
-                if (item == null)
-                {
-                    continue;
-                }
-
-                SetItemSelected(item, item.page == currentPage, animate);
-            }
-
-            if (notify)
-            {
-                PageSelected?.Invoke(currentPage);
-            }
+            bottomNavigation?.SetSelectedPage(page, animate, notify);
         }
 
-        private void SetItemSelected(BottomItem item, bool selected, bool animate)
+        private void RaisePageSelected(BottomPage page)
         {
-            if (item.selectedBackground == null)
-            {
-                return;
-            }
-
-            item.tween?.Kill();
-            float targetAlpha = selected ? 1f : 0f;
-            if (!animate || !Application.isPlaying)
-            {
-                SetGraphicAlpha(item.selectedBackground, targetAlpha);
-                return;
-            }
-
-            Graphic selectedBackground = item.selectedBackground;
-            item.tween = DOTween
-                .To(
-                    () => selectedBackground.color.a,
-                    value => SetGraphicAlpha(selectedBackground, value),
-                    targetAlpha,
-                    selectionFadeDuration)
-                .SetEase(selectionFadeEase);
+            PageSelected?.Invoke(page);
         }
 
         private void RefreshViewButtonVisualState()
@@ -547,108 +666,25 @@ namespace DoomsdayTrain2D.Runtime
             }
         }
 
-        private void EnsurePilotPanelInstance()
+        private void RefreshMapLocations()
         {
-            if (runtimePilotPanelView != null && runtimePilotExpandablePanel != null)
+            if (mapWindow == null || mapWindow.Panel == null)
             {
                 return;
             }
 
-            PilotListPanelView2D sourcePanel = view != null && view.PilotPanelPrefab != null
-                ? view.PilotPanelPrefab
-                : view?.PilotPanelView;
-
-            if (sourcePanel == null)
+            RuntimeSceneRefs2D sceneRefs = RuntimeSceneRefs2D.Existing;
+            groundContentController ??= sceneRefs != null && sceneRefs.GroundContentController != null
+                ? sceneRefs.GroundContentController
+                : FindObjectOfType<GroundChunkContentController2D>(true);
+            if (!subscribedToTravelState)
             {
-                runtimePilotPanelView = null;
-                runtimePilotExpandablePanel = null;
-                return;
+                SubscribeTravelState();
             }
 
-            RectTransform host = view.PanelHost != null ? view.PanelHost : transform as RectTransform;
-            runtimePilotPanelView = Instantiate(sourcePanel, host);
-            runtimePilotPanelView.name = "UIPilotListPanel_Runtime";
-
-            runtimePilotExpandablePanel = runtimePilotPanelView.GetComponent<ExpandableButtonPanel2D>();
-            runtimePilotPanelView.gameObject.SetActive(false);
-            if (view.PilotPanelView != null)
-            {
-                view.PilotPanelView.gameObject.SetActive(false);
-            }
-
-            RebindButton(runtimePilotPanelView.BrakeButton, HandleBrakeClicked);
-            RebindButton(runtimePilotPanelView.ContinueButton, HandleContinueClicked);
-            RebindButton(runtimePilotPanelView.MapButton, HandleMapClicked);
-        }
-
-        private void EnsureMapPanelInstance()
-        {
-            if (runtimeMapPanelView != null && runtimeMapCanvasGroup != null)
-            {
-                return;
-            }
-
-            MapPanelView2D sourcePanel = mapPanelPrefab != null
-                ? mapPanelPrefab
-                : view?.MapPanelView;
-
-            if (sourcePanel == null)
-            {
-                runtimeMapPanelView = null;
-                runtimeMapCanvasGroup = null;
-                return;
-            }
-
-            RectTransform host = ResolveMapPanelHost();
-            runtimeMapPanelView = Instantiate(sourcePanel, host);
-            runtimeMapPanelView.name = "UIMapPanel_Runtime";
-            PlaceMapPanelBelowBottomBar();
-            runtimeMapCanvasGroup = runtimeMapPanelView.GetComponent<CanvasGroup>();
-            if (runtimeMapCanvasGroup == null)
-            {
-                runtimeMapCanvasGroup = runtimeMapPanelView.gameObject.AddComponent<CanvasGroup>();
-            }
-
-            runtimeMapPanelView.gameObject.SetActive(false);
-            runtimeMapCanvasGroup.alpha = 0f;
-            runtimeMapCanvasGroup.interactable = false;
-            runtimeMapCanvasGroup.blocksRaycasts = false;
-            runtimeMapPanelView.SetLocationsInteractable(false);
-            if (runtimeMapPanelView.CloseButton != null)
-            {
-                RebindButton(runtimeMapPanelView.CloseButton, HandleMapCloseClicked);
-            }
-        }
-
-        private void DestroyRuntimePilotPanel()
-        {
-            if (runtimePilotPanelView != null)
-            {
-                Destroy(runtimePilotPanelView.gameObject);
-            }
-
-            runtimePilotPanelView = null;
-            runtimePilotExpandablePanel = null;
-        }
-
-        private float GetSourcePilotPanelWidth()
-        {
-            RectTransform sourceRect = null;
-            if (view?.PilotPanelPrefab != null)
-            {
-                sourceRect = view.PilotPanelPrefab.transform as RectTransform;
-            }
-            else if (view?.PilotPanelView != null)
-            {
-                sourceRect = view.PilotPanelView.transform as RectTransform;
-            }
-
-            if (sourceRect == null)
-            {
-                return -1f;
-            }
-
-            return sourceRect.rect.width > 0f ? sourceRect.rect.width : sourceRect.sizeDelta.x;
+            mapWindow.Refresh(
+                groundContentController,
+                trainController);
         }
 
         private void SetRootButtonsVisible(bool visible)
@@ -658,8 +694,9 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            SetCanvasGroupVisible(view.PilotButtonCanvasGroup, visible && !pilotOpen);
-            SetCanvasGroupVisible(view.ViewButtonCanvasGroup, visible);
+            UITransitionUtility2D.SetCanvasGroupVisible(view.PilotButtonCanvasGroup, visible && !pilotOpen);
+            UITransitionUtility2D.SetCanvasGroupVisible(view.ViewButtonCanvasGroup, visible);
+            stationDock?.SetRootVisible(visible);
         }
 
         private void SetBackdropVisible(bool visible)
@@ -700,64 +737,20 @@ namespace DoomsdayTrain2D.Runtime
                 .Append(rectTransform.DOScale(1f, buttonBounceDownDuration).SetEase(Ease.OutCubic));
         }
 
-        private void AutoBindBottomItems()
-        {
-            Transform bottomBar = ResolveBottomBarRoot();
-            if (bottomBar == null)
-            {
-                return;
-            }
-
-            bottomItems = new[]
-            {
-                CreateBottomItem(bottomBar, BottomPage.Warehouse, "BottomItemBtn_Warehouse"),
-                CreateBottomItem(bottomBar, BottomPage.Character, "BottomItemBtn_Character"),
-                CreateBottomItem(bottomBar, BottomPage.Journey, "BottomItemBtn_Journey"),
-                CreateBottomItem(bottomBar, BottomPage.Home, "BottomItemBtn_Home"),
-                CreateBottomItem(bottomBar, BottomPage.Map, "BottomItemBtn_Map")
-            };
-        }
-
-        private BottomItem CreateBottomItem(Transform bottomBar, BottomPage page, string childName)
-        {
-            Transform child = bottomBar.Find(childName);
-            if (child == null)
-            {
-                return new BottomItem { page = page };
-            }
-
-            return new BottomItem
-            {
-                page = page,
-                button = child.GetComponent<Button>(),
-                selectedBackground = ResolveSelectionGraphic(child)
-            };
-        }
-
-        private static Graphic ResolveSelectionGraphic(Transform itemRoot)
-        {
-            Transform selectionTransform = itemRoot.Find("SelectedBackground");
-            if (selectionTransform != null && selectionTransform.TryGetComponent(out Graphic selectionGraphic))
-            {
-                return selectionGraphic;
-            }
-
-            return itemRoot.GetComponent<Graphic>();
-        }
-
-        private void KillBottomTweens()
-        {
-            for (int i = 0; i < bottomItems.Length; i++)
-            {
-                bottomItems[i]?.tween?.Kill();
-            }
-        }
-
         private Transform ResolveBottomBarRoot()
         {
             if (bottomBarRoot != null)
             {
                 return bottomBarRoot;
+            }
+
+            if (uiRoot != null && uiRoot.NavigationLayer != null)
+            {
+                bottomBarRoot = uiRoot.NavigationLayer.Find("UIBottomBar");
+                if (bottomBarRoot != null)
+                {
+                    return bottomBarRoot;
+                }
             }
 
             bottomBarRoot = transform.Find("UIBottomBar");
@@ -772,6 +765,42 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             return bottomBarRoot;
+        }
+
+        private void MoveBottomBarToNavigationLayer()
+        {
+            if (uiRoot == null)
+            {
+                return;
+            }
+
+            Transform bottomBar = ResolveBottomBarRoot();
+            RectTransform navigationLayer = uiRoot.NavigationLayer;
+            if (bottomBar != null && navigationLayer != null && bottomBar.parent != navigationLayer)
+            {
+                bottomBar.SetParent(navigationLayer, false);
+                bottomBar.SetAsLastSibling();
+            }
+        }
+
+        private RectTransform ResolveScreenLayerHost()
+        {
+            if (uiRoot != null)
+            {
+                return uiRoot.ScreenLayer;
+            }
+
+            return ResolveMapPanelHost();
+        }
+
+        private RectTransform ResolveNavigationLayerHost()
+        {
+            if (uiRoot != null)
+            {
+                return uiRoot.NavigationLayer;
+            }
+
+            return ResolveMapPanelHost();
         }
 
         private RectTransform ResolveMapPanelHost()
@@ -790,43 +819,6 @@ namespace DoomsdayTrain2D.Runtime
             return transform as RectTransform;
         }
 
-        private void PlaceMapPanelBelowBottomBar()
-        {
-            if (runtimeMapPanelView == null)
-            {
-                return;
-            }
-
-            Transform mapTransform = runtimeMapPanelView.transform;
-            Transform bottomBar = ResolveBottomBarRoot();
-            if (bottomBar != null && bottomBar.parent == mapTransform.parent)
-            {
-                mapTransform.SetSiblingIndex(bottomBar.GetSiblingIndex());
-                return;
-            }
-
-            mapTransform.SetAsLastSibling();
-        }
-
-        private static void SetCanvasGroupVisible(CanvasGroup canvasGroup, bool visible)
-        {
-            if (canvasGroup == null)
-            {
-                return;
-            }
-
-            canvasGroup.alpha = visible ? 1f : 0f;
-            canvasGroup.interactable = visible;
-            canvasGroup.blocksRaycasts = visible;
-        }
-
-        private static void SetGraphicAlpha(Graphic graphic, float alpha)
-        {
-            Color color = graphic.color;
-            color.a = alpha;
-            graphic.color = color;
-        }
-
         private static void RebindButton(Button button, UnityAction action)
         {
             if (button == null || action == null)
@@ -836,6 +828,24 @@ namespace DoomsdayTrain2D.Runtime
 
             button.onClick.RemoveListener(action);
             button.onClick.AddListener(action);
+        }
+
+        private static GameObject LoadOptionalPrefab(string assetPath)
+        {
+#if UNITY_EDITOR
+            return UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+#else
+            return null;
+#endif
+        }
+
+        private static T LoadOptionalAsset<T>(string assetPath) where T : UnityEngine.Object
+        {
+#if UNITY_EDITOR
+            return UnityEditor.AssetDatabase.LoadAssetAtPath<T>(assetPath);
+#else
+            return null;
+#endif
         }
     }
 }

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doomsday Train Prototype</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <section class="table" aria-label="火车棋盘">
+      <aside class="upgrade-rail" aria-label="强化插槽">
+        <div class="upgrade-track">
+          <div class="upgrade-slot" data-slot="0"></div>
+          <div class="upgrade-slot" data-slot="1"></div>
+          <div class="upgrade-slot" data-slot="2"></div>
+          <div class="upgrade-slot" data-slot="3"></div>
+        </div>
+      </aside>
+      <div class="play-area" id="playArea">
+      <div class="board" id="board">
+        <div class="lap-notice" id="lapNotice" hidden></div>
+        <div class="center-rig">
+          <div class="slot-machine" aria-label="老虎机">
+            <div class="engine-plaque">引擎功率</div>
+            <div class="reel"><span id="reel0">1</span></div>
+            <div class="reel"><span id="reel1">1</span></div>
+            <div class="reel"><span id="reel2">1</span></div>
+          </div>
+          <div class="multiplier" id="multiplier">1x</div>
+        </div>
+        <div class="lever-stack">
+          <div class="score-stat" id="scoreStat">
+            <span>积分</span>
+            <b id="score">0</b>
+          </div>
+          <div class="score-card-stack" id="scoreCardStack" aria-hidden="true"></div>
+          <div class="resource-row">
+            <div class="stat gold" id="goldStat">
+              <span><img class="resource-icon" src="image/Coin.png" alt="金币"></span>
+              <b id="gold">10</b>
+            </div>
+            <div class="stat resource" id="resourceStat">
+              <span><img class="resource-icon" src="image/Resources.png" alt="资源"></span>
+              <b id="resource">20</b>
+            </div>
+          </div>
+          <div class="lever-wrap">
+            <div class="lever-copy">
+              <div class="lever-title">推动发车</div>
+              <div class="lever-cost"><small><img class="resource-icon small" src="image/Coin.png" alt="金币"></small><b id="leverCost">5</b></div>
+            </div>
+            <button class="lever" id="spinLever" type="button" aria-label="上推发车拉杆">
+              <span class="lever-track"></span>
+              <span class="lever-stick" id="leverStick"><span class="lever-knob"></span></span>
+            </button>
+          </div>
+          <button class="btn" id="resetBtn">重置</button>
+        </div>
+        <div class="train" id="train" aria-label="火车棋子"></div>
+        <div class="omen-stacks">
+          <section class="omen-stack gospel-stack">
+            <div class="omen-stack-cards" id="gospelCardStack"></div>
+          </section>
+          <section class="omen-stack disaster-stack">
+            <div class="omen-stack-cards" id="disasterCardStack"></div>
+          </section>
+        </div>
+      </div>
+      <aside class="side">
+        <section class="panel compact-log collapsed" id="logPanel">
+        <button class="title log-toggle" id="logToggle" type="button" aria-expanded="false">ROUND LOG</button>
+        <div class="log" id="log"></div>
+        </section>
+      </aside>
+      </div>
+      <section class="land-event-panel" id="landEventPanel" hidden>
+        <button class="btn event-close" id="eventCloseBtn">返回</button>
+        <div class="event-section" id="serviceSection"></div>
+        <div class="event-section" id="shopSection"></div>
+        <div class="event-section score-card-section" id="scoreCardSection"></div>
+      </section>
+      <div class="event-resource-row" id="eventResourceRow" hidden>
+        <div class="stat gold" id="eventGoldStat">
+          <span><img class="resource-icon" src="image/Coin.png" alt="金币"></span>
+          <b id="eventGold">10</b>
+        </div>
+        <div class="stat resource" id="eventResourceStat">
+          <span><img class="resource-icon" src="image/Resources.png" alt="资源"></span>
+          <b id="eventResource">20</b>
+        </div>
+      </div>
+      <div class="confirm-overlay" id="confirmOverlay" hidden>
+        <div class="confirm-box">
+          <p id="confirmMessage">若进行此操作，金币将不足以推进列车</p>
+          <div class="confirm-actions">
+            <button class="btn" id="confirmCancel" type="button">取消</button>
+            <button class="btn confirm-ok" id="confirmOk" type="button">确认</button>
+          </div>
+        </div>
+      </div>
+      <div class="game-over-overlay" id="gameOverOverlay" hidden>
+        <div class="game-over-box">
+          <div class="game-over-kicker">列车停摆</div>
+          <h1>旅途终止</h1>
+          <p id="gameOverReason">粮食耗尽，列车无法继续前进。</p>
+          <button class="btn game-over-retry" id="retryBtn" type="button">重试</button>
+        </div>
+      </div>
+      <div class="item-popover" id="itemPopover" hidden></div>
+    </section>
+  </main>
+
+    <script src="game.js"></script>
+</body>
+</html>

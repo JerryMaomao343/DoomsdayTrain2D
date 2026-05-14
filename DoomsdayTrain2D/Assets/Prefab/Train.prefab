@@ -242,6 +242,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8090958650629490250}
     m_Modifications:
+    - target: {fileID: 4379167445005959858, guid: 2d5b98e99b3b4884a99979a61759aad3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9998876
+      objectReference: {fileID: 0}
+    - target: {fileID: 4379167445005959858, guid: 2d5b98e99b3b4884a99979a61759aad3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.015000225
+      objectReference: {fileID: 0}
+    - target: {fileID: 4379167445005959858, guid: 2d5b98e99b3b4884a99979a61759aad3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 1.719
+      objectReference: {fileID: 0}
     - target: {fileID: 4477631910218173074, guid: 2d5b98e99b3b4884a99979a61759aad3, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.86

@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__unity-mcp__Unity_ManageScene",
+      "Bash(cd /d D:\\\\Project\\\\doomsdaytrain\\\\DoomsdayTrain2D)",
+      "Bash(dir /B)",
+      "mcp__unity-mcp__Unity_GetConsoleLogs",
+      "mcp__unity-mcp__Unity_RunCommand",
+      "Skill(unity-mcp-skill)"
+    ]
+  }
+}

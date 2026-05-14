@@ -109,7 +109,7 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            body.velocity = Vector2.zero;
+            body.linearVelocity = Vector2.zero;
             body.angularVelocity = 0f;
         }
 

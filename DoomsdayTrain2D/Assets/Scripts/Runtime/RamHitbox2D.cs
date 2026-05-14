@@ -45,7 +45,7 @@ namespace DoomsdayTrain2D.Runtime
                     layerMask = enemyLayerMask,
                     useTriggers = true
                 };
-                hitCount = ramCollider2D.OverlapCollider(filter, overlapHits);
+                hitCount = ramCollider2D.Overlap(filter, overlapHits);
             }
             else if (ramCollider3D != null && ramCollider3D.enabled)
             {

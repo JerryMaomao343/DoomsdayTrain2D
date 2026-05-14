@@ -58,7 +58,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.6037736, g: 0.54643905, b: 0.45852616, a: 1}
+  m_Color: {r: 0.4056604, g: 0.34747988, b: 0.26214847, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -320,6 +320,10 @@ PrefabInstance:
       propertyPath: m_text
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3139606168076812257, guid: 1048b5690148b684b96a874bd0493479, type: 3}
+      propertyPath: 'm_ActiveFontFeatures.Array.data[0]'
+      value: 1801810542
+      objectReference: {fileID: 0}
     - target: {fileID: 5099134541043243842, guid: 1048b5690148b684b96a874bd0493479, type: 3}
       propertyPath: m_Name
       value: NumberBarItem_Coin
@@ -466,6 +470,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 6057624108226252474}
     m_Modifications:
+    - target: {fileID: 3139606168076812257, guid: 1048b5690148b684b96a874bd0493479, type: 3}
+      propertyPath: 'm_ActiveFontFeatures.Array.data[0]'
+      value: 1801810542
+      objectReference: {fileID: 0}
     - target: {fileID: 4391900432229646359, guid: 1048b5690148b684b96a874bd0493479, type: 3}
       propertyPath: m_SizeDelta.x
       value: 66.0404
@@ -588,6 +596,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 6057624108226252474}
     m_Modifications:
+    - target: {fileID: 1142496464786476315, guid: 6ec52584ff7ece549b7045138f009cc8, type: 3}
+      propertyPath: 'm_ActiveFontFeatures.Array.data[0]'
+      value: 1801810542
+      objectReference: {fileID: 0}
     - target: {fileID: 4203789128786369041, guid: 6ec52584ff7ece549b7045138f009cc8, type: 3}
       propertyPath: m_Color.b
       value: 0.9960785
@@ -706,6 +718,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 6057624108226252474}
     m_Modifications:
+    - target: {fileID: 1142496464786476315, guid: 6ec52584ff7ece549b7045138f009cc8, type: 3}
+      propertyPath: 'm_ActiveFontFeatures.Array.data[0]'
+      value: 1801810542
+      objectReference: {fileID: 0}
     - target: {fileID: 4901654160397482892, guid: 6ec52584ff7ece549b7045138f009cc8, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -808,6 +824,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 6057624108226252474}
     m_Modifications:
+    - target: {fileID: 1142496464786476315, guid: 6ec52584ff7ece549b7045138f009cc8, type: 3}
+      propertyPath: 'm_ActiveFontFeatures.Array.data[0]'
+      value: 1801810542
+      objectReference: {fileID: 0}
     - target: {fileID: 4203789128786369041, guid: 6ec52584ff7ece549b7045138f009cc8, type: 3}
       propertyPath: m_Color.b
       value: 0.16862746

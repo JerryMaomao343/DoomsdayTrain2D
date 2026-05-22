@@ -30,7 +30,7 @@ namespace DoomsdayTrain2D.Runtime
             GroundChunkTravelBanner2D announcer = contentRoot.GetComponent<GroundChunkTravelBanner2D>();
             if (announcer == null)
             {
-                announcer = contentRoot.AddComponent<GroundChunkTravelBanner2D>();
+                return;
             }
 
             announcer.destinationName = destinationDisplayName.Trim();
@@ -39,32 +39,33 @@ namespace DoomsdayTrain2D.Runtime
             announcer.ConfigureTriggers();
         }
 
-        public void Show(TriggerKind kind)
+        public bool Show(TriggerKind kind)
         {
             if (string.IsNullOrWhiteSpace(destinationName))
             {
-                return;
+                return false;
             }
 
             if (kind == TriggerKind.Enter)
             {
                 if (enterShown)
                 {
-                    return;
+                    return false;
                 }
 
                 enterShown = true;
                 ResolveBanner()?.ShowMessage(string.Format(enterMessageFormat, destinationName));
-                return;
+                return true;
             }
 
             if (exitShown)
             {
-                return;
+                return false;
             }
 
             exitShown = true;
             ResolveBanner()?.ShowMessage(string.Format(exitMessageFormat, destinationName));
+            return true;
         }
 
         private void ConfigureTriggers()
@@ -96,14 +97,6 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             triggerCollider.isTrigger = true;
-            Rigidbody body = triggerCollider.GetComponent<Rigidbody>();
-            if (body == null)
-            {
-                body = triggerCollider.gameObject.AddComponent<Rigidbody>();
-            }
-
-            body.isKinematic = true;
-            body.useGravity = false;
 
             if (triggerCollider is BoxCollider boxCollider)
             {
@@ -119,20 +112,11 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             triggerCollider.isTrigger = true;
-            Rigidbody2D body = triggerCollider.GetComponent<Rigidbody2D>();
-            if (body == null)
-            {
-                body = triggerCollider.gameObject.AddComponent<Rigidbody2D>();
-            }
-
-            body.bodyType = RigidbodyType2D.Kinematic;
-            body.gravityScale = 0f;
-            body.simulated = true;
 
             GroundChunkTravelBannerTrigger2D trigger = triggerCollider.GetComponent<GroundChunkTravelBannerTrigger2D>();
             if (trigger == null)
             {
-                trigger = triggerCollider.gameObject.AddComponent<GroundChunkTravelBannerTrigger2D>();
+                return;
             }
 
             trigger.Configure(this, triggerKind);
@@ -157,7 +141,7 @@ namespace DoomsdayTrain2D.Runtime
             BoxCollider2D boxCollider2D = generated.GetComponent<BoxCollider2D>();
             if (boxCollider2D == null)
             {
-                boxCollider2D = generated.gameObject.AddComponent<BoxCollider2D>();
+                return;
             }
 
             boxCollider2D.isTrigger = true;

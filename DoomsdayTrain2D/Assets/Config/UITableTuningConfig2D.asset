@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 639f6d66f4fd7224cb7aedd4d5e9d427, type: 3}
+  m_Name: UITableTuningConfig2D
+  m_EditorClassIdentifier: DoomsdayTrain2D.Runtime::DoomsdayTrain2D.Runtime.UITableTuningConfig2D
+  itemScale: 1
+  itemGap: {x: 0, y: 0}
+  pieceOffset: {x: 0, y: 42}
+  boardPadding: {x: 260, y: 260}
+  horizontalEdgePadding: 24
+  stepMoveDuration: 0.22
+  stepLiftDuration: 0.075
+  liftDistance: 24
+  followStepDuration: 0.16
+  landingPunchScale: {x: 0.12, y: 0.12, z: 0}
+  landedFlashDuration: 0.18
+  landedFlashColor: {r: 1, g: 0.96, b: 0.72, a: 1}
+  minValue: 0
+  maxValue: 3
+  firstReelDuration: 0.48
+  resultStepInterval: 1
+  textRollTickInterval: 0.055
+  textRollOffset: 42
+  panelPopDuration: 0.16
+  reelCueIntervalRatio: 0.5
+  panelPopScale: {x: 0.08, y: 0.08, z: 0}
+  reelCuePunchScale: {x: 0.12, y: 0.12, z: 0}
+  reelSwayRotation: {x: 0, y: 0, z: 16}
+  multiplierPulseScale: {x: 0.25, y: 0.25, z: 0}
+  stopPunchScale: {x: 0.35, y: 0.35, z: 0}
+  multiplierBubbleHorizontalRange: {x: 70, y: 150}
+  multiplierBubbleVerticalRange: {x: -36, y: 58}
+  multiplierBubbleLifeExtension: 0.3
+  multiplierApplyDelay: 0.5
+  duplicateMultiplierBubbleColor: {r: 1, g: 0.85, b: 0.35, a: 0.98}
+  tripleMultiplierBubbleColor: {r: 1, g: 0.65, b: 0.25, a: 0.98}

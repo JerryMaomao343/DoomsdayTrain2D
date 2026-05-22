@@ -85,7 +85,6 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             motionTween?.Kill();
-            groundScroller.Resume();
             RuntimeAudioSystem2D.SetRailwayMoving(true);
             TravelStarted?.Invoke();
 
@@ -179,23 +178,6 @@ namespace DoomsdayTrain2D.Runtime
                 groundContentController.DestinationChunkApplied -= HandleDestinationChunkApplied;
             }
 
-            if (groundScroller == null)
-            {
-                BrakeToStop();
-                return;
-            }
-
-            groundScroller.FrontChunkRecycled -= HandleFrontChunkCenteredForBrake;
-            groundScroller.FrontChunkRecycled += HandleFrontChunkCenteredForBrake;
-        }
-
-        private void HandleFrontChunkCenteredForBrake(Transform _)
-        {
-            if (groundScroller != null)
-            {
-                groundScroller.FrontChunkRecycled -= HandleFrontChunkCenteredForBrake;
-            }
-
             waitingForDestinationArrival = false;
             pendingDestinationArrivalComplete = true;
             BrakeToStop();
@@ -206,15 +188,23 @@ namespace DoomsdayTrain2D.Runtime
             if (groundContentController != null)
             {
                 groundContentController.DestinationChunkApplied -= HandleDestinationChunkApplied;
-            }
-
-            if (groundScroller != null)
-            {
-                groundScroller.FrontChunkRecycled -= HandleFrontChunkCenteredForBrake;
+                groundContentController.RouteCellEntered -= HandleRouteCellEntered;
             }
 
             waitingForDestinationArrival = false;
             pendingDestinationArrivalComplete = false;
+        }
+
+        private void HandleRouteCellEntered()
+        {
+            if (!waitingForDestinationArrival)
+            {
+                return;
+            }
+
+            waitingForDestinationArrival = false;
+            pendingDestinationArrivalComplete = true;
+            BrakeToStop();
         }
 
         public void ToggleObservation()

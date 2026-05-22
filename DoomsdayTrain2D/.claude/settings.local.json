@@ -6,7 +6,10 @@
       "Bash(dir /B)",
       "mcp__unity-mcp__Unity_GetConsoleLogs",
       "mcp__unity-mcp__Unity_RunCommand",
-      "Skill(unity-mcp-skill)"
+      "Skill(unity-mcp-skill)",
+      "mcp__unity-mcp__Unity_ManageEditor",
+      "Skill(update-config)",
+      "PowerShell($j = Get-Content \"C:\\\\Users\\\\lijr3\\\\.claude\\\\settings.json\" -Raw | ConvertFrom-Json; \"defaultMode=$\\($j.permissions.defaultMode\\)\"; \"skipDangerousModePermissionPrompt=$\\($j.skipDangerousModePermissionPrompt\\)\")"
     ]
   }
 }

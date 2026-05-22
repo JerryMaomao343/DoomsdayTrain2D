@@ -1,0 +1,27 @@
+# Level001Cells.csv,,
+# cellId : 0-based index along the loop,,
+# type   : key in Tables/CellTypes.csv,,
+# foils  : optional override. Empty uses the type defaultFoils from CellTypes.csv,,
+cellId,type,foils
+0,wilderness,
+1,camp,Foil_Enemy
+2,wilderness,
+3,wilderness,Foil_HiddenTreasure
+4,shelter,Foil_Enemy
+5,wilderness,Foil_Enemy|Foil_HiddenTreasure
+6,wilderness,
+7,wilderness,Foil_Enemy|Foil_HiddenTreasure
+8,camp,Foil_Enemy
+9,wilderness,
+10,wilderness,
+11,wilderness,Foil_Enemy
+12,wilderness,Foil_HiddenTreasure
+13,wilderness,
+14,wilderness,Foil_Enemy
+15,wilderness,
+16,camp,
+17,wilderness,
+18,wilderness,Foil_Enemy
+19,wilderness,Foil_HiddenTreasure
+20,shelter,
+21,wilderness,Foil_Enemy

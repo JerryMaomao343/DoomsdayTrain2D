@@ -12,7 +12,6 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private float scrollSpeed = 6f;
         [SerializeField] private Vector3 scrollDirection = new(0.8660254f, 0.5f, 0f);
         [SerializeField, Min(0.01f)] private float chunkSpacing = 100f;
-        [SerializeField, Range(0.9f, 1.05f)] private float autoSpacingMultiplier = 0.98f;
 
         [Header("Chunk Slots")]
         [SerializeField] private Transform backChunk;
@@ -23,8 +22,10 @@ namespace DoomsdayTrain2D.Runtime
         private Vector3 middleAnchorPosition;
         private float configuredScrollSpeed;
         private bool isMoving = true;
+        private bool pauseAtCenterRequested;
 
         public event Action<Transform> FrontChunkRecycled;
+        public event Action CenterReached;
 
         public Transform BackChunk => backChunk;
         public Transform MiddleChunk => middleChunk;
@@ -45,11 +46,15 @@ namespace DoomsdayTrain2D.Runtime
         {
             AutoDiscoverChunkReferences();
             chunkSpacing = Mathf.Max(0.01f, chunkSpacing);
-            autoSpacingMultiplier = Mathf.Clamp(autoSpacingMultiplier, 0.9f, 1.05f);
             configuredScrollSpeed = Mathf.Max(0f, scrollSpeed);
             if (scrollDirection.sqrMagnitude < 0.0001f)
             {
                 scrollDirection = DefaultScrollDirection;
+            }
+
+            if (!Application.isPlaying && HasValidChunks())
+            {
+                SnapChunks();
             }
         }
 
@@ -58,6 +63,10 @@ namespace DoomsdayTrain2D.Runtime
             RuntimeSceneRefs2D.Register(this);
             AutoDiscoverChunkReferences();
             configuredScrollSpeed = Mathf.Max(0f, scrollSpeed);
+            if (HasValidChunks())
+            {
+                SnapChunks();
+            }
             CacheAnchor();
         }
 
@@ -77,6 +86,12 @@ namespace DoomsdayTrain2D.Runtime
             if (frontOffset >= 0f)
             {
                 RecycleChunks();
+                if (pauseAtCenterRequested)
+                {
+                    SnapChunks();
+                    Pause();
+                    CenterReached?.Invoke();
+                }
             }
         }
 
@@ -117,6 +132,7 @@ namespace DoomsdayTrain2D.Runtime
 
         public void Pause()
         {
+            pauseAtCenterRequested = false;
             isMoving = false;
         }
 
@@ -124,6 +140,7 @@ namespace DoomsdayTrain2D.Runtime
         {
             configuredScrollSpeed = Mathf.Max(0f, configuredScrollSpeed);
             scrollSpeed = configuredScrollSpeed;
+            pauseAtCenterRequested = false;
             isMoving = scrollSpeed > 0.001f;
         }
 
@@ -137,25 +154,14 @@ namespace DoomsdayTrain2D.Runtime
             }
         }
 
-        public bool TryAutoConfigureSpacingFromChunk(Transform chunk)
+        public void RequestPauseAtCenter()
         {
-            if (chunk == null || chunk.childCount == 0)
-            {
-                return false;
-            }
-
-            return TryAutoConfigureSpacingFromReference(chunk.GetChild(0).gameObject);
+            pauseAtCenterRequested = true;
         }
 
-        public bool TryAutoConfigureSpacingFromReference(GameObject referenceObject)
+        public void CancelPauseAtCenterRequest()
         {
-            if (!TryCalculateProjectedLength(referenceObject, GetScrollAxis(), out float spacing))
-            {
-                return false;
-            }
-
-            chunkSpacing = Mathf.Max(0.01f, spacing * autoSpacingMultiplier);
-            return true;
+            pauseAtCenterRequested = false;
         }
 
         private void RecycleChunks()
@@ -211,52 +217,6 @@ namespace DoomsdayTrain2D.Runtime
         private void CacheAnchor()
         {
             middleAnchorPosition = middleChunk != null ? middleChunk.position : transform.position;
-        }
-
-        private static bool TryCalculateProjectedLength(GameObject referenceObject, Vector3 axis, out float length)
-        {
-            length = 0f;
-            if (referenceObject == null)
-            {
-                return false;
-            }
-
-            Renderer[] renderers = referenceObject.GetComponentsInChildren<Renderer>(true);
-            if (renderers.Length == 0)
-            {
-                return false;
-            }
-
-            Vector3 normalizedAxis = axis.sqrMagnitude < 0.0001f ? DefaultScrollDirection : axis.normalized;
-            Vector3 absoluteAxis = new(Mathf.Abs(normalizedAxis.x), Mathf.Abs(normalizedAxis.y), Mathf.Abs(normalizedAxis.z));
-
-            float minProjection = float.PositiveInfinity;
-            float maxProjection = float.NegativeInfinity;
-
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                Renderer renderer = renderers[i];
-                if (renderer == null)
-                {
-                    continue;
-                }
-
-                Bounds bounds = renderer.bounds;
-                float centerProjection = Vector3.Dot(bounds.center, normalizedAxis);
-                float extentProjection = Vector3.Dot(bounds.extents, absoluteAxis);
-
-                minProjection = Mathf.Min(minProjection, centerProjection - extentProjection);
-                maxProjection = Mathf.Max(maxProjection, centerProjection + extentProjection);
-            }
-
-            if (float.IsNaN(minProjection) || float.IsInfinity(minProjection)
-                || float.IsNaN(maxProjection) || float.IsInfinity(maxProjection))
-            {
-                return false;
-            }
-
-            length = maxProjection - minProjection;
-            return length > 0.01f;
         }
 
         private static Vector3 PreserveZ(Vector3 position, float z)

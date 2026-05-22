@@ -6,7 +6,7 @@ using UnityEngine;
 internal static class GroundChunkSetup2D
 {
     private const string ScenePath = "Assets/Scenes/SampleScene.unity";
-    private const string MainChunkPrefabPath = "Assets/Prefab/Ground/Ground_Grass_Main.prefab";
+    private const string MainChunkPrefabPath = "Assets/Prefab/Ground/Ground_Grass.prefab";
 
     [MenuItem("Tools/DoomsdayTrain2D/Setup Ground Chunk Container")]
     private static void SetupGroundChunkContainer()
@@ -52,17 +52,14 @@ internal static class GroundChunkSetup2D
         scrollerSo.FindProperty("autoDiscoverChunks").boolValue = true;
         scrollerSo.FindProperty("scrollDirection").vector3Value = new Vector3(0.8660254f, 0.5f, 0f);
         scrollerSo.FindProperty("scrollSpeed").floatValue = 6f;
-        scrollerSo.FindProperty("chunkSpacing").floatValue = 100f;
         scrollerSo.ApplyModifiedPropertiesWithoutUndo();
 
         SerializedObject contentSo = new(content);
         contentSo.FindProperty("scroller").objectReferenceValue = scroller;
         contentSo.FindProperty("mainChunkPrefab").objectReferenceValue =
             AssetDatabase.LoadAssetAtPath<GameObject>(MainChunkPrefabPath);
-        contentSo.FindProperty("sceneTemplateSource").objectReferenceValue = null;
+        contentSo.FindProperty("initialRoutePrefab").objectReferenceValue = null;
         contentSo.ApplyModifiedPropertiesWithoutUndo();
-
-        scroller.SnapChunks();
 
         EditorUtility.SetDirty(root);
         EditorUtility.SetDirty(scroller);

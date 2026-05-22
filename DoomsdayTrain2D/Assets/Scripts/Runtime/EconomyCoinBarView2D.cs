@@ -1,3 +1,4 @@
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,7 +13,17 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private TMP_Text valueText;
         [SerializeField] private Image iconImage;
 
+        [Header("Increase Punch")]
+        [SerializeField, Min(1f)] private float punchScale = 1.35f;
+        [SerializeField, Min(0.01f)] private float punchDuration = 0.28f;
+        [SerializeField, Min(0)] private int punchVibrato = 6;
+        [SerializeField, Range(0f, 1f)] private float punchElasticity = 0.6f;
+
         private EconomyWallet2D wallet;
+        private int lastCoins;
+        private bool hasLastCoins;
+        private Vector3 textBaseScale = Vector3.one;
+        private Tween punchTween;
 
         public static EconomyCoinBarView2D Instance
         {
@@ -53,6 +64,10 @@ namespace DoomsdayTrain2D.Runtime
             instance = this;
             RuntimeSceneRefs2D.Register(this);
             AutoBind();
+            if (valueText != null)
+            {
+                textBaseScale = valueText.rectTransform.localScale;
+            }
         }
 
         private void OnEnable()
@@ -67,6 +82,7 @@ namespace DoomsdayTrain2D.Runtime
 
         private void OnDestroy()
         {
+            KillPunch();
             if (instance == this)
             {
                 instance = null;
@@ -107,9 +123,42 @@ namespace DoomsdayTrain2D.Runtime
 
         private void SetCoins(int coins)
         {
+            int clamped = Mathf.Max(0, coins);
             if (valueText != null)
             {
-                valueText.text = Mathf.Max(0, coins).ToString("N0");
+                valueText.text = clamped.ToString("N0");
+            }
+
+            if (hasLastCoins && clamped > lastCoins)
+            {
+                PlayIncreasePunch();
+            }
+            lastCoins = clamped;
+            hasLastCoins = true;
+        }
+
+        private void PlayIncreasePunch()
+        {
+            if (valueText == null) return;
+            RectTransform rt = valueText.rectTransform;
+            KillPunch();
+            rt.localScale = textBaseScale;
+            Vector3 punch = textBaseScale * (punchScale - 1f);
+            punchTween = rt.DOPunchScale(punch, punchDuration, punchVibrato, punchElasticity)
+                .SetUpdate(true)
+                .OnKill(() => punchTween = null);
+        }
+
+        private void KillPunch()
+        {
+            if (punchTween != null)
+            {
+                punchTween.Kill();
+                punchTween = null;
+            }
+            if (valueText != null)
+            {
+                valueText.rectTransform.localScale = textBaseScale;
             }
         }
 

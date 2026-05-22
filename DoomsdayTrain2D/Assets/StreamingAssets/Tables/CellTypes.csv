@@ -1,0 +1,9 @@
+# CellTypes.csv,,,
+# type          : unique cell type id referenced by each level table,,,
+# name          : display label shown on the board cell,,,
+# icon          : sprite name under Resources/Sprites/Icon, without extension,,
+# ground        : prefab name under Assets/Prefab/Ground, without extension,,
+type,name,icon,ground
+wilderness,荒野,,Ground_Grass
+shelter,城市,ShelterCity,Ground_City
+camp,营地,Camp,Ground_Camp

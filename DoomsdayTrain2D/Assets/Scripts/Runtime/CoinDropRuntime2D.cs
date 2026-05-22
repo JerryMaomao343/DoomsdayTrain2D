@@ -97,8 +97,13 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            EconomyCoinBarView2D coinBar = EconomyCoinBarView2D.Instance;
-            RectTransform targetRect = coinBar != null ? coinBar.TargetRectTransform : null;
+            CoinFlyTarget2D flyTarget = CoinFlyTarget2D.Instance;
+            RectTransform targetRect = flyTarget != null ? flyTarget.Target : null;
+            if (targetRect == null)
+            {
+                EconomyCoinBarView2D coinBar = EconomyCoinBarView2D.Instance;
+                targetRect = coinBar != null ? coinBar.TargetRectTransform : null;
+            }
             CoinPickupFlyer2D coin = RuntimeObjectPool2D.Spawn(coinFlyerPrefab, dropPosition, Quaternion.identity);
             coin.name = coinFlyerPrefab.name;
             coin.Initialize(dropPosition, targetRect, coinSpinSprites, EconomyWallet2D.Instance, cachedMainCamera);

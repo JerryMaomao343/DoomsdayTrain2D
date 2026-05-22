@@ -9,7 +9,6 @@ namespace DoomsdayTrain2D.Runtime
     [RequireComponent(typeof(RectTransform))]
     public sealed class UITableLever2D : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
-        [SerializeField] private RectTransform movingAnchor;
         [SerializeField] private RectTransform minPoint;
         [SerializeField] private RectTransform maxPoint;
         [SerializeField, Min(0.01f)] private float returnDuration = 0.18f;
@@ -17,6 +16,7 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField, Min(0f)] private float latchScale = 1.06f;
 
         private RectTransform leverRoot;
+        private RectTransform leverParent;
         private Canvas ownerCanvas;
         private Camera eventCamera;
         private Tween moveTween;
@@ -62,7 +62,7 @@ namespace DoomsdayTrain2D.Runtime
             dragging = false;
             pulled = false;
             RestoreScale();
-            AnimateHeadTo(GetMinLocalPosition(), returnDuration);
+            AnimateLeverTo(GetMinLocalPosition(), returnDuration);
         }
 
         public void OnPointerDown(PointerEventData eventData)
@@ -111,7 +111,7 @@ namespace DoomsdayTrain2D.Runtime
 
         private void UpdateDrag(PointerEventData eventData)
         {
-            if (!TryGetLocalPointerOnLever(eventData, out Vector2 localPointer))
+            if (!TryGetLocalPointerInParent(eventData, out Vector2 localPointer))
             {
                 return;
             }
@@ -122,13 +122,13 @@ namespace DoomsdayTrain2D.Runtime
             float axisLengthSqr = axis.sqrMagnitude;
             if (axisLengthSqr <= Mathf.Epsilon)
             {
-                SetHeadPosition(minLocal);
+                SetLeverLocalPosition(minLocal);
                 return;
             }
 
             float t = Mathf.Clamp01(Vector2.Dot(localPointer - minLocal, axis) / axisLengthSqr);
             Vector2 headPosition = Vector2.LerpUnclamped(minLocal, maxLocal, t);
-            SetHeadPosition(headPosition);
+            SetLeverLocalPosition(headPosition);
 
             if (!pulled && t >= 0.999f)
             {
@@ -141,31 +141,31 @@ namespace DoomsdayTrain2D.Runtime
 
         private void ResolveReferences()
         {
-            leverRoot ??= transform as RectTransform;
-            ownerCanvas ??= GetComponentInParent<Canvas>();
+            if (leverRoot == null) leverRoot = transform as RectTransform;
+            if (leverParent == null && leverRoot != null) leverParent = leverRoot.parent as RectTransform;
+            if (ownerCanvas == null) ownerCanvas = GetComponentInParent<Canvas>();
             if (ownerCanvas != null)
             {
                 eventCamera = ownerCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : ownerCanvas.worldCamera;
             }
 
-            movingAnchor ??= transform.Find("Handle") as RectTransform;
-            minPoint ??= transform.parent != null ? transform.parent.Find("Pivot/Min") as RectTransform : null;
-            maxPoint ??= transform.parent != null ? transform.parent.Find("Pivot/Max") as RectTransform : null;
+            if (minPoint == null && leverParent != null) minPoint = leverParent.Find("Pivot/Min") as RectTransform;
+            if (maxPoint == null && leverParent != null) maxPoint = leverParent.Find("Pivot/Max") as RectTransform;
         }
 
         private bool IsReady()
         {
-            return leverRoot != null && movingAnchor != null && minPoint != null && maxPoint != null;
+            return leverRoot != null && leverParent != null && minPoint != null && maxPoint != null;
         }
 
         private Vector2 GetMinLocalPosition()
         {
-            return leverRoot.InverseTransformPoint(minPoint.position);
+            return leverParent.InverseTransformPoint(minPoint.position);
         }
 
         private Vector2 GetMaxLocalPosition()
         {
-            return leverRoot.InverseTransformPoint(maxPoint.position);
+            return leverParent.InverseTransformPoint(maxPoint.position);
         }
 
         private void SnapToMinImmediate()
@@ -175,10 +175,10 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            SetHeadPosition(GetMinLocalPosition());
+            SetLeverLocalPosition(GetMinLocalPosition());
         }
 
-        private void AnimateHeadTo(Vector2 localPosition, float duration)
+        private void AnimateLeverTo(Vector2 parentLocal, float duration)
         {
             KillTweens();
             if (!IsReady())
@@ -188,42 +188,59 @@ namespace DoomsdayTrain2D.Runtime
 
             if (duration <= 0f)
             {
-                SetHeadPosition(localPosition);
+                SetLeverLocalPosition(parentLocal);
                 return;
             }
 
-            var rt = movingAnchor;
-            moveTween = DOTween.To(() => rt.anchoredPosition, v => rt.anchoredPosition = v, localPosition, duration).SetEase(Ease.OutCubic);
+            var rt = leverRoot;
+            Vector2 start = rt.localPosition;
+            moveTween = DOTween
+                .To(() => start, v =>
+                {
+                    if (rt != null)
+                    {
+                        rt.localPosition = new Vector3(v.x, v.y, rt.localPosition.z);
+                    }
+                    start = v;
+                }, parentLocal, duration)
+                .SetEase(Ease.OutCubic);
         }
 
         private void PlayLatchAnimation(Vector2 maxLocal)
         {
             KillTweens();
-            SetHeadPosition(maxLocal);
+            SetLeverLocalPosition(maxLocal);
             latchSequence = DOTween.Sequence();
-            latchSequence.Append(movingAnchor.DOScale(latchScale, latchDuration * 0.5f).SetEase(Ease.OutCubic));
-            latchSequence.Append(movingAnchor.DOScale(1f, latchDuration * 0.5f).SetEase(Ease.OutBack));
+            latchSequence.Append(leverRoot.DOScale(latchScale, latchDuration * 0.5f).SetEase(Ease.OutCubic));
+            latchSequence.Append(leverRoot.DOScale(1f, latchDuration * 0.5f).SetEase(Ease.OutBack));
         }
 
-        private bool TryGetLocalPointerOnLever(PointerEventData eventData, out Vector2 localPoint)
+        private bool TryGetLocalPointerInParent(PointerEventData eventData, out Vector2 localPoint)
         {
+            if (leverParent == null)
+            {
+                localPoint = Vector2.zero;
+                return false;
+            }
+
             return RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                leverRoot,
+                leverParent,
                 eventData.position,
                 eventData.pressEventCamera != null ? eventData.pressEventCamera : eventCamera,
                 out localPoint);
         }
 
-        private void SetHeadPosition(Vector2 localPosition)
+        private void SetLeverLocalPosition(Vector2 parentLocal)
         {
-            movingAnchor.anchoredPosition = localPosition;
+            Vector3 lp = leverRoot.localPosition;
+            leverRoot.localPosition = new Vector3(parentLocal.x, parentLocal.y, lp.z);
         }
 
         private void RestoreScale()
         {
-            if (movingAnchor != null)
+            if (leverRoot != null)
             {
-                movingAnchor.localScale = Vector3.one;
+                leverRoot.localScale = Vector3.one;
             }
         }
 

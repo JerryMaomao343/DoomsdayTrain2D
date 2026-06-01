@@ -25,6 +25,8 @@ namespace DoomsdayTrain2D.Runtime
 
         private RectTransform rectTransform;
         private Sequence sequence;
+        private float defaultFontSize;
+        private bool hasDefaultFontSize;
 
         private void Awake()
         {
@@ -48,6 +50,11 @@ namespace DoomsdayTrain2D.Runtime
 
         public void Play(RectTransform anchor, string text, Canvas canvasOverride = null, Camera cameraOverride = null, float duration = -1f, Vector2 impactOffset = default)
         {
+            Play(anchor, text, canvasOverride, cameraOverride, duration, impactOffset, 0f);
+        }
+
+        public void Play(RectTransform anchor, string text, Canvas canvasOverride, Camera cameraOverride, float duration, Vector2 impactOffset, float fontSizeOverride)
+        {
             AutoBind();
             KillTween();
 
@@ -70,8 +77,76 @@ namespace DoomsdayTrain2D.Runtime
             Vector2 anchorPoint = ResolveAnchorPoint(anchor, uiCamera, canvasRect);
             Vector2 offset = targetPoint != null ? targetPoint.anchoredPosition : Vector2.zero;
 
-            labelText.text = text ?? string.Empty;
-            labelText.color = textColor;
+            ApplyLabelVisual(text, fontSizeOverride);
+
+            if (bubbleBackground != null)
+            {
+                bubbleBackground.color = bubbleColor;
+            }
+
+            rectTransform.SetParent(canvasRect, false);
+            Vector2 impactPoint = anchorPoint - offset + impactOffset;
+            rectTransform.anchoredPosition = impactPoint + new Vector2(0f, slamDropDistance);
+            rectTransform.localScale = impactStretchScale;
+            rectTransform.localRotation = Quaternion.Euler(0f, 0f, -wobbleRotation.z);
+
+            if (canvasGroup == null)
+            {
+                canvasGroup = GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
+            }
+
+            canvasGroup.alpha = 0f;
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+
+            float runDuration = duration > 0f ? duration : lifeTime;
+            float driftDuration = Mathf.Max(0.18f, runDuration - 0.36f);
+            sequence = DOTween.Sequence();
+            sequence.Append(DOTween.To(() => canvasGroup.alpha, value => canvasGroup.alpha = value, 1f, 0.04f).SetEase(Ease.OutQuad));
+            sequence.Join(TweenAnchoredPosition(impactPoint, 0.13f).SetEase(Ease.InQuad));
+            sequence.Join(rectTransform.DOScale(impactSquashScale, 0.13f).SetEase(Ease.InQuad));
+            sequence.Join(rectTransform.DORotate(wobbleRotation, 0.13f, RotateMode.FastBeyond360).SetEase(Ease.InQuad));
+            sequence.Append(TweenAnchoredPosition(impactPoint + new Vector2(0f, slamBounceDistance), 0.08f).SetEase(Ease.OutQuad));
+            sequence.Join(rectTransform.DOScale(impactStretchScale, 0.08f).SetEase(Ease.OutQuad));
+            sequence.Append(TweenAnchoredPosition(impactPoint, 0.07f).SetEase(Ease.InQuad));
+            sequence.Join(rectTransform.DOScale(settleScale * 1.08f, 0.07f).SetEase(Ease.OutBack));
+            sequence.Append(rectTransform.DOScale(settleScale, 0.08f).SetEase(Ease.OutBack));
+            sequence.Join(rectTransform.DORotate(Vector3.zero, 0.08f).SetEase(Ease.OutBack));
+            sequence.Append(TweenAnchoredPosition(impactPoint + new Vector2(0f, riseDistance), driftDuration).SetEase(Ease.OutCubic));
+            sequence.Join(DOTween.To(() => canvasGroup.alpha, value => canvasGroup.alpha = value, 0f, Mathf.Min(0.18f, driftDuration)).SetEase(Ease.InQuad).SetDelay(Mathf.Max(0f, driftDuration - 0.18f)));
+            sequence.OnComplete(Release);
+        }
+
+        public void PlayAtWorldPosition(Vector3 worldPosition, string text, Canvas canvasOverride = null, Camera cameraOverride = null, float duration = -1f, Vector2 impactOffset = default)
+        {
+            PlayAtWorldPosition(worldPosition, text, canvasOverride, cameraOverride, duration, impactOffset, 0f);
+        }
+
+        public void PlayAtWorldPosition(Vector3 worldPosition, string text, Canvas canvasOverride, Camera cameraOverride, float duration, Vector2 impactOffset, float fontSizeOverride)
+        {
+            AutoBind();
+            KillTween();
+
+            if (rectTransform == null)
+            {
+                return;
+            }
+
+            Canvas ownerCanvas = canvasOverride != null ? canvasOverride : GetComponentInParent<Canvas>();
+            RectTransform canvasRect = ownerCanvas != null ? ownerCanvas.transform as RectTransform : null;
+            if (canvasRect == null)
+            {
+                return;
+            }
+
+            Camera uiCamera = ownerCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? (cameraOverride != null ? cameraOverride : ownerCanvas.worldCamera)
+                : null;
+
+            Vector2 anchorPoint = ResolveWorldAnchorPoint(worldPosition, uiCamera, canvasRect);
+            Vector2 offset = targetPoint != null ? targetPoint.anchoredPosition : Vector2.zero;
+
+            ApplyLabelVisual(text, fontSizeOverride);
 
             if (bubbleBackground != null)
             {
@@ -127,6 +202,26 @@ namespace DoomsdayTrain2D.Runtime
             {
                 canvasGroup.alpha = 0f;
             }
+
+            RestoreDefaultFontSize();
+        }
+
+        private void ApplyLabelVisual(string text, float fontSizeOverride)
+        {
+            if (labelText == null)
+            {
+                return;
+            }
+
+            if (!hasDefaultFontSize)
+            {
+                defaultFontSize = labelText.fontSize;
+                hasDefaultFontSize = true;
+            }
+
+            labelText.text = text ?? string.Empty;
+            labelText.color = textColor;
+            labelText.fontSize = fontSizeOverride > 0f ? fontSizeOverride : defaultFontSize;
         }
 
         private Vector2 ResolveAnchorPoint(RectTransform anchor, Camera uiCamera, RectTransform canvasRect)
@@ -138,6 +233,19 @@ namespace DoomsdayTrain2D.Runtime
 
             Vector3 worldPoint = anchor.TransformPoint(anchor.rect.center);
             Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(uiCamera, worldPoint);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint, uiCamera, out Vector2 localPoint);
+            return localPoint;
+        }
+
+        private Vector2 ResolveWorldAnchorPoint(Vector3 worldPosition, Camera uiCamera, RectTransform canvasRect)
+        {
+            Camera sourceCamera = RuntimeSceneRefs2D.Existing != null ? RuntimeSceneRefs2D.Existing.MainCamera : Camera.main;
+            if (sourceCamera == null || canvasRect == null)
+            {
+                return Vector2.zero;
+            }
+
+            Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(sourceCamera, worldPosition);
             RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint, uiCamera, out Vector2 localPoint);
             return localPoint;
         }
@@ -163,6 +271,12 @@ namespace DoomsdayTrain2D.Runtime
                 labelText = transform.Find("Text (TMP)")?.GetComponent<TMP_Text>();
             }
 
+            if (labelText != null && !hasDefaultFontSize)
+            {
+                defaultFontSize = labelText.fontSize;
+                hasDefaultFontSize = true;
+            }
+
             if (bubbleBackground == null)
             {
                 bubbleBackground = GetComponent<Image>();
@@ -183,6 +297,14 @@ namespace DoomsdayTrain2D.Runtime
         {
             sequence?.Kill();
             sequence = null;
+        }
+
+        private void RestoreDefaultFontSize()
+        {
+            if (labelText != null && hasDefaultFontSize)
+            {
+                labelText.fontSize = defaultFontSize;
+            }
         }
 
         private void Release()

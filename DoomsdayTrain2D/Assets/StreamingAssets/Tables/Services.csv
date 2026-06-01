@@ -1,0 +1,10 @@
+# Services.csv,,,
+# id          : unique service id referenced by station mappings,,,
+# name        : displayed in UIServiceItem ServiceName,,,
+# description : displayed in UIServiceItem ServiceInfo,,,
+# icon        : sprite name under Resources/Sprites/Icon, without extension,,
+id,name,description,icon
+rest,休息,恢复列车补给与体力,Camp
+trade,交易,买卖物资和零件,Dollar Coin
+recruit,招募,寻找新的乘员,Camp
+repair,维修,修复列车损伤,Tools

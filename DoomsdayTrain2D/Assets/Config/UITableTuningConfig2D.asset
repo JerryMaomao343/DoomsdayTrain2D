@@ -14,14 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: DoomsdayTrain2D.Runtime::DoomsdayTrain2D.Runtime.UITableTuningConfig2D
   itemScale: 1
   itemGap: {x: 0, y: 0}
-  pieceOffset: {x: 0, y: 42}
   boardPadding: {x: 260, y: 260}
   horizontalEdgePadding: 24
   stepMoveDuration: 0.22
-  stepLiftDuration: 0.075
-  liftDistance: 24
   followStepDuration: 0.16
-  landingPunchScale: {x: 0.12, y: 0.12, z: 0}
+  boardTravelScrollSpeed: 10
   landedFlashDuration: 0.18
   landedFlashColor: {r: 1, g: 0.96, b: 0.72, a: 1}
   minValue: 0

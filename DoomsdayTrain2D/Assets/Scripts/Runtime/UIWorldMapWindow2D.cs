@@ -14,6 +14,7 @@ namespace DoomsdayTrain2D.Runtime
         private WorldMapPanel2D panel;
         private CanvasGroup canvasGroup;
         private UIOverlayPresenter2D overlayPresenter;
+        private UIRuntimePanelRegistry2D panelRegistry;
         private Tween tween;
 
         public bool IsOpen { get; private set; }
@@ -37,6 +38,11 @@ namespace DoomsdayTrain2D.Runtime
         public void SetOverlayPresenter(UIOverlayPresenter2D presenter)
         {
             overlayPresenter = presenter;
+        }
+
+        public void SetPanelRegistry(UIRuntimePanelRegistry2D registry)
+        {
+            panelRegistry = registry;
         }
 
         public void Open(
@@ -122,8 +128,21 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            panel = Instantiate(sourcePanel, host);
-            panel.name = "UIWorldMapPanel_Runtime";
+            panel = panelRegistry != null
+                ? panelRegistry.GetOrCreate("window:world-map", sourcePanel, UILayer2D.Screen, "UIWorldMapPanel_Runtime")
+                : Instantiate(sourcePanel, host);
+
+            if (panel == null)
+            {
+                canvasGroup = null;
+                return;
+            }
+
+            if (panelRegistry == null)
+            {
+                panel.name = "UIWorldMapPanel_Runtime";
+            }
+
             canvasGroup = panel.GetComponent<CanvasGroup>();
             if (canvasGroup == null)
             {

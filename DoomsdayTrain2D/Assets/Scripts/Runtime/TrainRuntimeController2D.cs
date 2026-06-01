@@ -15,14 +15,9 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private Transform observedCarriage;
         [SerializeField, Min(0f)] private float cruiseScrollSpeed = 6f;
         [SerializeField] private bool stopOnStart = true;
-        [SerializeField, Min(0.01f)] private float startDuration = 0.25f;
-        [SerializeField, Min(0.01f)] private float arrivalBrakeDuration = 1.4f;
-        [SerializeField] private Ease startEase = Ease.OutCubic;
-        [SerializeField] private Ease brakeEase = Ease.OutCubic;
 
         private GroundChunkScroller2D groundScroller;
         private GroundChunkContentController2D groundContentController;
-        private TrainCarShakeController2D shakeController;
         private TrainCameraController2D cameraController;
         private TrainCarObserver2D activeObserver;
         private Tween motionTween;
@@ -59,18 +54,14 @@ namespace DoomsdayTrain2D.Runtime
             if (stopOnStart)
             {
                 SetMotionSpeed(0f);
-                groundScroller?.Pause();
-                shakeController?.SetMotionBlend(0f);
+                groundScroller?.StopImmediate();
             }
-
-            RuntimeAudioSystem2D.SetRailwayMoving(IsMoving);
         }
 
         private void OnDisable()
         {
             motionTween?.Kill();
             CancelDestinationArrivalWait();
-            RuntimeAudioSystem2D.SetRailwayMoving(false);
         }
 
         public void StartTravel()
@@ -85,23 +76,10 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             motionTween?.Kill();
-            RuntimeAudioSystem2D.SetRailwayMoving(true);
             TravelStarted?.Invoke();
 
             float targetSpeed = Mathf.Max(0f, cruiseScrollSpeed);
-            if (startDuration <= 0.01f)
-            {
-                SetMotionSpeed(targetSpeed);
-                return;
-            }
-
-            motionTween = DOTween.To(
-                    () => groundScroller != null ? groundScroller.ScrollSpeed : targetSpeed,
-                    SetMotionSpeed,
-                    targetSpeed,
-                    startDuration)
-                .SetEase(startEase)
-                .OnKill(() => motionTween = null);
+            SetMotionSpeed(targetSpeed);
         }
 
         public void BeginDestinationArrival(Action onArrivalCompleted = null)
@@ -137,32 +115,22 @@ namespace DoomsdayTrain2D.Runtime
         private void BrakeToStop()
         {
             CacheReferences();
-            CacheCruiseSpeed();
             if (groundScroller == null)
             {
                 return;
             }
 
             motionTween?.Kill();
-            RuntimeAudioSystem2D.SetRailwayMoving(true);
-
-            motionTween = DOTween.To(
-                    () => groundScroller != null ? groundScroller.ScrollSpeed : 0f,
-                    SetMotionSpeed,
-                    0f,
-                    arrivalBrakeDuration)
-                .SetEase(brakeEase)
-                .OnComplete(() =>
+            groundScroller.Pause();
+            motionTween = DOVirtual.DelayedCall(groundScroller.StartStopDuration, () =>
                 {
-                    groundScroller?.Pause();
-                    shakeController?.SetMotionBlend(0f);
-                    RuntimeAudioSystem2D.SetRailwayMoving(false);
                     if (pendingDestinationArrivalComplete)
                     {
                         pendingDestinationArrivalComplete = false;
                         DestinationArrivalCompleted?.Invoke();
                     }
                 })
+                .SetUpdate(true)
                 .OnKill(() => motionTween = null);
         }
 
@@ -258,17 +226,16 @@ namespace DoomsdayTrain2D.Runtime
             {
                 runtimeRefs.ResolveSceneReferences();
                 groundScroller = runtimeRefs.GroundScroller;
-                shakeController = runtimeRefs.ShakeController;
                 cameraController = runtimeRefs.CameraController;
                 observedCarriage ??= runtimeRefs.DefaultObservedCarriage;
             }
 
-            RuntimeSceneRefs2D sceneRefs = RuntimeSceneRefs2D.Instance;
-            groundScroller ??= sceneRefs.GroundScroller;
-            groundContentController ??= sceneRefs.GroundContentController;
-            groundScroller ??= FindObjectOfType<GroundChunkScroller2D>(true);
-            groundContentController ??= FindObjectOfType<GroundChunkContentController2D>(true);
-            shakeController ??= GetComponent<TrainCarShakeController2D>();
+            RuntimeSceneRefs2D sceneRefs = RuntimeSceneRefs2D.Existing;
+            if (sceneRefs != null)
+            {
+                groundScroller ??= sceneRefs.GroundScroller;
+                groundContentController ??= sceneRefs.GroundContentController;
+            }
             cameraController ??= GetComponent<TrainCameraController2D>();
         }
 
@@ -297,12 +264,6 @@ namespace DoomsdayTrain2D.Runtime
             {
                 groundScroller.Resume();
             }
-
-            float blend = cruiseScrollSpeed > 0.001f
-                ? Mathf.Clamp01(normalizedSpeed / cruiseScrollSpeed)
-                : 0f;
-            shakeController?.SetMotionBlend(blend);
-            RuntimeAudioSystem2D.SetRailwaySpeed(blend);
         }
 
         private Transform ResolveObservedCarriage()

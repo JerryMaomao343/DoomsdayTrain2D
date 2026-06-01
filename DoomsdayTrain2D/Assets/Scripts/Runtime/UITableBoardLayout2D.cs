@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace DoomsdayTrain2D.Runtime
@@ -40,11 +39,6 @@ namespace DoomsdayTrain2D.Runtime
             return positions;
         }
 
-        public static List<Vector2> BuildLoopPositions(int targetCount, Vector2 itemSize, Vector2 itemGap, float itemScale)
-        {
-            return BuildHorizontalLinePositions(targetCount, itemSize, itemGap, itemScale);
-        }
-
         public static Bounds2D CalculateBounds(IReadOnlyList<Vector2> positions)
         {
             if (positions == null || positions.Count == 0)
@@ -61,23 +55,6 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             return new Bounds2D(min, max);
-        }
-
-        private static List<Vector2> CenterPositions(List<Vector2> positions)
-        {
-            if (positions.Count == 0)
-            {
-                return positions;
-            }
-
-            Bounds2D bounds = CalculateBounds(positions);
-            Vector2 center = (bounds.Min + bounds.Max) * 0.5f;
-            for (int i = 0; i < positions.Count; i++)
-            {
-                positions[i] -= center;
-            }
-
-            return positions;
         }
     }
 }

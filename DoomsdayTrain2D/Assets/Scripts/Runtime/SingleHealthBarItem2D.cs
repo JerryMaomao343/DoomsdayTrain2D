@@ -1,9 +1,11 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace DoomsdayTrain2D.Runtime
 {
+    [Obsolete("Replaced by UITrainEnergyBar2D. Retained for legacy scenes only.")]
     [DisallowMultipleComponent]
     public sealed class SingleHealthBarItem2D : MonoBehaviour
     {

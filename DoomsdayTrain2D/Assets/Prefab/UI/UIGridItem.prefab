@@ -336,6 +336,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: DoomsdayTrain2D.Runtime::DoomsdayTrain2D.Runtime.UIGridFoilHost2D
   foilContainer: {fileID: 4751123477841671650}
   initialFoils: []
+  showFoilVisuals: 0
   barSpacing: 0
   topPadding: 0
   horizontalInset: 0
@@ -351,10 +352,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: adcbbdefc08cca14bbcb62814f988644, type: 3}
   m_Name: 
   m_EditorClassIdentifier: DoomsdayTrain2D.Runtime::DoomsdayTrain2D.Runtime.UITableBoardCellView2D
-  root: {fileID: 0}
-  locationText: {fileID: 0}
-  iconImage: {fileID: 0}
-  foilHost: {fileID: 0}
+  root: {fileID: 1871986613968736626}
+  locationText: {fileID: 3957397043177576025}
+  iconImage: {fileID: 1435136168886494228}
+  foilHost: {fileID: 7539285786646930783}
 --- !u!1 &3702773560587732020
 GameObject:
   m_ObjectHideFlags: 0
@@ -503,8 +504,9 @@ GameObject:
   - component: {fileID: 4599448554415405894}
   - component: {fileID: 7100516545945004029}
   - component: {fileID: 3542688648185279206}
+  - component: {fileID: 2987404696616743424}
   m_Layer: 5
-  m_Name: BackGround
+  m_Name: GlowMask
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -550,7 +552,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.16037738, g: 0.16037738, b: 0.16037738, a: 1}
+  m_Color: {r: 0.0754717, g: 0.0754717, b: 0.0754717, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -567,6 +569,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 11
+--- !u!114 &2987404696616743424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4311977019154915047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7eaf6cbfac57f7dadbf4f5c6d7e8f93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DoomsdayTrain2D.Runtime::DoomsdayTrain2D.Runtime.UIBloom2D
+  hdrColor: {r: 31.60825, g: 6.046464, b: 0, a: 1}
+  intensity: 0.1
+  emit: 0
+  fadeDuration: 0.2
+  overrideGraphicColorOnEmit: 1
+  emitGraphicColor: {r: 1, g: 1, b: 1, a: 1}
+  bloomShader: {fileID: 4800000, guid: c4b7d3a8e6f24d4a9b8e1d2f3c4b5a60, type: 3}
 --- !u!1 &7090789094713148633
 GameObject:
   m_ObjectHideFlags: 0

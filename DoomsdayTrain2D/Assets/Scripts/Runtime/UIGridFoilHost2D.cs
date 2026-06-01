@@ -11,6 +11,7 @@ namespace DoomsdayTrain2D.Runtime
 
         [SerializeField] private RectTransform foilContainer;
         [SerializeField] private FoilDefinition2D[] initialFoils;
+        [SerializeField] private bool showFoilVisuals = true;
 
         [Header("Layout")]
         [SerializeField, Min(0f)] private float barSpacing = 0f;
@@ -30,10 +31,17 @@ namespace DoomsdayTrain2D.Runtime
         {
             ResolveContainer();
             UIGridFoilDriver2D.EnsureInstance(transform.parent != null ? transform.parent : transform);
+            RefreshVisualState();
             if (initialFoils != null && initialFoils.Length > 0)
             {
                 Apply(initialFoils);
             }
+        }
+
+        private void OnValidate()
+        {
+            ResolveContainer();
+            RefreshVisualState();
         }
 
         public void Apply(IReadOnlyList<FoilDefinition2D> foils)
@@ -95,6 +103,7 @@ namespace DoomsdayTrain2D.Runtime
             activeDefs.Clear();
             activeInstances.Clear();
             instanceHeights.Clear();
+            RefreshVisualState();
         }
 
         private void ResolveContainer()
@@ -108,6 +117,19 @@ namespace DoomsdayTrain2D.Runtime
             }
             Transform grid = transform.Find("UIGrid");
             foilContainer = (grid != null ? grid : transform) as RectTransform;
+        }
+
+        private void RefreshVisualState()
+        {
+            if (foilContainer == null)
+            {
+                return;
+            }
+
+            if (foilContainer.gameObject.activeSelf != showFoilVisuals)
+            {
+                foilContainer.gameObject.SetActive(showFoilVisuals);
+            }
         }
 
         private static Transform FindDeepChild(Transform root, string childName)

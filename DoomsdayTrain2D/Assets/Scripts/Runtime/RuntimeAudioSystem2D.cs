@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace DoomsdayTrain2D.Runtime
 {
+    [DefaultExecutionOrder(-2900)]
     [DisallowMultipleComponent]
     public sealed class RuntimeAudioSystem2D : MonoBehaviour
     {
@@ -13,6 +14,11 @@ namespace DoomsdayTrain2D.Runtime
         private const string CooldownClipPath = "Audio/Cooldown";
         private const string ReloadMagazineClipPath = "Audio/ReloadMagazine";
         private const string CoinDropClipPath = "Audio/coin2";
+        private const string ReelClipPath = "Audio/reel";
+        private const string NumberConfirmClipPath = "Audio/NumberConfirm";
+        private const string SameNumberConfirmClipPath = "Audio/SameNumberConfirm";
+        private const string LeverTouchClipPath = "Audio/lever_touch";
+        private const string UiPop1NClipPath = "Audio/UIPop1_N";
 
         private static RuntimeAudioSystem2D instance;
         private static bool isShuttingDown;
@@ -25,6 +31,11 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private AudioClip cooldownClip;
         [SerializeField] private AudioClip reloadMagazineClip;
         [SerializeField] private AudioClip coinDropClip;
+        [SerializeField] private AudioClip reelClip;
+        [SerializeField] private AudioClip numberConfirmClip;
+        [SerializeField] private AudioClip sameNumberConfirmClip;
+        [SerializeField] private AudioClip leverTouchClip;
+        [SerializeField] private AudioClip uiPop1NClip;
         [SerializeField, Range(0f, 1f)] private float machineGunVolume = 0.55f;
         [SerializeField, Range(0f, 1f)] private float energyGunVolume = 0.55f;
         [SerializeField, Range(0f, 1f)] private float railwayVolume = 0.45f;
@@ -33,6 +44,11 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField, Range(0f, 1f)] private float cooldownVolume = 0.8f;
         [SerializeField, Range(0f, 1f)] private float reloadMagazineVolume = 0.8f;
         [SerializeField, Range(0f, 1f)] private float coinDropVolume = 0.85f;
+        [SerializeField, Range(0f, 1f)] private float reelVolume = 0.75f;
+        [SerializeField, Range(0f, 1f)] private float numberConfirmVolume = 0.85f;
+        [SerializeField, Range(0f, 1f)] private float sameNumberConfirmVolume = 0.9f;
+        [SerializeField, Range(0f, 1f)] private float leverTouchVolume = 0.8f;
+        [SerializeField, Range(0f, 1f)] private float uiPop1NVolume = 0.8f;
         [SerializeField, Min(0.1f)] private float railwayMinPitch = 0.65f;
         [SerializeField, Min(0.1f)] private float railwayMaxPitch = 1f;
         [SerializeField, Range(0f, 0.1f)] private float railwayStopThreshold = 0.001f;
@@ -58,11 +74,6 @@ namespace DoomsdayTrain2D.Runtime
                 {
                     RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
                     instance = refs != null ? refs.AudioSystem : null;
-                }
-
-                if (instance == null)
-                {
-                    instance = FindObjectOfType<RuntimeAudioSystem2D>(true);
                 }
 
                 if (instance == null)
@@ -185,6 +196,36 @@ namespace DoomsdayTrain2D.Runtime
             audioSystem?.PlayOneShot(audioSystem.coinDropClip, audioSystem.coinDropVolume);
         }
 
+        public static void PlayTableReel()
+        {
+            RuntimeAudioSystem2D audioSystem = Instance;
+            audioSystem?.PlayOneShot(audioSystem.reelClip, audioSystem.reelVolume);
+        }
+
+        public static void PlayTableNumberConfirm()
+        {
+            RuntimeAudioSystem2D audioSystem = Instance;
+            audioSystem?.PlayOneShot(audioSystem.numberConfirmClip, audioSystem.numberConfirmVolume);
+        }
+
+        public static void PlayTableSameNumberConfirm()
+        {
+            RuntimeAudioSystem2D audioSystem = Instance;
+            audioSystem?.PlayOneShot(audioSystem.sameNumberConfirmClip, audioSystem.sameNumberConfirmVolume);
+        }
+
+        public static void PlayTableLeverTouch()
+        {
+            RuntimeAudioSystem2D audioSystem = Instance;
+            audioSystem?.PlayOneShot(audioSystem.leverTouchClip, audioSystem.leverTouchVolume);
+        }
+
+        public static void PlayTableMultiplierPop()
+        {
+            RuntimeAudioSystem2D audioSystem = Instance;
+            audioSystem?.PlayOneShot(audioSystem.uiPop1NClip, audioSystem.uiPop1NVolume);
+        }
+
         private static RuntimeAudioSystem2D FindExistingInstance()
         {
             if (instance != null)
@@ -197,7 +238,8 @@ namespace DoomsdayTrain2D.Runtime
                 return null;
             }
 
-            instance = FindObjectOfType<RuntimeAudioSystem2D>(true);
+            RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
+            instance = refs != null ? refs.AudioSystem : null;
             return instance;
         }
 
@@ -225,7 +267,7 @@ namespace DoomsdayTrain2D.Runtime
             if (speed01 <= railwayStopThreshold)
             {
                 railwaySource.volume = 0f;
-                railwaySource.pitch = railwayMinPitch;
+                railwaySource.pitch = railwayMaxPitch;
                 if (railwaySource.isPlaying)
                 {
                     railwaySource.Stop();
@@ -234,11 +276,10 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            float blend = Mathf.SmoothStep(0f, 1f, speed01);
             railwaySource.clip = railwayClip;
             railwaySource.loop = true;
-            railwaySource.volume = railwayVolume * blend;
-            railwaySource.pitch = Mathf.Lerp(railwayMinPitch, railwayMaxPitch, blend);
+            railwaySource.volume = railwayVolume * speed01;
+            railwaySource.pitch = railwayMaxPitch;
 
             if (!railwaySource.isPlaying)
             {
@@ -290,6 +331,11 @@ namespace DoomsdayTrain2D.Runtime
             cooldownClip ??= Resources.Load<AudioClip>(CooldownClipPath);
             reloadMagazineClip ??= Resources.Load<AudioClip>(ReloadMagazineClipPath);
             coinDropClip ??= Resources.Load<AudioClip>(CoinDropClipPath);
+            reelClip ??= Resources.Load<AudioClip>(ReelClipPath);
+            numberConfirmClip ??= Resources.Load<AudioClip>(NumberConfirmClipPath);
+            sameNumberConfirmClip ??= Resources.Load<AudioClip>(SameNumberConfirmClipPath);
+            leverTouchClip ??= Resources.Load<AudioClip>(LeverTouchClipPath);
+            uiPop1NClip ??= Resources.Load<AudioClip>(UiPop1NClipPath);
         }
 
         private void EnsureSources()

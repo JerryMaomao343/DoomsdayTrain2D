@@ -115,5 +115,52 @@ namespace DoomsdayTrain2D.Runtime
             color.a = alpha;
             graphic.color = color;
         }
+
+        public static Tween PopOpen(CanvasGroup canvasGroup, RectTransform rect, float duration)
+        {
+            if (canvasGroup == null) return null;
+
+            canvasGroup.gameObject.SetActive(true);
+            canvasGroup.interactable = true;
+            canvasGroup.blocksRaycasts = true;
+            canvasGroup.alpha = 0f;
+            if (rect != null) rect.localScale = Vector3.one * 0.6f;
+
+            float d = Mathf.Max(0.0001f, duration);
+            Sequence seq = DOTween.Sequence();
+            seq.Append(DOTween.To(() => canvasGroup.alpha, v => canvasGroup.alpha = v, 1f, d * 0.55f).SetEase(Ease.OutQuad));
+            if (rect != null)
+            {
+                seq.Join(rect.DOScale(1.06f, d * 0.7f).SetEase(Ease.OutBack, 2.2f));
+                seq.Append(rect.DOScale(1f, d * 0.3f).SetEase(Ease.OutQuad));
+            }
+            return seq;
+        }
+
+        public static Tween PopClose(CanvasGroup canvasGroup, RectTransform rect, float duration, System.Action onComplete = null)
+        {
+            if (canvasGroup == null)
+            {
+                onComplete?.Invoke();
+                return null;
+            }
+
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+            float d = Mathf.Max(0.0001f, duration);
+            Sequence seq = DOTween.Sequence();
+            seq.Append(DOTween.To(() => canvasGroup.alpha, v => canvasGroup.alpha = v, 0f, d).SetEase(Ease.InQuad));
+            if (rect != null)
+            {
+                seq.Join(rect.DOScale(0.7f, d).SetEase(Ease.InBack, 1.6f));
+            }
+            seq.OnComplete(() =>
+            {
+                if (canvasGroup != null) canvasGroup.gameObject.SetActive(false);
+                if (rect != null) rect.localScale = Vector3.one;
+                onComplete?.Invoke();
+            });
+            return seq;
+        }
     }
 }

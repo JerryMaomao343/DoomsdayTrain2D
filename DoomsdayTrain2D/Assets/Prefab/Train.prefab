@@ -54,10 +54,6 @@ MonoBehaviour:
   observedCarriage: {fileID: 0}
   cruiseScrollSpeed: 6
   stopOnStart: 1
-  startDuration: 0.25
-  arrivalBrakeDuration: 1.4
-  startEase: 9
-  brakeEase: 9
 --- !u!114 &8418232074302391063
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -160,10 +156,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8090958650629490250}
     m_Modifications:
-    - target: {fileID: 345174875628088988, guid: 14f3f56e5f9bf0a42bec08e7748f4efc, type: 3}
-      propertyPath: m_SortingOrder
-      value: 722
-      objectReference: {fileID: 0}
     - target: {fileID: 2588486587534009956, guid: 14f3f56e5f9bf0a42bec08e7748f4efc, type: 3}
       propertyPath: m_LocalPosition.x
       value: -8.13
@@ -204,16 +196,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4325014335028606458, guid: 14f3f56e5f9bf0a42bec08e7748f4efc, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.51667404
-      objectReference: {fileID: 0}
     - target: {fileID: 7929608066259483595, guid: 14f3f56e5f9bf0a42bec08e7748f4efc, type: 3}
       propertyPath: m_Name
       value: TrainHead
       objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 0}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

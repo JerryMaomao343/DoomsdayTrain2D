@@ -7,78 +7,76 @@ namespace DoomsdayTrain2D.Runtime
     public sealed class TrainCarHealth2D : MonoBehaviour
     {
         [SerializeField, Min(1)] private int maxHealth = 100;
-        [SerializeField, Min(0)] private int currentHealth = 100;
         [SerializeField] private Collider2D[] damageColliders = Array.Empty<Collider2D>();
 
         public event Action<TrainCarHealth2D> HealthChanged;
         public event Action<TrainCarHealth2D, int> Damaged;
         public event Action<TrainCarHealth2D> Depleted;
 
+        // HP is owned by the parent TrainHealth2D pool now. The per-car values
+        // reported here mirror the pool so existing listeners keep working —
+        // a single car never depletes on its own; only the pool can.
+        private TrainHealth2D resolvedPool;
+
         public int MaxHealth => maxHealth;
-        public int CurrentHealth => currentHealth;
-        public float Health01 => maxHealth > 0 ? Mathf.Clamp01((float)currentHealth / maxHealth) : 0f;
-        public bool IsDepleted => currentHealth <= 0;
+        public int CurrentHealth => resolvedPool != null ? resolvedPool.CurrentHealth : maxHealth;
+        public float Health01 => resolvedPool != null ? resolvedPool.Health01 : 1f;
+        public bool IsDepleted => resolvedPool != null && resolvedPool.IsDepleted;
 
         private void Reset()
         {
-            currentHealth = maxHealth;
             AutoBindDamageColliders();
         }
 
         private void Awake()
         {
-            currentHealth = Mathf.Clamp(currentHealth <= 0 ? maxHealth : currentHealth, 0, maxHealth);
+            ResolvePool();
         }
 
         private void OnValidate()
         {
             maxHealth = Mathf.Max(1, maxHealth);
-            currentHealth = Mathf.Clamp(currentHealth <= 0 ? maxHealth : currentHealth, 0, maxHealth);
             AutoBindDamageColliders();
         }
 
         public void SetMaxHealth(int value, bool refill = true)
         {
-            int nextMaxHealth = Mathf.Max(1, value);
-            if (maxHealth == nextMaxHealth && (!refill || currentHealth == nextMaxHealth))
-            {
-                return;
-            }
-
-            maxHealth = nextMaxHealth;
-            currentHealth = refill ? maxHealth : Mathf.Clamp(currentHealth, 0, maxHealth);
+            int next = Mathf.Max(1, value);
+            if (maxHealth == next) return;
+            maxHealth = next;
             HealthChanged?.Invoke(this);
+            // The pool re-totals on RefreshCarriages; if the host pool changes
+            // maxHealth at runtime they should call that themselves.
         }
 
         public void SetHealth(int value)
         {
-            int previousHealth = currentHealth;
-            currentHealth = Mathf.Clamp(value, 0, maxHealth);
-            if (previousHealth == currentHealth)
-            {
-                return;
-            }
-
-            HealthChanged?.Invoke(this);
-            if (currentHealth == 0 && previousHealth > 0)
-            {
-                Depleted?.Invoke(this);
-            }
+            // Compatibility shim: clients calling SetHealth pre-refactor used it
+            // to fix-up state. Convert to a delta against the pool.
+            ResolvePool();
+            if (resolvedPool == null) return;
+            int target = Mathf.Clamp(value, 0, maxHealth);
+            int delta = resolvedPool.CurrentHealth - target;
+            if (delta > 0) resolvedPool.ApplyDamage(delta);
+            else if (delta < 0) resolvedPool.Heal(-delta);
         }
 
         public void TakeDamage(int damage)
         {
-            if (damage <= 0 || IsDepleted)
-            {
-                return;
-            }
+            if (damage <= 0) return;
+            ResolvePool();
+            int previousPool = resolvedPool != null ? resolvedPool.CurrentHealth : 0;
+            resolvedPool?.ApplyDamage(damage);
+            int applied = resolvedPool != null
+                ? previousPool - resolvedPool.CurrentHealth
+                : damage;
+            if (applied <= 0) return;
 
-            int previousHealth = currentHealth;
-            SetHealth(currentHealth - damage);
-            int appliedDamage = previousHealth - currentHealth;
-            if (appliedDamage > 0)
+            HealthChanged?.Invoke(this);
+            Damaged?.Invoke(this, applied);
+            if (resolvedPool != null && resolvedPool.IsDepleted)
             {
-                Damaged?.Invoke(this, appliedDamage);
+                Depleted?.Invoke(this);
             }
         }
 
@@ -167,17 +165,21 @@ namespace DoomsdayTrain2D.Runtime
 
         public void Heal(int amount)
         {
-            if (amount <= 0 || currentHealth >= maxHealth)
-            {
-                return;
-            }
-
-            SetHealth(currentHealth + amount);
+            if (amount <= 0) return;
+            ResolvePool();
+            resolvedPool?.Heal(amount);
         }
 
         public void Refill()
         {
-            SetHealth(maxHealth);
+            ResolvePool();
+            resolvedPool?.Refill();
+        }
+
+        private void ResolvePool()
+        {
+            if (resolvedPool != null) return;
+            resolvedPool = GetComponentInParent<TrainHealth2D>();
         }
 
         private void AutoBindDamageColliders()

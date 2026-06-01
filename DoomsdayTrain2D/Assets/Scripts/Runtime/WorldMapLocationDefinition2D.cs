@@ -22,6 +22,9 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private Sprite icon;
         [SerializeField] private string biomeKey = "Grass";
         [SerializeField] private GameObject groundChunkPrefab;
+        [SerializeField] private StationType2D stationType = StationType2D.None;
+        [SerializeField] private string stationTitleOverride;
+        [SerializeField, TextArea] private string stationSubtitle;
         [SerializeField] private bool initiallyUnlocked;
         [SerializeField] private bool initialCurrent;
         [SerializeField] private Connection[] connections = Array.Empty<Connection>();
@@ -31,6 +34,10 @@ namespace DoomsdayTrain2D.Runtime
         public Sprite Icon => icon;
         public string BiomeKey => biomeKey;
         public GameObject GroundChunkPrefab => groundChunkPrefab;
+        public StationType2D StationType => stationType;
+        public string StationTitleOverride => stationTitleOverride;
+        public string StationSubtitle => stationSubtitle;
+        public bool HasStation => stationType != StationType2D.None;
         public bool InitiallyUnlocked => initiallyUnlocked;
         public bool InitialCurrent => initialCurrent;
         public ReadOnlySpan<Connection> Connections => connections;

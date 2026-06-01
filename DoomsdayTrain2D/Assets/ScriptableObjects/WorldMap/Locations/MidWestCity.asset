@@ -16,6 +16,9 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 02a23699a36ac4d499f066e10fd32395, type: 3}
   biomeKey: Grass
   groundChunkPrefab: {fileID: 9127954615662928385, guid: 52cc7ba5395c1554da5be60b935baada, type: 3}
+  stationType: 2
+  stationTitleOverride: 
+  stationSubtitle: "\u4E2D\u897F\u90E8\u8865\u7ED9\u57CE\u5E02"
   initiallyUnlocked: 0
   initialCurrent: 0
   connections: []

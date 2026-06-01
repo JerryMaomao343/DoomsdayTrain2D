@@ -29,22 +29,7 @@ namespace DoomsdayTrain2D.Runtime
         private void ResolveGroundScroller()
         {
             RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
-            if (refs != null && refs.GroundScroller != null)
-            {
-                groundScroller = refs.GroundScroller;
-                return;
-            }
-
-            GroundChunkScroller2D[] scrollers = Resources.FindObjectsOfTypeAll<GroundChunkScroller2D>();
-            for (int i = 0; i < scrollers.Length; i++)
-            {
-                GroundChunkScroller2D scroller = scrollers[i];
-                if (scroller != null && scroller.gameObject.scene.IsValid())
-                {
-                    groundScroller = scroller;
-                    return;
-                }
-            }
+            groundScroller = refs != null ? refs.GroundScroller : null;
         }
     }
 }

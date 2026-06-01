@@ -9,6 +9,7 @@ namespace DoomsdayTrain2D.Runtime
     {
         [SerializeField] private Button pilotButton;
         [SerializeField] private Button viewButton;
+        [SerializeField] private Button mapButton;
         [SerializeField] private Image viewButtonIcon;
         [SerializeField] private TMP_Text viewButtonText;
         [SerializeField] private RectTransform panelHost;
@@ -27,6 +28,7 @@ namespace DoomsdayTrain2D.Runtime
 
         public Button PilotButton => pilotButton;
         public Button ViewButton => viewButton;
+        public Button MapButton => mapButton;
         public Image ViewButtonIcon => viewButtonIcon;
         public TMP_Text ViewButtonText => viewButtonText;
         public RectTransform PanelHost => panelHost;
@@ -63,6 +65,7 @@ namespace DoomsdayTrain2D.Runtime
             panelHost ??= transform as RectTransform;
             pilotButton ??= transform.Find("PilotBtn")?.GetComponent<Button>();
             viewButton ??= transform.Find("ViewBtn")?.GetComponent<Button>();
+            mapButton ??= transform.Find("UIMapBtn")?.GetComponent<Button>();
 
             Graphic rootGraphic = GetComponent<Graphic>();
             if (rootGraphic != null)

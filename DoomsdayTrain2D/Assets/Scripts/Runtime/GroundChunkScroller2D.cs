@@ -7,11 +7,15 @@ namespace DoomsdayTrain2D.Runtime
     public sealed class GroundChunkScroller2D : MonoBehaviour
     {
         private static readonly Vector3 DefaultScrollDirection = new(0.8660254f, 0.5f, 0f);
+        private const float MovingThreshold = 0.001f;
 
         [Header("Scroll")]
         [SerializeField] private float scrollSpeed = 6f;
         [SerializeField] private Vector3 scrollDirection = new(0.8660254f, 0.5f, 0f);
         [SerializeField, Min(0.01f)] private float chunkSpacing = 100f;
+
+        [Header("Dynamics")]
+        [SerializeField, Min(0.01f)] private float startStopDuration = 1f;
 
         [Header("Chunk Slots")]
         [SerializeField] private Transform backChunk;
@@ -20,9 +24,14 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private bool autoDiscoverChunks = true;
 
         private Vector3 middleAnchorPosition;
-        private float configuredScrollSpeed;
-        private bool isMoving = true;
+        private float currentScrollSpeed;
+        private float targetScrollSpeed;
+        private float referenceScrollSpeed;
+        private bool motionRequested = true;
         private bool pauseAtCenterRequested;
+        private bool brakingToCenter;
+        private float centerBrakeRate;
+        private TrainCarShakeController2D shakeController;
 
         public event Action<Transform> FrontChunkRecycled;
         public event Action CenterReached;
@@ -30,11 +39,13 @@ namespace DoomsdayTrain2D.Runtime
         public Transform BackChunk => backChunk;
         public Transform MiddleChunk => middleChunk;
         public Transform FrontChunk => frontChunk;
-        public float ScrollSpeed => scrollSpeed;
+        public float ScrollSpeed => currentScrollSpeed;
+        public float ConfiguredScrollSpeed => scrollSpeed;
+        public float StartStopDuration => startStopDuration;
         public float ChunkSpacing => chunkSpacing;
         public Vector3 ScrollDirection => GetScrollAxis();
         public Vector3 MiddleAnchorPosition => middleAnchorPosition;
-        public bool IsMoving => isMoving && scrollSpeed > 0.001f;
+        public bool IsMoving => currentScrollSpeed > MovingThreshold;
 
         private void Reset()
         {
@@ -45,8 +56,9 @@ namespace DoomsdayTrain2D.Runtime
         private void OnValidate()
         {
             AutoDiscoverChunkReferences();
+            scrollSpeed = Mathf.Max(0f, scrollSpeed);
             chunkSpacing = Mathf.Max(0.01f, chunkSpacing);
-            configuredScrollSpeed = Mathf.Max(0f, scrollSpeed);
+            startStopDuration = Mathf.Max(0.01f, startStopDuration);
             if (scrollDirection.sqrMagnitude < 0.0001f)
             {
                 scrollDirection = DefaultScrollDirection;
@@ -62,7 +74,11 @@ namespace DoomsdayTrain2D.Runtime
         {
             RuntimeSceneRefs2D.Register(this);
             AutoDiscoverChunkReferences();
-            configuredScrollSpeed = Mathf.Max(0f, scrollSpeed);
+            scrollSpeed = Mathf.Max(0f, scrollSpeed);
+            currentScrollSpeed = scrollSpeed;
+            targetScrollSpeed = scrollSpeed;
+            referenceScrollSpeed = Mathf.Max(0.01f, scrollSpeed);
+            motionRequested = scrollSpeed > MovingThreshold;
             if (HasValidChunks())
             {
                 SnapChunks();
@@ -72,12 +88,24 @@ namespace DoomsdayTrain2D.Runtime
 
         private void Update()
         {
-            if (!HasValidChunks() || !IsMoving)
+            UpdateCenterBrakeState();
+            UpdateMotion(Time.deltaTime);
+            PushRuntimeOutputs();
+
+            if (brakingToCenter && currentScrollSpeed <= MovingThreshold)
+            {
+                SnapChunks();
+                StopImmediateInternal(clearPauseRequest: true);
+                CenterReached?.Invoke();
+                return;
+            }
+
+            if (!HasValidChunks() || currentScrollSpeed <= MovingThreshold)
             {
                 return;
             }
 
-            Vector3 delta = GetScrollAxis() * (scrollSpeed * Time.deltaTime);
+            Vector3 delta = GetScrollAxis() * (currentScrollSpeed * Time.deltaTime);
             backChunk.position += delta;
             middleChunk.position += delta;
             frontChunk.position += delta;
@@ -86,13 +114,12 @@ namespace DoomsdayTrain2D.Runtime
             if (frontOffset >= 0f)
             {
                 RecycleChunks();
-                if (pauseAtCenterRequested)
-                {
-                    SnapChunks();
-                    Pause();
-                    CenterReached?.Invoke();
-                }
             }
+        }
+
+        private void OnDisable()
+        {
+            PushRuntimeOutputs(0f);
         }
 
         [ContextMenu("Snap Chunks")]
@@ -120,9 +147,11 @@ namespace DoomsdayTrain2D.Runtime
             middleChunk = middle;
             frontChunk = front;
             scrollDirection = direction.sqrMagnitude < 0.0001f ? DefaultScrollDirection : direction.normalized;
-            configuredScrollSpeed = Mathf.Max(0f, speed);
-            scrollSpeed = configuredScrollSpeed;
-            isMoving = configuredScrollSpeed > 0.001f;
+            scrollSpeed = Mathf.Max(0f, speed);
+            currentScrollSpeed = scrollSpeed;
+            targetScrollSpeed = scrollSpeed;
+            referenceScrollSpeed = Mathf.Max(referenceScrollSpeed, Mathf.Max(0.01f, scrollSpeed));
+            motionRequested = scrollSpeed > MovingThreshold;
         }
 
         public void SetChunkSpacing(float spacing)
@@ -133,35 +162,60 @@ namespace DoomsdayTrain2D.Runtime
         public void Pause()
         {
             pauseAtCenterRequested = false;
-            isMoving = false;
+            motionRequested = false;
+            targetScrollSpeed = 0f;
+            brakingToCenter = false;
         }
 
         public void Resume()
         {
-            configuredScrollSpeed = Mathf.Max(0f, configuredScrollSpeed);
-            scrollSpeed = configuredScrollSpeed;
             pauseAtCenterRequested = false;
-            isMoving = scrollSpeed > 0.001f;
+            motionRequested = scrollSpeed > MovingThreshold;
+            targetScrollSpeed = motionRequested ? scrollSpeed : 0f;
+            brakingToCenter = false;
         }
 
         public void SetScrollSpeed(float speed)
         {
-            configuredScrollSpeed = Mathf.Max(0f, speed);
-            scrollSpeed = configuredScrollSpeed;
-            if (configuredScrollSpeed <= 0.001f)
+            scrollSpeed = Mathf.Max(0f, speed);
+            referenceScrollSpeed = Mathf.Max(referenceScrollSpeed, Mathf.Max(0.01f, scrollSpeed));
+            if (motionRequested)
             {
-                isMoving = false;
+                targetScrollSpeed = scrollSpeed;
+            }
+
+            if (scrollSpeed <= MovingThreshold)
+            {
+                motionRequested = false;
+                pauseAtCenterRequested = false;
+                targetScrollSpeed = 0f;
+                brakingToCenter = false;
             }
         }
 
         public void RequestPauseAtCenter()
         {
+            if (!HasValidChunks() || currentScrollSpeed <= MovingThreshold)
+            {
+                StopImmediateInternal(clearPauseRequest: true);
+                CenterReached?.Invoke();
+                return;
+            }
+
             pauseAtCenterRequested = true;
+            brakingToCenter = false;
         }
 
         public void CancelPauseAtCenterRequest()
         {
             pauseAtCenterRequested = false;
+            brakingToCenter = false;
+        }
+
+        public void StopImmediate()
+        {
+            StopImmediateInternal(clearPauseRequest: true);
+            PushRuntimeOutputs();
         }
 
         private void RecycleChunks()
@@ -212,6 +266,97 @@ namespace DoomsdayTrain2D.Runtime
         private Vector3 GetScrollAxis()
         {
             return scrollDirection.sqrMagnitude < 0.0001f ? DefaultScrollDirection : scrollDirection.normalized;
+        }
+
+        private void UpdateMotion(float deltaTime)
+        {
+            if (deltaTime <= 0f)
+            {
+                return;
+            }
+
+            float step = brakingToCenter
+                ? centerBrakeRate * deltaTime
+                : referenceScrollSpeed / startStopDuration * deltaTime;
+            currentScrollSpeed = Mathf.MoveTowards(currentScrollSpeed, targetScrollSpeed, step);
+        }
+
+        private void UpdateCenterBrakeState()
+        {
+            if (!pauseAtCenterRequested || brakingToCenter || currentScrollSpeed <= MovingThreshold)
+            {
+                return;
+            }
+
+            float remainingDistance = ResolveDistanceToCenter();
+            float requiredBrakeDistance = currentScrollSpeed * startStopDuration * 0.5f;
+            if (remainingDistance > requiredBrakeDistance)
+            {
+                return;
+            }
+
+            brakingToCenter = true;
+            motionRequested = false;
+            targetScrollSpeed = 0f;
+            centerBrakeRate = Mathf.Max(currentScrollSpeed / startStopDuration, MovingThreshold);
+        }
+
+        private float ResolveDistanceToCenter()
+        {
+            if (!HasValidChunks())
+            {
+                return 0f;
+            }
+
+            return Mathf.Max(0f, -Vector3.Dot(frontChunk.position - middleAnchorPosition, GetScrollAxis()));
+        }
+
+        private void PushRuntimeOutputs()
+        {
+            PushRuntimeOutputs(ResolveMotionBlend());
+        }
+
+        private void PushRuntimeOutputs(float blend)
+        {
+            float clampedBlend = Mathf.Clamp01(blend);
+            RuntimeAudioSystem2D.SetRailwaySpeed(clampedBlend);
+            ResolveShakeController()?.SetMotionBlend(clampedBlend);
+        }
+
+        private float ResolveMotionBlend()
+        {
+            float referenceSpeed = Mathf.Max(0.01f, referenceScrollSpeed);
+            return currentScrollSpeed <= MovingThreshold ? 0f : currentScrollSpeed / referenceSpeed;
+        }
+
+        private TrainCarShakeController2D ResolveShakeController()
+        {
+            if (shakeController != null)
+            {
+                return shakeController;
+            }
+
+            RuntimeSceneRefs2D sceneRefs = RuntimeSceneRefs2D.Existing;
+            TrainRuntimeController2D trainController = sceneRefs != null ? sceneRefs.TrainController : null;
+            if (trainController != null)
+            {
+                shakeController = trainController.GetComponent<TrainCarShakeController2D>();
+            }
+
+            return shakeController;
+        }
+
+        private void StopImmediateInternal(bool clearPauseRequest)
+        {
+            currentScrollSpeed = 0f;
+            targetScrollSpeed = 0f;
+            motionRequested = false;
+            brakingToCenter = false;
+            centerBrakeRate = 0f;
+            if (clearPauseRequest)
+            {
+                pauseAtCenterRequested = false;
+            }
         }
 
         private void CacheAnchor()

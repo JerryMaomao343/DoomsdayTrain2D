@@ -1,0 +1,6 @@
+# StationServices.csv,
+# stationType : key matching CSV cell type (camp / shelter),
+# services    : pipe-separated service ids in display order,
+stationType,services
+camp,rest|recruit
+shelter,trade|repair|rest

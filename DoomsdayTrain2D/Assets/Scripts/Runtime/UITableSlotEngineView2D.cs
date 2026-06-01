@@ -9,6 +9,8 @@ namespace DoomsdayTrain2D.Runtime
     public sealed class UITableSlotEngineView2D : MonoBehaviour
     {
         private const int UnsetResult = -1;
+        private static UITableSlotEngineView2D instance;
+        private static int currentRewardMultiplier = 1;
 
         [Header("Tuning")]
         [SerializeField] private UITableTuningConfig2D tuningConfig;
@@ -18,10 +20,13 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private TMP_Text multiplierText;
         [SerializeField] private RectTransform numberPanel;
         [SerializeField] private RectTransform rateItem;
+        [SerializeField] private UIRatePointerGauge2D ratePointerGauge;
         [SerializeField] private RectTransform reelsRoot;
         [SerializeField] private UITextBubble2D textBubblePrefab;
         [SerializeField, Min(0)] private int minValue = 0;
         [SerializeField, Min(0)] private int maxValue = 3;
+        [Header("Debug")]
+        [SerializeField] private bool debugForceFirstTwoRolls = true;
         [SerializeField, Min(0.01f)] private float firstReelDuration = 0.48f;
         [SerializeField, Min(0.01f)] private float resultStepInterval = 1f;
         [SerializeField, Min(0.01f)] private float textRollTickInterval = 0.055f;
@@ -41,14 +46,20 @@ namespace DoomsdayTrain2D.Runtime
         private readonly int[] stoppedResults = { UnsetResult, UnsetResult, UnsetResult };
         private readonly int[] lastResults = { 0, 0, 0 };
         private readonly Vector2[] reelTextBasePositions = { Vector2.zero, Vector2.zero, Vector2.zero };
+        private readonly UIBloom2D[] reelBlooms = new UIBloom2D[3];
+        private bool reelBloomsResolved;
         private Sequence rollSequence;
         private Tween multiplierApplyTween;
         private Canvas cachedCanvas;
         private Camera cachedCamera;
+        private int debugForcedRollCount;
 
+        public static UITableSlotEngineView2D ExistingInstance => instance;
+        public static int CurrentRewardMultiplier => Mathf.Max(1, currentRewardMultiplier);
         public bool IsRolling { get; private set; }
         public int LastSteps { get; private set; }
         public int LastMultiplier { get; private set; } = 1;
+        public UITextBubble2D TextBubblePrefab => textBubblePrefab;
         private int lastAppliedMatchCount = 1;
 
         public void SetTuningConfig(UITableTuningConfig2D config)
@@ -59,6 +70,7 @@ namespace DoomsdayTrain2D.Runtime
 
         private void Awake()
         {
+            instance = this;
             ApplyTuningConfig();
             ResolveReferences();
             RenderResults(lastResults);
@@ -74,10 +86,16 @@ namespace DoomsdayTrain2D.Runtime
         {
             KillTween();
             IsRolling = false;
+            ResetReelBlooms();
         }
 
         private void OnDestroy()
         {
+            if (instance == this)
+            {
+                instance = null;
+            }
+
             KillTween();
         }
 
@@ -85,6 +103,12 @@ namespace DoomsdayTrain2D.Runtime
         {
             ApplyTuningConfig();
             ResolveRange();
+
+            if (TryCreateDebugRollResults(out int[] debugResults))
+            {
+                return debugResults;
+            }
+
             return new[]
             {
                 UnityEngine.Random.Range(minValue, maxValue + 1),
@@ -107,10 +131,14 @@ namespace DoomsdayTrain2D.Runtime
             ResolveVisualReferences();
 
             IsRolling = true;
+            RuntimeAudioSystem2D.PlayTableReel();
             stoppedResults[0] = stoppedResults[1] = stoppedResults[2] = UnsetResult;
             lastAppliedMatchCount = 1;
             LastMultiplier = 1;
             RenderMultiplier();
+            ratePointerGauge?.ResetGauge(false);
+            ratePointerGauge?.StartRollingShake();
+            ResetReelBlooms();
 
             rollSequence = DOTween.Sequence();
             PlayPanelIntro();
@@ -133,6 +161,7 @@ namespace DoomsdayTrain2D.Runtime
             rollSequence.OnComplete(() =>
             {
                 IsRolling = false;
+                ratePointerGauge?.StartIdleShake();
                 for (int i = 0; i < 3; i++)
                 {
                     lastResults[i] = Mathf.Clamp(results[i], minValue, maxValue);
@@ -300,6 +329,7 @@ namespace DoomsdayTrain2D.Runtime
 
             reelText.rectTransform.localScale = Vector3.one;
             reelText.rectTransform.DOPunchScale(stopPunchScale, 0.24f, 7, 0.65f);
+            RuntimeAudioSystem2D.PlayTableNumberConfirm();
             OnReelStopped(reelIndex, finalValue);
         }
 
@@ -312,6 +342,7 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             stoppedResults[reelIndex] = value;
+            UpdateReelMatchBlooms();
             int matchCount = UITableSlotMultiplierRule2D.GetMatchCount(stoppedResults, UnsetResult);
             if (!UITableSlotMultiplierRule2D.ShouldEmitBubble(matchCount, lastAppliedMatchCount))
             {
@@ -319,6 +350,7 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             lastAppliedMatchCount = matchCount;
+            RuntimeAudioSystem2D.PlayTableSameNumberConfirm();
             SpawnMultiplierBubble(
                 UITableSlotMultiplierRule2D.FormatBubbleText(matchCount),
                 matchCount >= 3 ? tripleMultiplierBubbleColor : duplicateMultiplierBubbleColor);
@@ -335,7 +367,7 @@ namespace DoomsdayTrain2D.Runtime
 
             ResolveVisualReferences();
             Transform parent = cachedCanvas != null ? cachedCanvas.transform : transform;
-            UITextBubble2D bubble = Instantiate(bubblePrefab, parent);
+            UITextBubble2D bubble = RuntimeObjectPool2D.SpawnUI(bubblePrefab, parent);
             if (bubble == null)
             {
                 return;
@@ -366,6 +398,7 @@ namespace DoomsdayTrain2D.Runtime
         {
             LastMultiplier = UITableSlotMultiplierRule2D.ApplyFactor(LastMultiplier, factor);
             RenderMultiplier();
+            RuntimeAudioSystem2D.PlayTableMultiplierPop();
 
             if (multiplierText != null)
             {
@@ -380,10 +413,13 @@ namespace DoomsdayTrain2D.Runtime
                 rateItem.localScale = Vector3.one;
                 rateItem.DOPunchScale(multiplierPulseScale, 0.22f, 6, 0.5f);
             }
+
+            ratePointerGauge?.MoveToMultiplier(LastMultiplier);
         }
 
         private void RenderMultiplier()
         {
+            currentRewardMultiplier = Mathf.Max(1, LastMultiplier);
             if (multiplierText != null)
             {
                 multiplierText.text = LastMultiplier.ToString();
@@ -429,6 +465,7 @@ namespace DoomsdayTrain2D.Runtime
             stepsText ??= FindDeepChild(transform, "StepsText")?.GetComponent<TMP_Text>();
             rateItem ??= FindDeepChild(transform, "RateItem") as RectTransform;
             multiplierText ??= rateItem != null ? FindDeepChild(rateItem, "NumberText")?.GetComponent<TMP_Text>() : null;
+            ResolveRatePointerGauge(allowRuntimeCreate: Application.isPlaying);
         }
 
         private void ResolveVisualReferences()
@@ -444,6 +481,11 @@ namespace DoomsdayTrain2D.Runtime
             if (rateItem == null)
             {
                 rateItem = FindDeepChild(transform, "RateItem") as RectTransform;
+            }
+
+            if (ratePointerGauge == null && rateItem != null)
+            {
+                ResolveRatePointerGauge(allowRuntimeCreate: Application.isPlaying);
             }
 
             if (reelsRoot == null)
@@ -491,12 +533,88 @@ namespace DoomsdayTrain2D.Runtime
             }
         }
 
+        private bool TryCreateDebugRollResults(out int[] results)
+        {
+            results = null;
+            if (!debugForceFirstTwoRolls)
+            {
+                return false;
+            }
+
+            int targetSum = debugForcedRollCount switch
+            {
+                0 => 1,
+                1 => 3,
+                _ => -1
+            };
+
+            if (targetSum < 0 || !TryBuildRollWithSum(targetSum, 3, out results))
+            {
+                return false;
+            }
+
+            debugForcedRollCount++;
+            return true;
+        }
+
+        private bool TryBuildRollWithSum(int targetSum, int reelCount, out int[] results)
+        {
+            results = null;
+            int safeReelCount = Mathf.Max(1, reelCount);
+            int minimumSum = minValue * safeReelCount;
+            int maximumSum = maxValue * safeReelCount;
+            if (targetSum < minimumSum || targetSum > maximumSum)
+            {
+                return false;
+            }
+
+            results = new int[safeReelCount];
+            for (int i = 0; i < safeReelCount; i++)
+            {
+                results[i] = minValue;
+            }
+
+            int remaining = targetSum - minimumSum;
+            for (int i = 0; i < safeReelCount && remaining > 0; i++)
+            {
+                int capacity = maxValue - results[i];
+                if (capacity <= 0)
+                {
+                    continue;
+                }
+
+                int applied = Mathf.Min(capacity, remaining);
+                results[i] += applied;
+                remaining -= applied;
+            }
+
+            return remaining == 0;
+        }
+
+        private void ResolveRatePointerGauge(bool allowRuntimeCreate)
+        {
+            if (ratePointerGauge != null || rateItem == null)
+            {
+                return;
+            }
+
+            Transform pointerItem = FindDeepChild(rateItem, "PointerItem");
+            ratePointerGauge = pointerItem != null ? pointerItem.GetComponent<UIRatePointerGauge2D>() : null;
+            ratePointerGauge ??= rateItem.GetComponentInChildren<UIRatePointerGauge2D>(true);
+
+            if (ratePointerGauge == null && allowRuntimeCreate && pointerItem != null)
+            {
+                ratePointerGauge = pointerItem.gameObject.AddComponent<UIRatePointerGauge2D>();
+            }
+        }
+
         private void KillTween()
         {
             rollSequence?.Kill();
             rollSequence = null;
             multiplierApplyTween?.Kill();
             multiplierApplyTween = null;
+            ratePointerGauge?.StopShake();
         }
 
         private RectTransform GetReelRoot(int reelIndex)
@@ -518,6 +636,54 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             return root;
+        }
+
+        private void ResolveReelBlooms()
+        {
+            if (reelBloomsResolved) return;
+            for (int i = 0; i < reelBlooms.Length; i++)
+            {
+                RectTransform reelRoot = GetReelRoot(i);
+                reelBlooms[i] = reelRoot != null ? reelRoot.GetComponentInChildren<UIBloom2D>(true) : null;
+            }
+            reelBloomsResolved = true;
+        }
+
+        private void ResetReelBlooms()
+        {
+            ResolveReelBlooms();
+            for (int i = 0; i < reelBlooms.Length; i++)
+            {
+                if (reelBlooms[i] != null) reelBlooms[i].SetEmit(false);
+            }
+        }
+
+        // Light up a reel iff its stopped value matches at least one *other* stopped reel.
+        // Reels still spinning (UnsetResult) don't count as matches.
+        private void UpdateReelMatchBlooms()
+        {
+            ResolveReelBlooms();
+            for (int i = 0; i < stoppedResults.Length; i++)
+            {
+                UIBloom2D bloom = i < reelBlooms.Length ? reelBlooms[i] : null;
+                if (bloom == null) continue;
+
+                int value = stoppedResults[i];
+                bool match = false;
+                if (value != UnsetResult)
+                {
+                    for (int j = 0; j < stoppedResults.Length; j++)
+                    {
+                        if (j == i) continue;
+                        if (stoppedResults[j] == value)
+                        {
+                            match = true;
+                            break;
+                        }
+                    }
+                }
+                bloom.SetEmit(match);
+            }
         }
 
         private static Transform FindDeepChild(Transform root, string targetName)

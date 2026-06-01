@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: efa59b329755c854cb6aee897a38cb42, type: 3}
+  m_Name: StationPanel_Camp
+  m_EditorClassIdentifier: DoomsdayTrain2D.Runtime::DoomsdayTrain2D.Runtime.StationLocationPanelDefinition2D
+  stationType: 1
+  backgroundSprite: {fileID: 0}
+  headerDecorationSprite: {fileID: 0}
+  headerIcon: {fileID: -7625432332561601367, guid: 33e923a8d2c0469468fbd12831a93773, type: 3}
+  primaryColor: {r: 0.82, g: 0.69, b: 0.42, a: 1}
+  secondaryColor: {r: 0.46, g: 0.35, b: 0.22, a: 1}
+  actions:
+  - actionId: "\u4F11\u606F"
+    title: "\u4F11\u606F"
+    subtitle: 
+    icon: {fileID: -7625432332561601367, guid: 33e923a8d2c0469468fbd12831a93773, type: 3}
+  - actionId: "\u4EA4\u6613"
+    title: "\u4EA4\u6613"
+    subtitle: 
+    icon: {fileID: -7625432332561601367, guid: 33e923a8d2c0469468fbd12831a93773, type: 3}
+  - actionId: "\u547C\u53EB"
+    title: "\u547C\u53EB"
+    subtitle: 
+    icon: {fileID: -7625432332561601367, guid: 33e923a8d2c0469468fbd12831a93773, type: 3}

@@ -103,6 +103,7 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             RuntimeReferenceFrameSystem2D system = Instance;
+            system.ResolveGroundScroller();
             system.groundObjects.Remove(target);
 
             if (frame == RuntimeReferenceFrame2D.Ground && !system.IsAlreadyInGroundFrame(target))
@@ -124,22 +125,12 @@ namespace DoomsdayTrain2D.Runtime
         private void ResolveGroundScroller()
         {
             RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
-            if (refs != null && refs.GroundScroller != null)
-            {
-                groundScroller = refs.GroundScroller;
-                return;
-            }
-
-            refs = RuntimeSceneRefs2D.GetOrCreate();
-            if (refs != null)
-            {
-                groundScroller = refs.GroundScroller;
-            }
+            groundScroller = refs != null ? refs.GroundScroller : null;
         }
 
         private bool IsAlreadyInGroundFrame(Transform target)
         {
-            if (target == null || groundScroller == null)
+            if (target == null)
             {
                 return false;
             }
@@ -160,11 +151,36 @@ namespace DoomsdayTrain2D.Runtime
 
         private bool IsGroundFrameTransform(Transform candidate)
         {
+            if (candidate == null)
+            {
+                return false;
+            }
+
+            if (candidate.GetComponent<GroundMotionFollower2D>() != null)
+            {
+                return true;
+            }
+
+            if (groundObjects.Contains(candidate))
+            {
+                return true;
+            }
+
+            GroundChunkScroller2D candidateScroller = candidate.GetComponent<GroundChunkScroller2D>();
+            if (candidateScroller != null)
+            {
+                return groundScroller == null || candidateScroller == groundScroller;
+            }
+
+            if (groundScroller == null)
+            {
+                return false;
+            }
+
             return candidate == groundScroller.transform
                 || candidate == groundScroller.BackChunk
                 || candidate == groundScroller.MiddleChunk
-                || candidate == groundScroller.FrontChunk
-                || candidate.GetComponent<GroundChunkScroller2D>() == groundScroller;
+                || candidate == groundScroller.FrontChunk;
         }
     }
 }

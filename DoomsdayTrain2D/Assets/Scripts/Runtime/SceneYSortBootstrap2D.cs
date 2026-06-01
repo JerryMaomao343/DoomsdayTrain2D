@@ -6,6 +6,8 @@ namespace DoomsdayTrain2D.Runtime
     [DisallowMultipleComponent]
     public sealed class SceneYSortBootstrap2D : MonoBehaviour
     {
+        private static SceneYSortBootstrap2D instance;
+
         [SerializeField] private bool bootstrapOnStart = true;
         [SerializeField] private int enemyOrderOffset = 0;
         [SerializeField] private int trainOrderOffset = 0;
@@ -13,6 +15,21 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private string ySortSortingLayer = "TrainExterior";
         [SerializeField] private bool configureWorldObjects = true;
         [SerializeField, Range(0f, 1f)] private float trainAnchorYNormalized = 0.5f;
+
+        public static SceneYSortBootstrap2D Existing => instance;
+
+        private void Awake()
+        {
+            instance = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (instance == this)
+            {
+                instance = null;
+            }
+        }
 
         private void Start()
         {

@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace DoomsdayTrain2D.Runtime
 {
+    [DefaultExecutionOrder(-3000)]
     [DisallowMultipleComponent]
     public sealed class RuntimeSceneRefs2D : MonoBehaviour
     {
@@ -14,9 +15,10 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private RuntimeAudioSystem2D audioSystem;
         [SerializeField] private EconomyWallet2D economyWallet;
         [SerializeField] private EconomyCoinBarView2D coinBarView;
+        [SerializeField] private TrainHealth2D trainHealth;
         [SerializeField] private Camera mainCamera;
 
-        public static RuntimeSceneRefs2D Instance => GetOrCreate();
+        public static RuntimeSceneRefs2D Instance => instance;
         public static RuntimeSceneRefs2D Existing => instance;
 
         public TrainRuntimeController2D TrainController => trainController;
@@ -26,6 +28,7 @@ namespace DoomsdayTrain2D.Runtime
         public RuntimeAudioSystem2D AudioSystem => audioSystem;
         public EconomyWallet2D EconomyWallet => economyWallet;
         public EconomyCoinBarView2D CoinBarView => coinBarView;
+        public TrainHealth2D TrainHealth => trainHealth;
         public Camera MainCamera
         {
             get
@@ -46,16 +49,8 @@ namespace DoomsdayTrain2D.Runtime
                 return instance;
             }
 
-            instance = FindObjectOfType<RuntimeSceneRefs2D>(true);
-            if (instance != null)
-            {
-                instance.ResolveSceneReferences();
-                return instance;
-            }
-
             GameObject refsObject = new("RuntimeSceneRefs2D");
             instance = refsObject.AddComponent<RuntimeSceneRefs2D>();
-            instance.ResolveSceneReferences();
             return instance;
         }
 
@@ -68,7 +63,7 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             instance = this;
-            ResolveSceneReferences();
+            NormalizeReferences();
         }
 
         private void OnDestroy()
@@ -79,15 +74,18 @@ namespace DoomsdayTrain2D.Runtime
             }
         }
 
+        private void OnValidate()
+        {
+            NormalizeReferences();
+        }
+
         public void ResolveSceneReferences()
         {
-            trainController ??= FindObjectOfType<TrainRuntimeController2D>(true);
-            groundScroller ??= FindObjectOfType<GroundChunkScroller2D>(true);
-            groundContentController ??= FindObjectOfType<GroundChunkContentController2D>(true);
-            uiRoot ??= UIRoot2D.Instance;
-            audioSystem ??= RuntimeAudioSystem2D.ExistingInstance;
-            economyWallet ??= EconomyWallet2D.ExistingInstance;
-            coinBarView ??= EconomyCoinBarView2D.ExistingInstance;
+            NormalizeReferences();
+        }
+
+        private void NormalizeReferences()
+        {
             mainCamera ??= Camera.main;
         }
 
@@ -144,6 +142,14 @@ namespace DoomsdayTrain2D.Runtime
             if (value != null)
             {
                 GetOrCreate().coinBarView = value;
+            }
+        }
+
+        public static void Register(TrainHealth2D value)
+        {
+            if (value != null)
+            {
+                GetOrCreate().trainHealth = value;
             }
         }
 

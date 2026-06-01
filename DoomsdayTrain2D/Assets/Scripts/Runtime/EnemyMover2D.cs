@@ -545,18 +545,7 @@ namespace DoomsdayTrain2D.Runtime
         private static GroundChunkScroller2D ResolveGroundScroller()
         {
             RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
-            if (refs != null && refs.GroundScroller != null)
-            {
-                return refs.GroundScroller;
-            }
-
-            refs = RuntimeSceneRefs2D.GetOrCreate();
-            if (refs != null && refs.GroundScroller != null)
-            {
-                return refs.GroundScroller;
-            }
-
-            return null;
+            return refs != null ? refs.GroundScroller : null;
         }
 
         private static TrainRuntimeController2D ResolveTrainController()

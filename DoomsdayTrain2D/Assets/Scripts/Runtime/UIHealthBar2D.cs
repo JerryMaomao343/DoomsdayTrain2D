@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace DoomsdayTrain2D.Runtime
 {
+    [Obsolete("Use UITrainEnergyBar2D for the unified train HP UI. Retained for legacy scenes only.")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
     public sealed class UIHealthBar2D : MonoBehaviour
@@ -87,6 +88,18 @@ namespace DoomsdayTrain2D.Runtime
             Rebuild(refreshTrain: true);
         }
 
+        private void LateStartBind()
+        {
+            if (!Application.isPlaying || trainHealth != null)
+            {
+                return;
+            }
+
+            AutoBind();
+            Subscribe();
+            Rebuild(refreshTrain: true);
+        }
+
         private void OnDisable()
         {
             Unsubscribe();
@@ -100,6 +113,8 @@ namespace DoomsdayTrain2D.Runtime
             {
                 return;
             }
+
+            LateStartBind();
 
             if (visible && Time.time - lastDamageTime >= hideDelay)
             {
@@ -606,7 +621,8 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            trainHealth = FindObjectOfType<TrainHealth2D>(includeInactiveTrain);
+            RuntimeSceneRefs2D sceneRefs = RuntimeSceneRefs2D.Existing;
+            trainHealth = sceneRefs != null ? sceneRefs.TrainHealth : null;
         }
     }
 }

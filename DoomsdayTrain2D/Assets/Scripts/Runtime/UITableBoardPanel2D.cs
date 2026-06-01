@@ -21,8 +21,8 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private RectTransform gridContainer;
         [FormerlySerializedAs("tilePrefab")]
         [SerializeField] private RectTransform gridItemPrefab;
+        [SerializeField] private RectTransform position1MarkPointer;
         [SerializeField] private RectTransform pieceMarker;
-        [SerializeField] private RectTransform pieceLiftRoot;
         [SerializeField] private UITableSlotEngineView2D slotEngine;
         [SerializeField] private UITableLever2D lever;
 
@@ -31,23 +31,17 @@ namespace DoomsdayTrain2D.Runtime
 
         [Header("Board")]
         [SerializeField, Min(8)] private int gridItemCount = 24;
-        [SerializeField, Min(2)] private int leftColumnCount = 7;
-        [SerializeField, Min(2)] private int topRowCount = 5;
-        [SerializeField, Min(2)] private int rightColumnCount = 7;
-        [SerializeField, Min(2)] private int bottomRowCount = 5;
+        [Tooltip("Set to -1 to start at the middle tile.")]
+        [SerializeField] private int initialTileIndex = -1;
         [SerializeField, Min(0.1f)] private float itemScale = 1f;
         [SerializeField] private Vector2 itemGap = new(64f, 64f);
-        [SerializeField] private Vector2 pieceOffset = new(0f, 42f);
         [SerializeField, Min(0f)] private Vector2 boardPadding = new(260f, 260f);
         [SerializeField, Min(0f)] private float horizontalEdgePadding = 24f;
 
         [Header("Movement")]
         [SerializeField, Min(0.01f)] private float stepMoveDuration = 0.22f;
-        [SerializeField, Min(0.01f)] private float stepLiftDuration = 0.075f;
-        [SerializeField, Min(0f)] private float liftDistance = 24f;
         [SerializeField, Min(0f)] private float followStepDuration = 0.16f;
         [SerializeField, Min(0.01f)] private float boardTravelScrollSpeed = 10f;
-        [SerializeField] private Vector3 landingPunchScale = new(0.12f, 0.12f, 0f);
         [SerializeField, Min(0f)] private float landedFlashDuration = 0.18f;
         [SerializeField] private Color landedFlashColor = new(1f, 0.96f, 0.72f, 1f);
 
@@ -62,17 +56,24 @@ namespace DoomsdayTrain2D.Runtime
         private readonly List<RectTransform> gridItems = new();
         private readonly List<Vector2> itemAnchors = new();
         private readonly List<MapCellDefinition> cellDefinitions = new();
+        private readonly Queue<int> pendingRouteTileIndices = new();
         private Tween tableSequence;
         private Sequence followSequence;
         private int pendingTravelSteps;
         private bool waitingForCenterStop;
-        private Vector2 defaultPieceLiftPosition;
+        private bool routeTravelActive;
+        private bool routeStepInProgress;
+        private bool initialTileApplied;
         private bool initialized;
         private GroundChunkScroller2D groundScroller;
         private GroundChunkScroller2D boundGroundScroller;
         public event Action<int, RectTransform> TileLanded;
+        public event Action<int, RectTransform> TravelStepLanded;
+        public event Action LeverPulled;
         public int CurrentTileIndex { get; private set; }
         public bool IsBusy { get; private set; }
+        public int CellCount => cellDefinitions.Count;
+        public IReadOnlyList<MapCellDefinition> CellDefinitions => cellDefinitions;
 
         private void Awake()
         {
@@ -87,6 +88,7 @@ namespace DoomsdayTrain2D.Runtime
             BindLever();
             BindTrainScroller();
             ConfigureBoardViewport();
+            SyncBoardIndicator(CurrentTileIndex, true);
         }
 
         private void Start()
@@ -94,7 +96,7 @@ namespace DoomsdayTrain2D.Runtime
             ApplyTuningConfig();
             Initialize();
             ConfigureBoardViewport();
-            PlacePiece(CurrentTileIndex, true);
+            SyncBoardIndicator(CurrentTileIndex, true);
         }
 
         private void OnDisable()
@@ -103,6 +105,9 @@ namespace DoomsdayTrain2D.Runtime
             KillFollowSequence();
             UnbindLever();
             UnbindTrainScroller();
+            pendingRouteTileIndices.Clear();
+            routeTravelActive = false;
+            routeStepInProgress = false;
             if (lever != null)
             {
                 lever.SetInteractable(true);
@@ -117,6 +122,9 @@ namespace DoomsdayTrain2D.Runtime
             KillFollowSequence();
             UnbindLever();
             UnbindTrainScroller();
+            pendingRouteTileIndices.Clear();
+            routeTravelActive = false;
+            routeStepInProgress = false;
         }
 
         private void OnValidate()
@@ -150,10 +158,99 @@ namespace DoomsdayTrain2D.Runtime
             lever?.SetInteractable(false);
             KillTableSequence();
             KillFollowSequence();
+            pendingRouteTileIndices.Clear();
+            routeTravelActive = false;
+            routeStepInProgress = false;
             pendingTravelSteps = 0;
 
             tableSequence = slotEngine.PlayRoll(results, () => BeginTravel(steps));
             tableSequence.OnKill(() => tableSequence = null);
+        }
+
+        public bool TravelToTileIndex(int targetIndex)
+        {
+            ApplyTuningConfig();
+            Initialize();
+            if (IsBusy || gridItems.Count == 0 || cellDefinitions.Count == 0)
+            {
+                return false;
+            }
+            int count = cellDefinitions.Count;
+            if (targetIndex < 0 || targetIndex >= count) return false;
+            int steps = targetIndex - CurrentTileIndex;
+            if (steps < 0) steps += count;
+            if (steps <= 0) return false;
+
+            IsBusy = true;
+            lever?.SetInteractable(false);
+            KillTableSequence();
+            KillFollowSequence();
+            pendingRouteTileIndices.Clear();
+            routeTravelActive = false;
+            routeStepInProgress = false;
+            pendingTravelSteps = 0;
+            LeverPulled?.Invoke();
+            BeginTravel(steps);
+            return true;
+        }
+
+        public bool TravelAlongRoute(IReadOnlyList<int> routeIndices)
+        {
+            ApplyTuningConfig();
+            Initialize();
+            ResolveReferences();
+
+            if (IsBusy || routeIndices == null || routeIndices.Count < 2 || gridItems.Count == 0 || cellDefinitions.Count == 0)
+            {
+                return false;
+            }
+
+            if (routeIndices[0] != CurrentTileIndex)
+            {
+                return false;
+            }
+
+            List<MapCellDefinition> routeCells = new(routeIndices.Count);
+            pendingRouteTileIndices.Clear();
+            for (int i = 0; i < routeIndices.Count; i++)
+            {
+                int index = routeIndices[i];
+                if (index < 0 || index >= cellDefinitions.Count)
+                {
+                    pendingRouteTileIndices.Clear();
+                    return false;
+                }
+
+                MapCellDefinition cell = cellDefinitions[index];
+                if (cell == null)
+                {
+                    pendingRouteTileIndices.Clear();
+                    return false;
+                }
+
+                routeCells.Add(cell);
+                if (i > 0)
+                {
+                    pendingRouteTileIndices.Enqueue(index);
+                }
+            }
+
+            int travelStepCount = routeIndices.Count - 1;
+            if (travelStepCount <= 0 || routeCells.Count == 0 || groundContentController == null || !groundContentController.StartRouteSequence(routeCells))
+            {
+                pendingRouteTileIndices.Clear();
+                return false;
+            }
+
+            IsBusy = true;
+            lever?.SetInteractable(false);
+            KillTableSequence();
+            KillFollowSequence();
+            routeTravelActive = true;
+            pendingTravelSteps = 0;
+            LeverPulled?.Invoke();
+            BeginTravel(travelStepCount);
+            return true;
         }
 
         [ContextMenu("Refresh Board")]
@@ -163,7 +260,7 @@ namespace DoomsdayTrain2D.Runtime
             ResolveReferences();
             BuildBoard();
             ConfigureBoardViewport();
-            PlacePiece(CurrentTileIndex, true);
+            SyncBoardIndicator(CurrentTileIndex, true);
 
 #if UNITY_EDITOR
             if (!Application.isPlaying)
@@ -201,8 +298,7 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             pieceMarker ??= FindChildRect(chessboardPanel, "PieceMarker");
-            pieceLiftRoot ??= FindChildRect(pieceMarker, "PieceVisual");
-            pieceLiftRoot ??= pieceMarker;
+            position1MarkPointer ??= FindChildRect(chessboardPanel, "Position1MarkPointer");
             dragViewport ??= chessboardPanel != null ? chessboardPanel.GetComponent<UITableBoardDragViewport2D>() : null;
             if (dragViewport == null && chessboardPanel != null && Application.isPlaying)
             {
@@ -216,17 +312,14 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             lever ??= GetComponentInChildren<UITableLever2D>(true);
-            groundContentController ??= RuntimeSceneRefs2D.Existing != null && RuntimeSceneRefs2D.Existing.GroundContentController != null
-                ? RuntimeSceneRefs2D.Existing.GroundContentController
-                : FindObjectOfType<GroundChunkContentController2D>(true);
-            groundScroller ??= RuntimeSceneRefs2D.Existing != null && RuntimeSceneRefs2D.Existing.GroundScroller != null
-                ? RuntimeSceneRefs2D.Existing.GroundScroller
-                : FindObjectOfType<GroundChunkScroller2D>(true);
-
-            if (pieceLiftRoot != null)
+            RuntimeSceneRefs2D sceneRefs = RuntimeSceneRefs2D.Existing;
+            if (sceneRefs != null)
             {
-                defaultPieceLiftPosition = pieceLiftRoot.anchoredPosition;
+                groundContentController ??= sceneRefs.GroundContentController;
+                groundScroller ??= sceneRefs.GroundScroller;
             }
+
+            HideLegacyPieceMarker();
         }
 
         private static RectTransform FindChildRect(Transform root, string childName)
@@ -262,15 +355,11 @@ namespace DoomsdayTrain2D.Runtime
 
             itemScale = tuningConfig.itemScale;
             itemGap = tuningConfig.itemGap;
-            pieceOffset = tuningConfig.pieceOffset;
             boardPadding = tuningConfig.boardPadding;
             horizontalEdgePadding = tuningConfig.horizontalEdgePadding;
             stepMoveDuration = tuningConfig.stepMoveDuration;
-            stepLiftDuration = tuningConfig.stepLiftDuration;
-            liftDistance = tuningConfig.liftDistance;
             followStepDuration = tuningConfig.followStepDuration;
             boardTravelScrollSpeed = tuningConfig.boardTravelScrollSpeed;
-            landingPunchScale = tuningConfig.landingPunchScale;
             landedFlashDuration = tuningConfig.landedFlashDuration;
             landedFlashColor = tuningConfig.landedFlashColor;
         }
@@ -366,17 +455,29 @@ namespace DoomsdayTrain2D.Runtime
                 itemAnchors.Add(positions[i]);
             }
 
-            if (pieceMarker != null)
-            {
-                pieceMarker.SetAsLastSibling();
-            }
+            position1MarkPointer ??= FindChildRect(chessboardPanel, "Position1MarkPointer");
 
             ApplyTableConfig();
             SyncGroundRouteSequence();
 
             ConfigureBoardViewport();
-            CurrentTileIndex = Mathf.Clamp(CurrentTileIndex, 0, Mathf.Max(0, gridItems.Count - 1));
-            PlacePiece(CurrentTileIndex, true);
+            if (!initialTileApplied)
+            {
+                CurrentTileIndex = ResolveInitialTileIndex();
+                initialTileApplied = true;
+            }
+            else
+            {
+                CurrentTileIndex = Mathf.Clamp(CurrentTileIndex, 0, Mathf.Max(0, gridItems.Count - 1));
+            }
+            SyncBoardIndicator(CurrentTileIndex, true);
+        }
+
+        private int ResolveInitialTileIndex()
+        {
+            int maxIndex = Mathf.Max(0, gridItems.Count - 1);
+            int requestedIndex = initialTileIndex >= 0 ? initialTileIndex : gridItems.Count / 2;
+            return Mathf.Clamp(requestedIndex, 0, maxIndex);
         }
 
         private RectTransform CreateGridItem(int index)
@@ -402,7 +503,7 @@ namespace DoomsdayTrain2D.Runtime
             for (int i = gridContainer.childCount - 1; i >= 0; i--)
             {
                 Transform child = gridContainer.GetChild(i);
-                if (child == pieceMarker || !child.name.StartsWith("GridItem_", StringComparison.Ordinal))
+                if (child == pieceMarker || child == position1MarkPointer || !child.name.StartsWith("GridItem_", StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -421,28 +522,27 @@ namespace DoomsdayTrain2D.Runtime
         private Sequence CreateSingleStepSequence(int targetIndex)
         {
             Sequence sequence = DOTween.Sequence();
-            if (pieceMarker == null || targetIndex < 0 || targetIndex >= itemAnchors.Count)
+            if (targetIndex < 0 || targetIndex >= itemAnchors.Count)
             {
                 return sequence;
             }
 
-            Vector2 targetPosition = itemAnchors[targetIndex] + pieceOffset;
-            sequence.Append(TweenAnchorPosition(pieceLiftRoot, defaultPieceLiftPosition + Vector2.up * liftDistance, stepLiftDuration).SetEase(Ease.OutCubic));
-            sequence.Join(TweenAnchorPosition(pieceMarker, targetPosition, stepMoveDuration).SetEase(Ease.InOutSine));
-
-            Tween followTween = CreateFocusTween(targetPosition, followStepDuration);
+            SyncGridItemHighlight(-1);
+            Vector2 targetPosition = itemAnchors[targetIndex];
+            Tween followTween = CreateFocusTween(targetPosition, Mathf.Max(stepMoveDuration, followStepDuration));
             if (followTween != null)
             {
-                sequence.Join(followTween);
+                sequence.Append(followTween);
             }
 
-            sequence.Append(TweenAnchorPosition(pieceLiftRoot, defaultPieceLiftPosition, stepLiftDuration).SetEase(Ease.InCubic));
             sequence.AppendCallback(() =>
             {
                 CurrentTileIndex = targetIndex;
+                SyncGridItemHighlight(targetIndex);
                 PlayTileLandingFeedback(targetIndex);
+                PlayPointerFeedback();
+                TravelStepLanded?.Invoke(CurrentTileIndex, GetGridItem(CurrentTileIndex));
             });
-            sequence.Append(pieceMarker.DOPunchScale(landingPunchScale, 0.12f, 5, 0.45f));
             return sequence;
         }
 
@@ -455,9 +555,10 @@ namespace DoomsdayTrain2D.Runtime
 
             Vector2 itemSize = ResolveGridItemSize() * itemScale;
             UITableBoardLayout2D.Bounds2D bounds = UITableBoardLayout2D.CalculateBounds(itemAnchors);
-            float boardWidth = bounds.Size.x + itemSize.x + horizontalEdgePadding * 2f;
-            float boardHeight = bounds.Size.y + itemSize.y + itemGap.y * 0.5f + Mathf.Abs(pieceOffset.y) + liftDistance + boardPadding.y * 2f;
             Vector2 viewportSize = chessboardPanel.rect.size;
+            float horizontalFocusPadding = viewportSize.x;
+            float boardWidth = bounds.Size.x + itemSize.x + horizontalFocusPadding * 2f + horizontalEdgePadding * 2f;
+            float boardHeight = bounds.Size.y + itemSize.y + itemGap.y * 0.5f + boardPadding.y * 2f;
             Vector2 contentSize = new(
                 Mathf.Max(boardWidth, viewportSize.x),
                 Mathf.Max(boardHeight, viewportSize.y));
@@ -473,26 +574,23 @@ namespace DoomsdayTrain2D.Runtime
             {
                 dragViewport.Configure(chessboardPanel, boardContent);
                 dragViewport.SetContentSize(contentSize);
-                dragViewport.CenterHorizontally();
             }
+
+            position1MarkPointer ??= FindChildRect(chessboardPanel, "Position1MarkPointer");
+            SyncBoardIndicator(CurrentTileIndex, true);
         }
 
-        private void PlacePiece(int index, bool instant)
+        private void SyncBoardIndicator(int index, bool instant)
         {
-            if (pieceMarker == null || itemAnchors.Count == 0)
+            HideLegacyPieceMarker();
+            if (itemAnchors.Count == 0)
             {
                 return;
             }
 
             int resolvedIndex = Mathf.Clamp(index, 0, itemAnchors.Count - 1);
-            pieceMarker.anchoredPosition = itemAnchors[resolvedIndex] + pieceOffset;
-            pieceMarker.localScale = Vector3.one;
-            if (pieceLiftRoot != null)
-            {
-                pieceLiftRoot.anchoredPosition = defaultPieceLiftPosition;
-            }
-
-            FocusOnPiece(instant);
+            SyncGridItemHighlight(resolvedIndex);
+            FocusOnCell(resolvedIndex, instant);
         }
 
         private RectTransform GetGridItem(int index)
@@ -504,6 +602,8 @@ namespace DoomsdayTrain2D.Runtime
         {
             return index >= 0 && index < cellDefinitions.Count ? cellDefinitions[index] : null;
         }
+
+        public MapCellDefinition GetCellDefinitionAt(int index) => GetCellDefinition(index);
 
         private void PlayTileLandingFeedback(int index)
         {
@@ -547,6 +647,29 @@ namespace DoomsdayTrain2D.Runtime
             }
         }
 
+        private void HideLegacyPieceMarker()
+        {
+            if (pieceMarker != null && pieceMarker.gameObject.activeSelf)
+            {
+                pieceMarker.gameObject.SetActive(false);
+            }
+        }
+
+        private void PlayPointerFeedback()
+        {
+            if (position1MarkPointer == null)
+            {
+                return;
+            }
+
+            position1MarkPointer.DOKill();
+            position1MarkPointer.localScale = Vector3.one;
+            position1MarkPointer.localRotation = Quaternion.identity;
+            Sequence sequence = DOTween.Sequence();
+            sequence.Append(position1MarkPointer.DOPunchScale(new Vector3(0.18f, 0.18f, 0f), 0.16f, 5, 0.5f));
+            sequence.Join(position1MarkPointer.DOPunchRotation(new Vector3(0f, 0f, 7f), 0.16f, 6, 0.55f));
+        }
+
         private void BindLever()
         {
             if (lever == null)
@@ -568,6 +691,7 @@ namespace DoomsdayTrain2D.Runtime
 
         private void HandleLeverPulled()
         {
+            LeverPulled?.Invoke();
             RollAndMove();
         }
 
@@ -599,18 +723,24 @@ namespace DoomsdayTrain2D.Runtime
             return new Vector2(216f, 272f);
         }
 
-        private void FocusOnPiece(bool instant)
+        private void FocusOnCell(int index, bool instant)
         {
-            if (dragViewport == null || pieceMarker == null)
+            if (dragViewport == null || index < 0 || index >= itemAnchors.Count)
             {
                 return;
             }
 
-            Vector3 worldPoint = pieceMarker.TransformPoint(pieceMarker.rect.center);
-            Vector2 contentLocalPoint = boardContent != null
-                ? boardContent.InverseTransformPoint(worldPoint)
-                : (Vector2)pieceMarker.anchoredPosition;
-            dragViewport.FocusOnHorizontalLocalPoint(contentLocalPoint.x, instant);
+            Vector2 gridPoint = itemAnchors[index];
+            if (gridContainer == null || boardContent == null)
+            {
+                dragViewport.FocusOnHorizontalLocalPoint(gridPoint.x, instant);
+                return;
+            }
+
+            Vector3 worldPoint = gridContainer.TransformPoint(gridPoint);
+            Vector2 contentLocalPoint = boardContent.InverseTransformPoint(worldPoint);
+            float pointerLocalX = ResolvePointerViewportLocalX();
+            dragViewport.FocusOnHorizontalLocalPoint(contentLocalPoint.x - pointerLocalX, instant);
         }
 
         private Tween CreateFocusTween(Vector2 gridContainerLocalPoint, float duration)
@@ -622,7 +752,20 @@ namespace DoomsdayTrain2D.Runtime
 
             Vector3 worldPoint = gridContainer.TransformPoint(gridContainerLocalPoint);
             Vector2 contentLocalPoint = boardContent.InverseTransformPoint(worldPoint);
-            return dragViewport.CreateHorizontalFocusTween(contentLocalPoint.x, duration);
+            float pointerLocalX = ResolvePointerViewportLocalX();
+            return dragViewport.CreateHorizontalFocusTween(contentLocalPoint.x - pointerLocalX, duration);
+        }
+
+        private float ResolvePointerViewportLocalX()
+        {
+            if (position1MarkPointer == null || chessboardPanel == null)
+            {
+                return 0f;
+            }
+
+            Vector3 pointerWorld = position1MarkPointer.TransformPoint(position1MarkPointer.rect.center);
+            Vector2 pointerViewportLocal = chessboardPanel.InverseTransformPoint(pointerWorld);
+            return pointerViewportLocal.x;
         }
 
         private void BindTrainScroller()
@@ -680,24 +823,44 @@ namespace DoomsdayTrain2D.Runtime
 
         private void HandleRouteCellEntered()
         {
-            if (!IsBusy || pendingTravelSteps <= 0 || gridItems.Count == 0)
+            if (!IsBusy || waitingForCenterStop || pendingTravelSteps <= 0 || gridItems.Count == 0)
             {
                 return;
             }
 
-            int targetIndex = Mathf.Min(CurrentTileIndex + 1, gridItems.Count - 1);
+            if (routeStepInProgress)
+            {
+                return;
+            }
+
+            if (routeTravelActive && pendingRouteTileIndices.Count == 0)
+            {
+                CompleteTravel();
+                return;
+            }
+
+            int targetIndex = pendingRouteTileIndices.Count > 0
+                ? pendingRouteTileIndices.Dequeue()
+                : Mathf.Min(CurrentTileIndex + 1, gridItems.Count - 1);
+            bool finalRouteStep = routeTravelActive && pendingRouteTileIndices.Count == 0;
             if (targetIndex == CurrentTileIndex)
             {
                 CompleteTravel();
                 return;
             }
 
+            routeStepInProgress = true;
             KillFollowSequence();
             followSequence = CreateSingleStepSequence(targetIndex);
             if (followSequence == null)
             {
+                SyncGridItemHighlight(-1);
                 CurrentTileIndex = targetIndex;
+                SyncGridItemHighlight(targetIndex);
+                PlayTileLandingFeedback(targetIndex);
+                PlayPointerFeedback();
                 pendingTravelSteps = Mathf.Max(0, pendingTravelSteps - 1);
+                routeStepInProgress = false;
                 if (pendingTravelSteps <= 0)
                 {
                     CompleteTravel();
@@ -707,7 +870,10 @@ namespace DoomsdayTrain2D.Runtime
 
             followSequence.OnComplete(() =>
             {
-                pendingTravelSteps = Mathf.Max(0, pendingTravelSteps - 1);
+                pendingTravelSteps = finalRouteStep
+                    ? 0
+                    : Mathf.Max(0, pendingTravelSteps - 1);
+                routeStepInProgress = false;
                 if (pendingTravelSteps <= 0)
                 {
                     CompleteTravel();
@@ -733,8 +899,6 @@ namespace DoomsdayTrain2D.Runtime
                 groundScroller.CancelPauseAtCenterRequest();
                 groundScroller.SetScrollSpeed(ResolveBoardTravelScrollSpeed());
                 groundScroller.Resume();
-                RuntimeAudioSystem2D.SetRailwayMoving(true);
-                RuntimeAudioSystem2D.SetRailwaySpeed(1f);
                 return;
             }
 
@@ -743,7 +907,14 @@ namespace DoomsdayTrain2D.Runtime
 
         private void CompleteTravel()
         {
+            if (waitingForCenterStop)
+            {
+                return;
+            }
+
             pendingTravelSteps = 0;
+            pendingRouteTileIndices.Clear();
+            routeStepInProgress = false;
             if (groundScroller != null)
             {
                 waitingForCenterStop = true;
@@ -780,37 +951,14 @@ namespace DoomsdayTrain2D.Runtime
 
         private void FinalizeTravel()
         {
-            RuntimeAudioSystem2D.SetRailwayMoving(false);
-            RuntimeAudioSystem2D.SetRailwaySpeed(0f);
+            pendingRouteTileIndices.Clear();
+            routeTravelActive = false;
+            routeStepInProgress = false;
             IsBusy = false;
             lever?.ReleaseToMin();
             lever?.SetInteractable(true);
             TileLanded?.Invoke(CurrentTileIndex, GetGridItem(CurrentTileIndex));
         }
-
-
-
-
-
-
-
-
-
-        private static Tween TweenAnchorPosition(RectTransform target, Vector2 endValue, float duration)
-        {
-            return DOTween.To(
-                () => target != null ? target.anchoredPosition : endValue,
-                value =>
-                {
-                    if (target != null)
-                    {
-                        target.anchoredPosition = value;
-                    }
-                },
-                endValue,
-                duration);
-        }
-
         private static Tween TweenGraphicColor(Graphic target, Color endValue, float duration)
         {
             return DOTween.To(
@@ -866,7 +1014,47 @@ namespace DoomsdayTrain2D.Runtime
             return text != null;
         }
 
-    
+        private void SyncGridItemHighlight(int activeIndex)
+        {
+            for (int i = 0; i < gridItems.Count; i++)
+            {
+                UIBloom2D bloom = FindGridItemBloom(GetGridItem(i));
+                if (bloom != null)
+                {
+                    bloom.SetEmit(i == activeIndex);
+                }
+            }
+        }
+
+        private static UIBloom2D FindGridItemBloom(RectTransform item)
+        {
+            if (item == null)
+            {
+                return null;
+            }
+
+            Transform glowMask = item.Find("GlowMask");
+            if (glowMask != null)
+            {
+                UIBloom2D glowBloom = glowMask.GetComponent<UIBloom2D>();
+                if (glowBloom != null)
+                {
+                    return glowBloom;
+                }
+            }
+
+            Transform background = item.Find("BackGround");
+            if (background != null)
+            {
+                UIBloom2D backgroundBloom = background.GetComponent<UIBloom2D>();
+                if (backgroundBloom != null)
+                {
+                    return backgroundBloom;
+                }
+            }
+
+            return item.GetComponentInChildren<UIBloom2D>(true);
+        }
 
         private void SyncGroundRouteSequence()
         {

@@ -72,6 +72,7 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
+            RuntimeAudioSystem2D.PlayTableLeverTouch();
             ResolveReferences();
             if (!IsReady())
             {
@@ -134,6 +135,7 @@ namespace DoomsdayTrain2D.Runtime
             {
                 pulled = true;
                 dragging = false;
+                RuntimeAudioSystem2D.PlayTableLeverTouch();
                 PlayLatchAnimation(maxLocal);
                 Pulled?.Invoke();
             }

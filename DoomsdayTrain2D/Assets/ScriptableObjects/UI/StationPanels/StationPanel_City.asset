@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: efa59b329755c854cb6aee897a38cb42, type: 3}
+  m_Name: StationPanel_City
+  m_EditorClassIdentifier: DoomsdayTrain2D.Runtime::DoomsdayTrain2D.Runtime.StationLocationPanelDefinition2D
+  stationType: 2
+  backgroundSprite: {fileID: 0}
+  headerDecorationSprite: {fileID: 0}
+  headerIcon: {fileID: -3166753405807428107, guid: 8ecdb57cca7bf4d4e9e8039958de9c8b, type: 3}
+  primaryColor: {r: 0.86, g: 0.54, b: 0.24, a: 1}
+  secondaryColor: {r: 0.48, g: 0.3, b: 0.18, a: 1}
+  actions:
+  - actionId: "\u5E02\u573A"
+    title: "\u5E02\u573A"
+    subtitle: 
+    icon: {fileID: -3166753405807428107, guid: 8ecdb57cca7bf4d4e9e8039958de9c8b, type: 3}
+  - actionId: "\u673A\u68B0\u5E08"
+    title: "\u673A\u68B0\u5E08"
+    subtitle: 
+    icon: {fileID: -3166753405807428107, guid: 8ecdb57cca7bf4d4e9e8039958de9c8b, type: 3}
+  - actionId: "\u8865\u7ED9"
+    title: "\u8865\u7ED9"
+    subtitle: 
+    icon: {fileID: -3166753405807428107, guid: 8ecdb57cca7bf4d4e9e8039958de9c8b, type: 3}

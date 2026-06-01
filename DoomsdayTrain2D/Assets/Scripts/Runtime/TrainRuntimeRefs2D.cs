@@ -38,14 +38,15 @@ namespace DoomsdayTrain2D.Runtime
 
         public void ResolveSceneReferences()
         {
-            groundScroller ??= FindObjectOfType<GroundChunkScroller2D>(true);
+            RuntimeSceneRefs2D sceneRefs = RuntimeSceneRefs2D.Existing;
+            if (sceneRefs != null)
+            {
+                groundScroller ??= sceneRefs.GroundScroller;
+                observeCamera ??= sceneRefs.MainCamera;
+            }
             shakeController ??= GetComponent<TrainCarShakeController2D>();
             cameraController ??= GetComponent<TrainCameraController2D>();
             observeCamera ??= Camera.main;
-            if (observeCamera == null)
-            {
-                observeCamera = FindObjectOfType<Camera>(true);
-            }
 
             overviewBoundsSpace ??= transform;
             cameraController?.SetRuntimeRefs(this);

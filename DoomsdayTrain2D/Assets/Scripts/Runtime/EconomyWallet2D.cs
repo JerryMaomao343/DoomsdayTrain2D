@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace DoomsdayTrain2D.Runtime
 {
+    [DefaultExecutionOrder(-2900)]
     [DisallowMultipleComponent]
     public sealed class EconomyWallet2D : MonoBehaviour
     {
@@ -18,11 +19,6 @@ namespace DoomsdayTrain2D.Runtime
                 {
                     RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
                     instance = refs != null ? refs.EconomyWallet : null;
-                }
-
-                if (instance == null)
-                {
-                    instance = FindObjectOfType<EconomyWallet2D>(true);
                 }
 
                 if (instance == null)

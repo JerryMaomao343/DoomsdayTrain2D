@@ -75,6 +75,81 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!1 &517269260336442734
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8800588169383295181}
+  - component: {fileID: 7526286547054105472}
+  - component: {fileID: 7449106575538063367}
+  m_Layer: 5
+  m_Name: Base
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8800588169383295181
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 517269260336442734}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 974480219874084910}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 414.75, y: 414.75}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &7526286547054105472
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 517269260336442734}
+  m_CullTransparentMesh: 1
+--- !u!114 &7449106575538063367
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 517269260336442734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.7169812, g: 0.7169812, b: 0.7169812, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 1b2891aaf00a99e44b57676a6bd8227a, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &813287632242542398
 GameObject:
   m_ObjectHideFlags: 0
@@ -110,7 +185,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -924.55023}
+  m_AnchoredPosition: {x: 0, y: -924.5503}
   m_SizeDelta: {x: 0, y: -1849.1005}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &254473615474742751
@@ -184,7 +259,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -0, y: -41.9}
+  m_AnchoredPosition: {x: 0, y: -41.9}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6842957166161620311
@@ -446,10 +521,12 @@ MonoBehaviour:
   multiplierText: {fileID: 0}
   numberPanel: {fileID: 1374453451849259677}
   rateItem: {fileID: 0}
+  ratePointerGauge: {fileID: 0}
   reelsRoot: {fileID: 1192938446946031317}
   textBubblePrefab: {fileID: 9084525617391028841, guid: 8a07f2e49ac51f945bab1e3965776d0f, type: 3}
   minValue: 0
   maxValue: 3
+  debugForceFirstTwoRolls: 1
   firstReelDuration: 0.48
   resultStepInterval: 1
   textRollTickInterval: 0.055
@@ -1469,6 +1546,7 @@ GameObject:
   - component: {fileID: 5431405269029738617}
   - component: {fileID: 3493515150368183382}
   - component: {fileID: 6439055484523210138}
+  - component: {fileID: 6505292180662101526}
   m_Layer: 5
   m_Name: Reel_2
   m_TagString: Untagged
@@ -1534,6 +1612,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 10
+--- !u!114 &6505292180662101526
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5208520116448404423}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7eaf6cbfac57f7dadbf4f5c6d7e8f93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DoomsdayTrain2D.Runtime::DoomsdayTrain2D.Runtime.UIBloom2D
+  hdrColor: {r: 38.93715, g: 8.765955, b: 0, a: 1}
+  intensity: 2.22
+  emit: 0
+  fadeDuration: 0.2
+  overrideGraphicColorOnEmit: 0
+  emitGraphicColor: {r: 1, g: 1, b: 1, a: 1}
+  bloomShader: {fileID: 4800000, guid: c4b7d3a8e6f24d4a9b8e1d2f3c4b5a60, type: 3}
 --- !u!1 &5460540327889334722
 GameObject:
   m_ObjectHideFlags: 0
@@ -1544,7 +1641,6 @@ GameObject:
   m_Component:
   - component: {fileID: 974480219874084910}
   - component: {fileID: 2661401234020946156}
-  - component: {fileID: 7729853077242625301}
   m_Layer: 5
   m_Name: RateItem
   m_TagString: Untagged
@@ -1564,7 +1660,9 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 8800588169383295181}
   - {fileID: 6058083562524724481}
+  - {fileID: 2936833540496012954}
   - {fileID: 8792805900527268527}
   m_Father: {fileID: 6735079278677037491}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 90}
@@ -1581,36 +1679,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5460540327889334722}
   m_CullTransparentMesh: 1
---- !u!114 &7729853077242625301
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5460540327889334722}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 0.8113208, g: 0.8113208, b: 0.8113208, a: 1}
-  m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 1b2891aaf00a99e44b57676a6bd8227a, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 3
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 10
 --- !u!1 &5742546631318105314
 GameObject:
   m_ObjectHideFlags: 0
@@ -1657,6 +1725,81 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5742546631318105314}
   m_CullTransparentMesh: 1
+--- !u!1 &5764348106343281255
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2936833540496012954}
+  - component: {fileID: 4530503367701959481}
+  - component: {fileID: 587405165352555802}
+  m_Layer: 5
+  m_Name: Base (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2936833540496012954
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5764348106343281255}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 974480219874084910}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 95.6, y: -30.1}
+  m_SizeDelta: {x: 77.55, y: 77.55}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &4530503367701959481
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5764348106343281255}
+  m_CullTransparentMesh: 1
+--- !u!114 &587405165352555802
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5764348106343281255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.20754719, g: 0.20754719, b: 0.20754719, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 3d741c6d7c9f6354d8b46321bd239743, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 10
 --- !u!1 &5969037223102012923
 GameObject:
   m_ObjectHideFlags: 0
@@ -1668,6 +1811,7 @@ GameObject:
   - component: {fileID: 1014137826299358593}
   - component: {fileID: 4167881993581245395}
   - component: {fileID: 2640377857752961180}
+  - component: {fileID: 7008097292598245695}
   m_Layer: 5
   m_Name: Reel_1
   m_TagString: Untagged
@@ -1733,6 +1877,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 10
+--- !u!114 &7008097292598245695
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5969037223102012923}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7eaf6cbfac57f7dadbf4f5c6d7e8f93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DoomsdayTrain2D.Runtime::DoomsdayTrain2D.Runtime.UIBloom2D
+  hdrColor: {r: 38.93715, g: 8.765955, b: 0, a: 1}
+  intensity: 2.22
+  emit: 0
+  fadeDuration: 0.2
+  overrideGraphicColorOnEmit: 0
+  emitGraphicColor: {r: 1, g: 1, b: 1, a: 1}
+  bloomShader: {fileID: 4800000, guid: c4b7d3a8e6f24d4a9b8e1d2f3c4b5a60, type: 3}
 --- !u!1 &6185062231708681858
 GameObject:
   m_ObjectHideFlags: 0
@@ -1744,6 +1907,7 @@ GameObject:
   - component: {fileID: 3504265494358543062}
   - component: {fileID: 7981194787201492819}
   - component: {fileID: 6013197105343265450}
+  - component: {fileID: 5485650972631847533}
   m_Layer: 5
   m_Name: Pointer
   m_TagString: Untagged
@@ -1767,7 +1931,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -0, y: 18.2}
+  m_AnchoredPosition: {x: 0, y: 18.2}
   m_SizeDelta: {x: 153.4068, y: 153.4068}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7981194787201492819
@@ -1791,7 +1955,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.9163697, b: 0.5613208, a: 1}
+  m_Color: {r: 1, g: 0.9334073, b: 0.6462264, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1808,6 +1972,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5485650972631847533
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6185062231708681858}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7eaf6cbfac57f7dadbf4f5c6d7e8f93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DoomsdayTrain2D.Runtime::DoomsdayTrain2D.Runtime.UIBloom2D
+  hdrColor: {r: 5.3403134, g: 1.9900224, b: 1.9900224, a: 1}
+  intensity: 0.81
+  emit: 1
+  fadeDuration: 0.2
+  overrideGraphicColorOnEmit: 0
+  emitGraphicColor: {r: 1, g: 1, b: 1, a: 1}
+  bloomShader: {fileID: 4800000, guid: c4b7d3a8e6f24d4a9b8e1d2f3c4b5a60, type: 3}
 --- !u!1 &6199019876051313510
 GameObject:
   m_ObjectHideFlags: 0
@@ -2069,7 +2252,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -90}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.30749518, y: 0.28985593}
+  m_AnchoredPosition: {x: 102, y: -26}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5893807860621712389
@@ -2251,7 +2434,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -912.38904}
+  m_AnchoredPosition: {x: 0, y: -912.38916}
   m_SizeDelta: {x: 0, y: -1824.739}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8318277495556978066
@@ -2408,6 +2591,7 @@ RectTransform:
   m_Children:
   - {fileID: 4726089102912539391}
   - {fileID: 5014067899066181101}
+  - {fileID: 2985884488572937330}
   - {fileID: 342038523218186875}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -2462,9 +2646,9 @@ CanvasGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7053240746556858009}
   m_Enabled: 1
-  m_Alpha: 1
-  m_Interactable: 1
-  m_BlocksRaycasts: 1
+  m_Alpha: 0
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 1
 --- !u!114 &4172646513525541367
 MonoBehaviour:
@@ -2483,27 +2667,20 @@ MonoBehaviour:
   dragViewport: {fileID: 6285505492919700163}
   gridContainer: {fileID: 1410479391114372241}
   gridItemPrefab: {fileID: 1871986613968736626, guid: 16e362a33986adb40810a498d7bf0a1e, type: 3}
+  position1MarkPointer: {fileID: 0}
   pieceMarker: {fileID: 8464208029481475912}
-  pieceLiftRoot: {fileID: 3447962628891209682}
   slotEngine: {fileID: 2086538641063328701}
   lever: {fileID: 5507744554110895822}
   tuningConfig: {fileID: 11400000, guid: 5bace6b8c688f874c98a7416c81018f8, type: 2}
-  gridItemCount: 20
-  leftColumnCount: 9
-  topRowCount: 3
-  rightColumnCount: 9
-  bottomRowCount: 3
+  gridItemCount: 500
+  initialTileIndex: -1
   itemScale: 1
   itemGap: {x: 0, y: 0}
-  pieceOffset: {x: 0, y: 42}
   boardPadding: {x: 260, y: 260}
   horizontalEdgePadding: 24
   stepMoveDuration: 0.22
-  stepLiftDuration: 0.075
-  liftDistance: 24
   followStepDuration: 0.16
   boardTravelScrollSpeed: 10
-  landingPunchScale: {x: 0.12, y: 0.12, z: 0}
   landedFlashDuration: 0.18
   landedFlashColor: {r: 1, g: 0.96, b: 0.72, a: 1}
   cellPropertyTablePath: Tables/CellTypes.csv
@@ -2659,6 +2836,7 @@ GameObject:
   - component: {fileID: 868815538357821707}
   - component: {fileID: 8082104324098547643}
   - component: {fileID: 2469199944479949118}
+  - component: {fileID: 1902072277462001954}
   m_Layer: 5
   m_Name: Reel_0
   m_TagString: Untagged
@@ -2724,6 +2902,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 10
+--- !u!114 &1902072277462001954
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7319154329015338511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7eaf6cbfac57f7dadbf4f5c6d7e8f93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DoomsdayTrain2D.Runtime::DoomsdayTrain2D.Runtime.UIBloom2D
+  hdrColor: {r: 38.93715, g: 8.765955, b: 0, a: 1}
+  intensity: 2.22
+  emit: 0
+  fadeDuration: 0.2
+  overrideGraphicColorOnEmit: 0
+  emitGraphicColor: {r: 1, g: 1, b: 1, a: 1}
+  bloomShader: {fileID: 4800000, guid: c4b7d3a8e6f24d4a9b8e1d2f3c4b5a60, type: 3}
 --- !u!1 &7540360050789803891
 GameObject:
   m_ObjectHideFlags: 0
@@ -2812,6 +3009,101 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8123644467331167837}
   m_CullTransparentMesh: 1
+--- !u!1 &8179162365395988172
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2985884488572937330}
+  - component: {fileID: 4114569443769493370}
+  - component: {fileID: 2686150964790500988}
+  - component: {fileID: 1995014763196219913}
+  m_Layer: 5
+  m_Name: Position1MarkPointer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2985884488572937330
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8179162365395988172}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2997064069640219843}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -596.19}
+  m_SizeDelta: {x: 37.99, y: 132.22}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &4114569443769493370
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8179162365395988172}
+  m_CullTransparentMesh: 1
+--- !u!114 &2686150964790500988
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8179162365395988172}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.9433962, g: 0.48504806, b: 0.48504806, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 1662544101896780445, guid: 39d200ec63a915944a492008d1ce566b, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1995014763196219913
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8179162365395988172}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7eaf6cbfac57f7dadbf4f5c6d7e8f93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DoomsdayTrain2D.Runtime::DoomsdayTrain2D.Runtime.UIBloom2D
+  hdrColor: {r: 3.031433, g: 0.30028346, b: 0.30028346, a: 1}
+  intensity: 1.12
+  emit: 1
+  fadeDuration: 0.2
+  overrideGraphicColorOnEmit: 0
+  emitGraphicColor: {r: 1, g: 1, b: 1, a: 1}
+  bloomShader: {fileID: 4800000, guid: c4b7d3a8e6f24d4a9b8e1d2f3c4b5a60, type: 3}
 --- !u!1 &8918928988455014763
 GameObject:
   m_ObjectHideFlags: 0
@@ -3046,11 +3338,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 35a46ecbfa36ca945a4baf7d95c902d7, type: 3}
---- !u!224 &3447962628891209682 stripped
-RectTransform:
-  m_CorrespondingSourceObject: {fileID: 7952038879704492988, guid: 35a46ecbfa36ca945a4baf7d95c902d7, type: 3}
-  m_PrefabInstance: {fileID: 4720562428268528750}
-  m_PrefabAsset: {fileID: 0}
 --- !u!224 &8464208029481475912 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 3815717523832232742, guid: 35a46ecbfa36ca945a4baf7d95c902d7, type: 3}

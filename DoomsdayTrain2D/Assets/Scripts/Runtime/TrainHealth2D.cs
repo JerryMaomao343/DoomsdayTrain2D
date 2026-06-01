@@ -12,12 +12,24 @@ namespace DoomsdayTrain2D.Runtime
         [SerializeField] private TrainCarHealth2D[] carHealthItems = Array.Empty<TrainCarHealth2D>();
 
         private readonly List<TrainCarHealth2D> runtimeCars = new();
+        private int currentHealth;
+        private int maxHealth;
 
         public event Action<IReadOnlyList<TrainCarHealth2D>> CarriageListChanged;
         public event Action<TrainCarHealth2D> CarriageHealthChanged;
         public event Action<TrainCarHealth2D, int> CarriageDamaged;
 
+        // Train-wide pool. All damage flows here; per-car events still fire for
+        // local listeners (flash, sfx) but no longer represent independent HP.
+        public event Action<TrainHealth2D> HealthChanged;
+        public event Action<TrainHealth2D, int> Damaged;
+        public event Action<TrainHealth2D> Depleted;
+
         public IReadOnlyList<TrainCarHealth2D> CarHealthItems => runtimeCars;
+        public int CurrentHealth => currentHealth;
+        public int MaxHealth => maxHealth;
+        public float Health01 => maxHealth > 0 ? Mathf.Clamp01((float)currentHealth / maxHealth) : 0f;
+        public bool IsDepleted => maxHealth > 0 && currentHealth <= 0;
 
         private void Reset()
         {
@@ -26,6 +38,7 @@ namespace DoomsdayTrain2D.Runtime
 
         private void Awake()
         {
+            RuntimeSceneRefs2D.Register(this);
             RefreshCarriages();
         }
 
@@ -79,6 +92,7 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             CarriageListChanged?.Invoke(runtimeCars);
+            RecomputePool();
         }
 
         public TrainCarHealth2D GetClosestCarriage(Vector3 worldPosition)
@@ -107,6 +121,8 @@ namespace DoomsdayTrain2D.Runtime
 
         public void DamageClosestCarriage(Vector3 worldPosition, int damage)
         {
+            // Closest car is still used so visual flash + audio originates from the
+            // hit location; HP itself goes through the pool via TrainCarHealth2D.TakeDamage.
             GetClosestCarriage(worldPosition)?.TakeDamage(damage);
         }
 
@@ -132,6 +148,69 @@ namespace DoomsdayTrain2D.Runtime
             }
 
             return hitCount;
+        }
+
+        public void ApplyDamage(int damage)
+        {
+            if (damage <= 0 || IsDepleted)
+            {
+                return;
+            }
+
+            int previous = currentHealth;
+            currentHealth = Mathf.Max(0, currentHealth - damage);
+            int applied = previous - currentHealth;
+            if (applied <= 0)
+            {
+                return;
+            }
+
+            HealthChanged?.Invoke(this);
+            Damaged?.Invoke(this, applied);
+            if (currentHealth == 0 && previous > 0)
+            {
+                Depleted?.Invoke(this);
+            }
+        }
+
+        public void Heal(int amount)
+        {
+            if (amount <= 0 || currentHealth >= maxHealth)
+            {
+                return;
+            }
+
+            currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
+            HealthChanged?.Invoke(this);
+        }
+
+        public void Refill()
+        {
+            if (currentHealth == maxHealth)
+            {
+                return;
+            }
+
+            currentHealth = maxHealth;
+            HealthChanged?.Invoke(this);
+        }
+
+        private void RecomputePool()
+        {
+            int total = 0;
+            for (int i = 0; i < runtimeCars.Count; i++)
+            {
+                if (runtimeCars[i] != null)
+                {
+                    total += runtimeCars[i].MaxHealth;
+                }
+            }
+
+            int previousMax = maxHealth;
+            maxHealth = Mathf.Max(0, total);
+            // First-time init or roster change: refill to new max so the bar starts full.
+            currentHealth = previousMax == 0 ? maxHealth : Mathf.Clamp(currentHealth, 0, maxHealth);
+            HealthChanged?.Invoke(this);
         }
 
         private void RefreshIfNeeded()
@@ -263,6 +342,8 @@ namespace DoomsdayTrain2D.Runtime
 
         private void HandleCarriageDamaged(TrainCarHealth2D carHealth, int damage)
         {
+            // Per-car TakeDamage already applied to the pool; just re-broadcast
+            // so listeners (flash, sfx) keyed on the carriage still fire.
             CarriageDamaged?.Invoke(carHealth, damage);
         }
     }

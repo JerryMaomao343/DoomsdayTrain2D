@@ -207,19 +207,16 @@ namespace DoomsdayTrain2D.Runtime
             runtimeRefs ??= GetComponent<TrainRuntimeRefs2D>();
             observeCamera = runtimeRefs != null ? runtimeRefs.ObserveCamera : observeCamera;
             groundScroller = runtimeRefs != null ? runtimeRefs.GroundScroller : groundScroller;
+            RuntimeSceneRefs2D sceneRefs = RuntimeSceneRefs2D.Existing;
+            if (sceneRefs != null)
+            {
+                observeCamera ??= sceneRefs.MainCamera;
+                groundScroller ??= sceneRefs.GroundScroller;
+            }
 
             if (observeCamera == null)
             {
                 observeCamera = Camera.main;
-                if (observeCamera == null)
-                {
-                    observeCamera = FindObjectOfType<Camera>(true);
-                }
-            }
-
-            if (groundScroller == null)
-            {
-                groundScroller = FindObjectOfType<GroundChunkScroller2D>(true);
             }
         }
 

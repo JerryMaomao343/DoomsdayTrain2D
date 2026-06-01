@@ -17,6 +17,7 @@ namespace DoomsdayTrain2D.Runtime
 
         private PilotListPanelView2D panel;
         private ExpandableButtonPanel2D expandablePanel;
+        private UIRuntimePanelRegistry2D panelRegistry;
         private Tween tween;
         private UnityAction mapClicked;
 
@@ -48,6 +49,11 @@ namespace DoomsdayTrain2D.Runtime
             {
                 embeddedPanel.gameObject.SetActive(false);
             }
+        }
+
+        public void SetPanelRegistry(UIRuntimePanelRegistry2D registry)
+        {
+            panelRegistry = registry;
         }
 
         public void Open(RectTransform sourceButton, Canvas ownerCanvas, RectTransform host)
@@ -110,8 +116,21 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            panel = Instantiate(sourcePanel, host);
-            panel.name = "UIPilotListPanel_Runtime";
+            panel = panelRegistry != null
+                ? panelRegistry.GetOrCreate("window:pilot-panel", sourcePanel, UILayer2D.Screen, "UIPilotListPanel_Runtime")
+                : Instantiate(sourcePanel, host);
+
+            if (panel == null)
+            {
+                expandablePanel = null;
+                return;
+            }
+
+            if (panelRegistry == null)
+            {
+                panel.name = "UIPilotListPanel_Runtime";
+            }
+
             expandablePanel = panel.GetComponent<ExpandableButtonPanel2D>();
             panel.gameObject.SetActive(false);
             ConfigureButtons(panel);
@@ -131,7 +150,7 @@ namespace DoomsdayTrain2D.Runtime
 
         private void DestroyRuntimePanel()
         {
-            if (panel != null)
+            if (panel != null && panelRegistry == null)
             {
                 Destroy(panel.gameObject);
             }

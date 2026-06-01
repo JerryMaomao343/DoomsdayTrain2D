@@ -30,6 +30,7 @@ namespace DoomsdayTrain2D.Runtime
             public GameObject prefab;
             public string biomeKey;
             public string destinationDisplayName;
+            public WorldMapLocationDefinition2D destinationLocationDefinition;
             public bool commitBiome;
             public bool isDestinationArrival;
             public bool? enemySpawningEnabled;
@@ -60,6 +61,7 @@ namespace DoomsdayTrain2D.Runtime
         private Transform lastAppliedDestinationChunk;
         private GameObject lastAppliedDestinationContent;
         private string lastAppliedDestinationDisplayName;
+        private WorldMapLocationDefinition2D lastAppliedDestinationLocationDefinition;
         private int routeCellIndex;
         private bool routeSequenceEnabled;
         private Transform routeSequenceRoot;
@@ -77,6 +79,7 @@ namespace DoomsdayTrain2D.Runtime
         public Transform LastAppliedDestinationChunk => lastAppliedDestinationChunk;
         public GameObject LastAppliedDestinationContent => lastAppliedDestinationContent;
         public string LastAppliedDestinationDisplayName => lastAppliedDestinationDisplayName;
+        public WorldMapLocationDefinition2D LastAppliedDestinationLocationDefinition => lastAppliedDestinationLocationDefinition;
         public int CurrentRouteCellIndex => routeCellIndex;
 
         private void Reset()
@@ -146,6 +149,7 @@ namespace DoomsdayTrain2D.Runtime
             lastAppliedDestinationChunk = null;
             lastAppliedDestinationContent = null;
             lastAppliedDestinationDisplayName = null;
+            lastAppliedDestinationLocationDefinition = null;
             TravelStateChanged?.Invoke();
         }
 
@@ -154,9 +158,10 @@ namespace DoomsdayTrain2D.Runtime
             mainChunkPrefab = prefab;
         }
 
-        public void SetArrivedDestination(string destinationDisplayName)
+        public void SetArrivedDestination(string destinationDisplayName, WorldMapLocationDefinition2D destinationLocationDefinition = null)
         {
             lastAppliedDestinationDisplayName = destinationDisplayName;
+            lastAppliedDestinationLocationDefinition = destinationLocationDefinition;
             lastAppliedDestinationContent = null;
             lastAppliedDestinationChunk = null;
         }
@@ -253,7 +258,12 @@ namespace DoomsdayTrain2D.Runtime
             return null;
         }
 
-        public bool SetNextMainChunk(GameObject prefab, string biomeKey = null, string destinationDisplayName = null, bool? enemySpawningEnabled = null)
+        public bool SetNextMainChunk(
+            GameObject prefab,
+            string biomeKey = null,
+            string destinationDisplayName = null,
+            WorldMapLocationDefinition2D destinationLocationDefinition = null,
+            bool? enemySpawningEnabled = null)
         {
             if (prefab == null)
             {
@@ -268,6 +278,7 @@ namespace DoomsdayTrain2D.Runtime
                 prefab = prefab,
                 biomeKey = biomeKey,
                 destinationDisplayName = destinationDisplayName,
+                destinationLocationDefinition = destinationLocationDefinition,
                 commitBiome = true,
                 isDestinationArrival = true,
                 enemySpawningEnabled = enemySpawningEnabled
@@ -435,6 +446,7 @@ namespace DoomsdayTrain2D.Runtime
                     lastAppliedDestinationChunk = chunk;
                     lastAppliedDestinationContent = content;
                     lastAppliedDestinationDisplayName = request.destinationDisplayName;
+                    lastAppliedDestinationLocationDefinition = request.destinationLocationDefinition;
                     DestinationChunkApplied?.Invoke();
                 }
                 return;
@@ -545,8 +557,7 @@ namespace DoomsdayTrain2D.Runtime
 
             UpdateRouteVisibilityWindow();
 
-            SceneYSortBootstrap2D bootstrap = FindObjectOfType<SceneYSortBootstrap2D>(true);
-            bootstrap?.ApplyToScene();
+            SceneYSortBootstrap2D.Existing?.ApplyToScene();
         }
 
         private void UpdateRouteVisibilityWindow()
@@ -603,19 +614,7 @@ namespace DoomsdayTrain2D.Runtime
 
             for (int i = chunk.childCount - 1; i >= 0; i--)
             {
-                GameObject child = chunk.GetChild(i).gameObject;
-#if UNITY_EDITOR
-                if (!Application.isPlaying)
-                {
-                    UnityEngine.Object.DestroyImmediate(child);
-                }
-                else
-                {
-                    UnityEngine.Object.Destroy(child);
-                }
-#else
-                UnityEngine.Object.Destroy(child);
-#endif
+                ReleaseOrDestroy(chunk.GetChild(i).gameObject);
             }
         }
 
@@ -767,9 +766,34 @@ namespace DoomsdayTrain2D.Runtime
             ConfigureEnemySpawners(content, enemySpawningEnabled);
             ConfigureGroundTriggers(owner, chunk, content, prefab.name);
 
-            SceneYSortBootstrap2D bootstrap = FindObjectOfType<SceneYSortBootstrap2D>(true);
-            bootstrap?.ApplyToScene();
+            SceneYSortBootstrap2D.Existing?.ApplyToScene();
             return content;
+        }
+
+        private static void ReleaseOrDestroy(GameObject target)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            if (Application.isPlaying && RuntimeObjectPool2D.Release(target))
+            {
+                return;
+            }
+
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                UnityEngine.Object.DestroyImmediate(target);
+            }
+            else
+            {
+                UnityEngine.Object.Destroy(target);
+            }
+#else
+            UnityEngine.Object.Destroy(target);
+#endif
         }
 
         private static void ConfigureGroundTriggers(

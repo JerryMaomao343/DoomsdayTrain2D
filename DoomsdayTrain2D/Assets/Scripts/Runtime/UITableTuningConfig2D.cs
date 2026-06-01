@@ -8,15 +8,11 @@ namespace DoomsdayTrain2D.Runtime
         [Header("Board")]
         [Min(0.1f)] public float itemScale = 1f;
         public Vector2 itemGap = new(64f, 64f);
-        public Vector2 pieceOffset = new(0f, 42f);
         [Min(0f)] public Vector2 boardPadding = new(260f, 260f);
         [Min(0f)] public float horizontalEdgePadding = 24f;
         [Min(0.01f)] public float stepMoveDuration = 0.22f;
-        [Min(0.01f)] public float stepLiftDuration = 0.075f;
-        [Min(0f)] public float liftDistance = 24f;
         [Min(0f)] public float followStepDuration = 0.16f;
         [Min(0.01f)] public float boardTravelScrollSpeed = 10f;
-        public Vector3 landingPunchScale = new(0.12f, 0.12f, 0f);
         [Min(0f)] public float landedFlashDuration = 0.18f;
         public Color landedFlashColor = new(1f, 0.96f, 0.72f, 1f);
 

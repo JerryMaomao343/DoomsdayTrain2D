@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace DoomsdayTrain2D.Runtime
 {
+    [DefaultExecutionOrder(-2800)]
     [DisallowMultipleComponent]
     public sealed class UIRoot2D : MonoBehaviour
     {
@@ -19,7 +20,8 @@ namespace DoomsdayTrain2D.Runtime
             {
                 if (instance == null)
                 {
-                    instance = FindObjectOfType<UIRoot2D>(true);
+                    RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
+                    instance = refs != null ? refs.UIRoot : null;
                 }
 
                 return instance;
@@ -60,7 +62,6 @@ namespace DoomsdayTrain2D.Runtime
                 return instance;
             }
 
-            canvas ??= FindObjectOfType<Canvas>(true);
             if (canvas == null)
             {
                 return null;

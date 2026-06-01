@@ -138,6 +138,11 @@ namespace DoomsdayTrain2D.Runtime
         {
             trainMoveSequence?.Kill();
             KillIconTweens();
+            if (trainMarker != null)
+            {
+                RuntimeObjectPool2D.Release(trainMarker);
+                trainMarker = null;
+            }
         }
 
         public void SetTravelController(GroundChunkContentController2D controller)
@@ -420,13 +425,7 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            if (groundContentController == null)
-            {
-                RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
-                groundContentController = refs != null && refs.GroundContentController != null
-                    ? refs.GroundContentController
-                    : FindObjectOfType<GroundChunkContentController2D>(true);
-            }
+            ResolveRuntimeReferences();
 
             groundContentController?.SetCurrentLocationChunk(location.GroundChunkPrefab, location.BiomeKey);
         }
@@ -438,13 +437,7 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            if (groundContentController == null)
-            {
-                RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
-                groundContentController = refs != null && refs.GroundContentController != null
-                    ? refs.GroundContentController
-                    : FindObjectOfType<GroundChunkContentController2D>(true);
-            }
+            ResolveRuntimeReferences();
 
             groundContentController?.SetRouteChunk(connection.RouteChunkPrefab);
         }
@@ -456,15 +449,13 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            if (groundContentController == null)
-            {
-                RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
-                groundContentController = refs != null && refs.GroundContentController != null
-                    ? refs.GroundContentController
-                    : FindObjectOfType<GroundChunkContentController2D>(true);
-            }
+            ResolveRuntimeReferences();
 
-            groundContentController?.SetNextMainChunk(location.GroundChunkPrefab, location.BiomeKey, location.DisplayName);
+            groundContentController?.SetNextMainChunk(
+                location.GroundChunkPrefab,
+                location.BiomeKey,
+                location.DisplayName,
+                location.Definition);
         }
 
         private Tween CreateTrainMoveTween(Vector2 targetPosition, float duration)
@@ -623,8 +614,23 @@ namespace DoomsdayTrain2D.Runtime
                 return;
             }
 
-            trainMarker = Instantiate(trainMarkerPrefab, mapRoot);
+            if (trainMarker == null && mapRoot != null)
+            {
+                trainMarker = mapRoot.Find("TrainMarker_Runtime") as RectTransform;
+            }
+
+            if (trainMarker == null)
+            {
+                trainMarker = RuntimeObjectPool2D.SpawnUI(trainMarkerPrefab, mapRoot);
+            }
+
+            if (trainMarker == null)
+            {
+                return;
+            }
+
             trainMarker.name = "TrainMarker_Runtime";
+            trainMarker.gameObject.SetActive(true);
             trainMarker.anchoredPosition = currentLocation.AnchoredPosition;
             trainMarker.SetAsLastSibling();
         }
@@ -758,41 +764,32 @@ namespace DoomsdayTrain2D.Runtime
 
         private void ClearRuntimeObjects()
         {
-            if (mapRoot == null)
-            {
-                return;
-            }
-
-            Transform existingTrainMarker = mapRoot.Find("TrainMarker_Runtime");
-            if (existingTrainMarker != null)
-            {
-                Destroy(existingTrainMarker.gameObject);
-            }
+            trainMarker = mapRoot != null ? mapRoot.Find("TrainMarker_Runtime") as RectTransform : trainMarker;
         }
 
         private void AutoBind()
         {
-            RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
             mapRoot ??= transform.Find("MapColor") as RectTransform;
-            groundContentController ??= refs != null && refs.GroundContentController != null
-                ? refs.GroundContentController
-                : FindObjectOfType<GroundChunkContentController2D>(true);
-            trainController ??= refs != null && refs.TrainController != null
-                ? refs.TrainController
-                : FindObjectOfType<TrainRuntimeController2D>(true);
+            ResolveRuntimeReferences();
         }
 
         private TrainRuntimeController2D ResolveTrainController()
         {
-            if (trainController == null)
-            {
-                RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
-                trainController = refs != null && refs.TrainController != null
-                    ? refs.TrainController
-                    : FindObjectOfType<TrainRuntimeController2D>(true);
-            }
+            ResolveRuntimeReferences();
 
             return trainController;
+        }
+
+        private void ResolveRuntimeReferences()
+        {
+            RuntimeSceneRefs2D refs = RuntimeSceneRefs2D.Existing;
+            if (refs == null)
+            {
+                return;
+            }
+
+            groundContentController ??= refs.GroundContentController;
+            trainController ??= refs.TrainController;
         }
 
         private UIInformationBanner2D ResolveInformationBanner() => informationBanner;

@@ -4,6 +4,6 @@
 # icon          : sprite name under Resources/Sprites/Icon, without extension,,
 # ground        : prefab name under Assets/Prefab/Ground, without extension,,
 type,name,icon,ground
-wilderness,荒野,,Ground_Grass
-shelter,城市,ShelterCity,Ground_City
-camp,营地,Camp,Ground_Camp
+wilderness,荒野,,Ground_Grass_Square
+shelter,城市,ShelterCity,Ground_City_Square
+camp,营地,Camp,Ground_Camp_Square

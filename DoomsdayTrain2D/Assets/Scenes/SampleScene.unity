@@ -1088,7 +1088,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   scrollSpeed: 18
-  scrollDirection: {x: 0.8660254, y: 0.5, z: 0}
+  scrollDirection: {x: 1, y: 0, z: 0}
   chunkSpacing: 58
   startStopDuration: 1
   backChunk: {fileID: 1146917323}

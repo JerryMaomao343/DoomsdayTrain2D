@@ -6,12 +6,12 @@ namespace DoomsdayTrain2D.Runtime
     [DisallowMultipleComponent]
     public sealed class GroundChunkScroller2D : MonoBehaviour
     {
-        private static readonly Vector3 DefaultScrollDirection = new(0.8660254f, 0.5f, 0f);
+        private static readonly Vector3 DefaultScrollDirection = Vector3.right;
         private const float MovingThreshold = 0.001f;
 
         [Header("Scroll")]
         [SerializeField] private float scrollSpeed = 6f;
-        [SerializeField] private Vector3 scrollDirection = new(0.8660254f, 0.5f, 0f);
+        [SerializeField] private Vector3 scrollDirection = Vector3.right;
         [SerializeField, Min(0.01f)] private float chunkSpacing = 100f;
 
         [Header("Dynamics")]

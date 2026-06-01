@@ -248,7 +248,13 @@ namespace DoomsdayTrain2D.Runtime
             }
 
 #if UNITY_EDITOR
-            GameObject editorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefab/Ground/{normalizedGroundKey}.prefab");
+            GameObject editorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefab/Ground/Square/{normalizedGroundKey}.prefab");
+            if (editorPrefab != null)
+            {
+                return editorPrefab;
+            }
+
+            editorPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefab/Ground/{normalizedGroundKey}.prefab");
             if (editorPrefab != null)
             {
                 return editorPrefab;
